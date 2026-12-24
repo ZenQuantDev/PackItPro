@@ -10,9 +10,7 @@ namespace PackItPro.Services
     /// Writes a self-deleting PowerShell script to <c>%TEMP%</c> and launches it
     /// detached so it can replace running binaries after the process exits.
     ///
-    /// The script replaces <c>PackItPro.exe</c> and, when provided,
-    /// <c>StubInstaller.exe</c> atomically (same-drive rename), then restarts
-    /// the main application.
+    /// The script replaces <c>PackItPro.exe</c> atomically (same-drive rename), then restarts it.
     /// </summary>
     public static class UpdaterLauncher
     {
@@ -35,19 +33,9 @@ namespace PackItPro.Services
         /// </summary>
         /// <param name="currentExePath">Full path of the running <c>PackItPro.exe</c>.</param>
         /// <param name="tempMainPath">Temp path of the downloaded <c>PackItPro.exe</c>.</param>
-        /// <param name="currentStubPath">
-        ///   Full path of the currently installed <c>StubInstaller.exe</c>, or null/empty
-        ///   to skip stub replacement.
-        /// </param>
-        /// <param name="tempStubPath">
-        ///   Temp path of the downloaded <c>StubInstaller.exe</c>, or null/empty
-        ///   to skip stub replacement.
-        /// </param>
         public static void LaunchUpdaterScript(
             string currentExePath,
-            string tempMainPath,
-            string? currentStubPath = null,
-            string? tempStubPath = null)
+            string tempMainPath)
         {
             if (string.IsNullOrWhiteSpace(currentExePath))
                 throw new ArgumentException("currentExePath must not be empty.", nameof(currentExePath));
@@ -56,18 +44,10 @@ namespace PackItPro.Services
             if (!File.Exists(tempMainPath))
                 throw new FileNotFoundException("Downloaded PackItPro update file not found.", tempMainPath);
 
-            // Validate stub paths together — both must be present, or neither is used.
-            bool replaceStub = !string.IsNullOrWhiteSpace(currentStubPath)
-                            && !string.IsNullOrWhiteSpace(tempStubPath);
-
-            if (replaceStub && !File.Exists(tempStubPath))
-                throw new FileNotFoundException("Downloaded StubInstaller update file not found.", tempStubPath);
-
             string logPath = Path.Combine(Path.GetTempPath(), "PackItPro_updater.log");
             string scriptPath = Path.Combine(Path.GetTempPath(), $"PackItPro_update_{Guid.NewGuid():N}.ps1");
 
-            string script = BuildScript(Environment.ProcessId, tempMainPath, currentExePath,
-                replaceStub ? tempStubPath : null, currentStubPath, logPath, scriptPath);
+            string script = BuildScript(Environment.ProcessId, tempMainPath, currentExePath, logPath, scriptPath);
 
             // Write with UTF-8 BOM so PowerShell 5 reads it correctly
             File.WriteAllText(scriptPath, script,
@@ -88,21 +68,13 @@ namespace PackItPro.Services
             _ = proc; // intentionally not awaited — caller shuts down next
         }
 
-        internal static string BuildScript(int pid, string tempMainPath, string currentExePath,
-            string? tempStubPath, string? currentStubPath, string logPath, string scriptPath)
+        internal static string BuildScript(int pid, string tempMainPath, string currentExePath, string logPath, string scriptPath)
         {
-            bool replaceStub = tempStubPath != null;
             var sb = new StringBuilder();
             sb.AppendLine("# PackItPro auto-updater — generated, do not edit");
             sb.AppendLine($"$pid_to_wait   = {pid}");
             sb.AppendLine($"$main_temp     = '{Esc(tempMainPath)}'");
             sb.AppendLine($"$main_target   = '{Esc(currentExePath)}'");
-
-            if (replaceStub)
-            {
-                sb.AppendLine($"$stub_temp     = '{Esc(tempStubPath!)}'");
-                sb.AppendLine($"$stub_target   = '{Esc(currentStubPath!)}'");
-            }
 
             sb.AppendLine($"$log_path      = '{Esc(logPath)}'");
             sb.AppendLine($"$script_path   = '{Esc(scriptPath)}'");
@@ -127,24 +99,10 @@ namespace PackItPro.Services
             sb.AppendLine("    Write-Log 'Replacing PackItPro.exe...'");
             sb.AppendLine("    Move-Item -LiteralPath $main_temp -Destination $main_target -Force -ErrorAction Stop");
 
-            // Replace StubInstaller.exe (conditional block)
-            if (replaceStub)
-            {
-                sb.AppendLine("    if (Test-Path -LiteralPath $stub_temp) {");
-                sb.AppendLine("        Write-Log 'Replacing StubInstaller.exe...'");
-                sb.AppendLine("        Move-Item -LiteralPath $stub_temp -Destination $stub_target -Force -ErrorAction Stop");
-                sb.AppendLine("    } else {");
-                sb.AppendLine("        Write-Log 'WARN: StubInstaller temp file missing — skipping stub update.'");
-                sb.AppendLine("    }");
-            }
-
             sb.AppendLine("    Write-Log 'Update complete.'");
             sb.AppendLine("} catch {");
             sb.AppendLine("    Write-Log \"FAILED: $_\"");
             sb.AppendLine("    if (Test-Path -LiteralPath $main_temp) { Remove-Item -LiteralPath $main_temp -Force -ErrorAction SilentlyContinue }");
-
-            if (replaceStub)
-                sb.AppendLine("    if (Test-Path -LiteralPath $stub_temp) { Remove-Item -LiteralPath $stub_temp -Force -ErrorAction SilentlyContinue }");
 
             sb.AppendLine("    exit 1");
             sb.AppendLine("} finally {");
@@ -168,22 +126,6 @@ namespace PackItPro.Services
 
             // Fallback for edge cases (should not occur on .NET 6+ / Windows)
             string candidate = Path.Combine(AppContext.BaseDirectory, "PackItPro.exe");
-            return File.Exists(candidate) ? candidate : null;
-        }
-
-        /// <summary>
-        /// Returns the full path of <c>StubInstaller.exe</c> sitting next to the
-        /// running executable, or <c>null</c> when it cannot be found.
-        /// </summary>
-        public static string? GetCurrentStubPath()
-        {
-            string? exePath = GetCurrentExePath();
-            if (string.IsNullOrEmpty(exePath)) return null;
-
-            string candidate = Path.Combine(
-                Path.GetDirectoryName(exePath) ?? AppContext.BaseDirectory,
-                "StubInstaller.exe");
-
             return File.Exists(candidate) ? candidate : null;
         }
 

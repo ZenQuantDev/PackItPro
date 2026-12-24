@@ -16,8 +16,7 @@ namespace PackItPro.Services
 {
     /// <summary>
     /// Checks GitHub for new releases and downloads update assets.
-    /// Downloads both <c>PackItPro.exe</c> and <c>StubInstaller.exe</c> so
-    /// both binaries are always in sync after an update.
+    /// The installer program is inside <c>PackItPro.exe</c>, so that is the only download.
     /// </summary>
     public class UpdateService
     {
@@ -31,11 +30,7 @@ namespace PackItPro.Services
         /// <summary>Primary executable asset name expected in every release.</summary>
         private const string MainExeName = "PackItPro.exe";
 
-        /// <summary>
-        /// Stub asset name expected alongside the main exe.
-        /// If absent from a release, the stub is skipped gracefully — it won't
-        /// block the update, but the existing stub is left on disk as-is.
-        /// </summary>
+        /// <summary>In a release for versions before 0.9.0, which download it too. Never the app itself.</summary>
         private const string StubExeName = "StubInstaller.exe";
         private const string ChecksumsName = "SHA256SUMS.txt";
 
@@ -91,11 +86,6 @@ namespace PackItPro.Services
 
                 bool isNewer = IsNewerVersion(stable.TagName!, CurrentVersion);
 
-                // Resolve download URLs for both assets.
-                ResolveDownloadUrls(stable,
-                    out string? mainUrl,
-                    out string? stubUrl);
-
                 return new UpdateCheckResult
                 {
                     Success = true,
@@ -105,8 +95,7 @@ namespace PackItPro.Services
                     ReleaseUrl = stable.HtmlUrl ?? ReleasesUrl,
                     ReleaseNotes = stable.Body,
                     PublishedAt = stable.PublishedAt,
-                    DownloadUrl = mainUrl,
-                    StubDownloadUrl = stubUrl,
+                    DownloadUrl = FindMainUrl(stable),
                     ChecksumsUrl = stable.Assets?.FirstOrDefault(a => a.Name == ChecksumsName)?.BrowserDownloadUrl,
                 };
             }
@@ -129,98 +118,58 @@ namespace PackItPro.Services
         // ── Download ──────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Downloads <c>PackItPro.exe</c> and, when available, <c>StubInstaller.exe</c>
-        /// to temp files on the same drive as the running executable.
-        /// Progress is reported as the combined byte count across both downloads.
-        /// On cancellation or failure all partial temp files are deleted.
+        /// Downloads <c>PackItPro.exe</c> to a temp file on the same drive as the running executable and checks it
+        /// against the published checksum. On cancellation or failure the temp file is deleted.
         /// </summary>
-        /// <param name="result">Check result that contains the download URLs.</param>
-        /// <param name="progress">Optional progress reporter (0–100 % combined).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>
-        /// A <see cref="DualDownloadResult"/> containing temp paths for both assets.
-        /// <see cref="DualDownloadResult.StubTempPath"/> is <c>null</c> when the stub
-        /// asset is absent from the release.
-        /// </returns>
-        public async Task<DualDownloadResult> DownloadUpdateAsync(
+        public async Task<DownloadResult> DownloadUpdateAsync(
             UpdateCheckResult result,
             IProgress<DownloadProgress>? progress = null,
             CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(result.DownloadUrl))
-                return DualDownloadResult.Fail(
+                return DownloadResult.Fail(
                     L.T("No download URL is available for this release.\n\n" +
                     "The release may not have a PackItPro.exe asset attached.\n" +
                     "You can download it manually from the GitHub Releases page."));
 
             if (string.IsNullOrWhiteSpace(result.ChecksumsUrl))
-                return DualDownloadResult.Fail(
+                return DownloadResult.Fail(
                     L.T("This release has no {0}, so the download cannot be checked.\n\n" +
                     "You can download it manually from the GitHub Releases page.", ChecksumsName));
-
-            // The stub is inside PackItPro.exe. A separate copy is only updated where one exists.
-            string? stubUrl = UpdaterLauncher.GetCurrentStubPath() != null ? result.StubDownloadUrl : null;
 
             string dir = ResolveDownloadDirectory();
 
             string mainTemp = Path.Combine(dir, $"PackItPro_update_{Guid.NewGuid():N}.tmp");
-            string? stubTemp = null;
 
             try
             {
-                // ── Determine total size for combined progress ─────────────────
-                long? mainTotal = await GetContentLengthAsync(result.DownloadUrl, ct);
-                long? stubTotal = !string.IsNullOrWhiteSpace(stubUrl)
-                    ? await GetContentLengthAsync(stubUrl, ct)
-                    : 0;
-                long? grandTotal = (mainTotal.HasValue && stubTotal.HasValue)
-                    ? mainTotal.Value + stubTotal.Value
-                    : null;
-
+                long? total = await GetContentLengthAsync(result.DownloadUrl, ct);
                 string checksums = await _http.GetStringAsync(result.ChecksumsUrl, ct);
 
                 long downloaded = 0;
 
-                // ── Download PackItPro.exe ─────────────────────────────────────
                 await DownloadFileAsync(result.DownloadUrl, mainTemp,
                     bytes =>
                     {
                         downloaded += bytes;
                         progress?.Report(new DownloadProgress(
-                            downloaded, grandTotal,
-                            grandTotal > 0 ? (int)(downloaded * 100 / grandTotal!.Value) : -1));
+                            downloaded, total,
+                            total > 0 ? (int)(downloaded * 100 / total.Value) : -1));
                     }, ct);
 
                 await VerifyChecksumAsync(mainTemp, checksums, MainExeName, ct);
 
-                // ── Download StubInstaller.exe (best-effort) ──────────────────
-                if (!string.IsNullOrWhiteSpace(stubUrl))
-                {
-                    stubTemp = Path.Combine(dir, $"StubInstaller_update_{Guid.NewGuid():N}.tmp");
-                    await DownloadFileAsync(stubUrl, stubTemp,
-                        bytes =>
-                        {
-                            downloaded += bytes;
-                            progress?.Report(new DownloadProgress(
-                                downloaded, grandTotal,
-                                grandTotal > 0 ? (int)(downloaded * 100 / grandTotal!.Value) : -1));
-                        }, ct);
-                    await VerifyChecksumAsync(stubTemp, checksums, StubExeName, ct);
-                }
-
-                return DualDownloadResult.Ok(mainTemp, stubTemp, downloaded);
+                return DownloadResult.Ok(mainTemp);
             }
             catch (OperationCanceledException)
             {
                 TryDelete(mainTemp);
-                TryDelete(stubTemp);
                 throw;
             }
             catch (Exception ex)
             {
                 TryDelete(mainTemp);
-                TryDelete(stubTemp);
-                return DualDownloadResult.Fail(L.T("Download failed: {0}", ex.Message));
+                return DownloadResult.Fail(L.T("Download failed: {0}", ex.Message));
             }
         }
 
@@ -301,38 +250,12 @@ namespace PackItPro.Services
             return AppContext.BaseDirectory;
         }
 
-        /// <summary>
-        /// Populates <paramref name="mainUrl"/> and <paramref name="stubUrl"/> by
-        /// scanning the release assets for the expected file names.
-        /// Falls back to the first <c>.exe</c> asset for the main exe when the
-        /// exact name is not found.
-        /// </summary>
-        private static void ResolveDownloadUrls(
-            GitHubRelease release,
-            out string? mainUrl,
-            out string? stubUrl)
-        {
-            mainUrl = null;
-            stubUrl = null;
-
-            if (release.Assets == null || release.Assets.Count == 0) return;
-
-            // Main exe: prefer exact name, fall back to first .exe
-            mainUrl = (release.Assets
-                    .FirstOrDefault(a => string.Equals(
-                        a.Name, MainExeName, StringComparison.OrdinalIgnoreCase))
-                ?? release.Assets
-                    .FirstOrDefault(a =>
-                        a.Name?.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true
-                        && !string.Equals(a.Name, StubExeName, StringComparison.OrdinalIgnoreCase)))
-                ?.BrowserDownloadUrl;
-
-            // Stub exe: exact name only — we don't want to accidentally pick the wrong file
-            stubUrl = release.Assets
-                .FirstOrDefault(a => string.Equals(
-                    a.Name, StubExeName, StringComparison.OrdinalIgnoreCase))
-                ?.BrowserDownloadUrl;
-        }
+        /// <summary>The address of PackItPro.exe, or of the first other .exe that is not the installer program.</summary>
+        private static string? FindMainUrl(GitHubRelease release) =>
+            (release.Assets?.FirstOrDefault(a => string.Equals(a.Name, MainExeName, StringComparison.OrdinalIgnoreCase))
+             ?? release.Assets?.FirstOrDefault(a => a.Name?.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true
+                    && !string.Equals(a.Name, StubExeName, StringComparison.OrdinalIgnoreCase)))
+            ?.BrowserDownloadUrl;
 
         private static bool IsNewerVersion(string latest, string current)
         {
@@ -367,8 +290,6 @@ namespace PackItPro.Services
         public string? ReleaseNotes { get; init; }
         /// <summary>Direct download URL for <c>PackItPro.exe</c>.</summary>
         public string? DownloadUrl { get; init; }
-        /// <summary>Direct download URL for <c>StubInstaller.exe</c>; null when absent.</summary>
-        public string? StubDownloadUrl { get; init; }
         public string? ChecksumsUrl { get; init; }
         public DateTimeOffset? PublishedAt { get; init; }
         public string? ErrorMessage { get; init; }
@@ -381,30 +302,20 @@ namespace PackItPro.Services
         { Success = true, UpdateAvailable = false, NoReleasesPublished = true };
     }
 
-    /// <summary>
-    /// Result of <see cref="UpdateService.DownloadUpdateAsync"/>.
-    /// Both assets are represented: <see cref="StubTempPath"/> is null when
-    /// the release did not include a <c>StubInstaller.exe</c> asset.
-    /// </summary>
-    public class DualDownloadResult
+    /// <summary>Result of <see cref="UpdateService.DownloadUpdateAsync"/>.</summary>
+    public class DownloadResult
     {
         public bool Success { get; init; }
         /// <summary>Temp path of the downloaded <c>PackItPro.exe</c>.</summary>
         public string? MainTempPath { get; init; }
-        /// <summary>Temp path of the downloaded <c>StubInstaller.exe</c>, or null.</summary>
-        public string? StubTempPath { get; init; }
-        public long BytesWritten { get; init; }
         public string? ErrorMessage { get; init; }
 
-        public static DualDownloadResult Ok(string mainPath, string? stubPath, long bytes) => new()
-        { Success = true, MainTempPath = mainPath, StubTempPath = stubPath, BytesWritten = bytes };
-
-        public static DualDownloadResult Fail(string message) => new()
-        { Success = false, ErrorMessage = message };
+        public static DownloadResult Ok(string mainPath) => new() { Success = true, MainTempPath = mainPath };
+        public static DownloadResult Fail(string message) => new() { Success = false, ErrorMessage = message };
     }
 
-    /// <param name="BytesReceived">Bytes downloaded so far (across all assets).</param>
-    /// <param name="TotalBytes">Combined Content-Length; null when unknown.</param>
+    /// <param name="BytesReceived">Bytes downloaded so far.</param>
+    /// <param name="TotalBytes">Content-Length; null when unknown.</param>
     /// <param name="Percent">0–100 when total is known; -1 for indeterminate.</param>
     public record DownloadProgress(long BytesReceived, long? TotalBytes, int Percent);
 

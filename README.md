@@ -17,7 +17,7 @@
 ## Download
 
 Get `PackItPro.exe` from the [Releases page](https://github.com/ZenQuantDev/PackItPro/releases). Windows x64, no installation, .NET is included.
-`StubInstaller.exe` on the same page is only needed by the updater.
+`StubInstaller.exe` on the same page is only needed by the updater of versions before 0.9.0.
 
 ## Features
 

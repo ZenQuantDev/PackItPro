@@ -92,7 +92,7 @@ namespace PackItPro.Views
                     + (p.TotalBytes.HasValue ? $" / {L.FormatBytes(p.TotalBytes.Value)}" : "");
             });
 
-            DualDownloadResult downloadResult;
+            DownloadResult downloadResult;
             try
             {
                 downloadResult = await _updateService.DownloadUpdateAsync(
@@ -129,26 +129,20 @@ namespace PackItPro.Views
                 return;
             }
 
-            // Resolve the installed stub path (may be null if stub was not shipped yet)
-            string? currentStub = UpdaterLauncher.GetCurrentStubPath();
-
             try
             {
                 UpdaterLauncher.LaunchUpdaterScript(
                     currentExePath: currentExe,
-                    tempMainPath: downloadResult.MainTempPath!,
-                    currentStubPath: currentStub,
-                    tempStubPath: downloadResult.StubTempPath);
+                    tempMainPath: downloadResult.MainTempPath!);
             }
             catch (Exception ex)
             {
                 ResetToIdle();
                 await AlertDialog.ShowAsync(this, L.T("Install Failed"),
                     L.T("The update was downloaded but the installer script could not be launched.\n\n" +
-                    "You can apply the update manually by replacing the files below."),
+                    "You can apply the update manually by replacing PackItPro.exe with the file below."),
                     detail: L.T("Script error: {0}" +
-                            "\nPackItPro:      {1}" +
-                            "\nStubInstaller:  {2}", ex.Message, downloadResult.MainTempPath, downloadResult.StubTempPath ?? L.T("not downloaded")),
+                            "\nNew version:  {1}", ex.Message, downloadResult.MainTempPath),
                     kind: AlertDialog.Kind.Error);
                 return;
             }

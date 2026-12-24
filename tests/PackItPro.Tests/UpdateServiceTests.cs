@@ -9,7 +9,7 @@ namespace PackItPro.Tests;
 public class UpdateServiceTests
 {
     private const string Host = "https://example.invalid/";
-    private static readonly byte[] App = Encoding.ASCII.GetBytes("new app"), Stub = Encoding.ASCII.GetBytes("new stub");
+    private static readonly byte[] App = Encoding.ASCII.GetBytes("new app");
 
     private sealed class Fake(Func<string, (HttpStatusCode Code, byte[] Body)> answer) : HttpMessageHandler
     {
@@ -35,7 +35,7 @@ public class UpdateServiceTests
     {
         var result = await Releases($"[{Release("v99.9.0")},{Release("v99.10.0")},{Release("v100.0.0", draft: true)},{Release("v101.0.0", prerelease: true)},{Release("nightly")}]").CheckAsync();
         Assert.Equal((true, true, "v99.10.0"), (result.Success, result.UpdateAvailable, result.LatestVersion)); // 10 is more than 9
-        Assert.Equal((Host + "PackItPro.exe", Host + "StubInstaller.exe", Host + "SHA256SUMS.txt"), (result.DownloadUrl, result.StubDownloadUrl, result.ChecksumsUrl));
+        Assert.Equal((Host + "PackItPro.exe", Host + "SHA256SUMS.txt"), (result.DownloadUrl, result.ChecksumsUrl));
     }
 
     [Fact]
@@ -54,11 +54,11 @@ public class UpdateServiceTests
         Assert.False((await Releases("<html>").CheckAsync()).Success);
     }
 
-    private static string Sums(byte[] app) => $"{Convert.ToHexString(SHA256.HashData(app)).ToLowerInvariant()}  PackItPro.exe\n{Convert.ToHexString(SHA256.HashData(Stub))} *StubInstaller.exe\n";
+    private static string Sums(byte[] app) => $"{Convert.ToHexString(SHA256.HashData(app)).ToLowerInvariant()}  PackItPro.exe\n{new string('0', 64)} *StubInstaller.exe\n";
 
-    private static Task<DualDownloadResult> Download(string sums, string? sumsUrl = Host + "SHA256SUMS.txt") =>
-        Service(url => (HttpStatusCode.OK, url.EndsWith("PackItPro.exe") ? App : url.EndsWith("StubInstaller.exe") ? Stub : Encoding.UTF8.GetBytes(sums)))
-            .DownloadUpdateAsync(new UpdateCheckResult { DownloadUrl = Host + "PackItPro.exe", StubDownloadUrl = Host + "StubInstaller.exe", ChecksumsUrl = sumsUrl });
+    private static Task<DownloadResult> Download(string sums, string? sumsUrl = Host + "SHA256SUMS.txt") =>
+        Service(url => (HttpStatusCode.OK, url.EndsWith("PackItPro.exe") ? App : Encoding.UTF8.GetBytes(sums)))
+            .DownloadUpdateAsync(new UpdateCheckResult { DownloadUrl = Host + "PackItPro.exe", ChecksumsUrl = sumsUrl });
 
     // The updater saves next to the running program; here that is the test runner.
     private static string[] Leftovers() => Directory.GetFiles(Path.GetDirectoryName(Environment.ProcessPath)!, "*_update_*.tmp");
@@ -78,7 +78,7 @@ public class UpdateServiceTests
     [Fact]
     public async Task A_changed_or_unverifiable_download_is_refused_and_deleted()
     {
-        Assert.Contains("checksum", (await Download(Sums(Stub))).ErrorMessage);
+        Assert.Contains("checksum", (await Download(Sums([1]))).ErrorMessage);
         Assert.False((await Download("")).Success); // the file is not listed
         Assert.False((await Download(Sums(App), sumsUrl: null)).Success);
         Assert.Empty(Leftovers());

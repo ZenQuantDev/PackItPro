@@ -75,7 +75,7 @@ public class AppTests
         var temp = Path.Combine(dir, "download.bat");
         if (downloaded) File.WriteAllText(temp, Script("new"));
         var script = Path.Combine(dir, "update.ps1");
-        File.WriteAllText(script, PackItPro.Services.UpdaterLauncher.BuildScript(0x7FFFFFF0, temp, app, null, null, Path.Combine(dir, "log.txt"), script),
+        File.WriteAllText(script, PackItPro.Services.UpdaterLauncher.BuildScript(0x7FFFFFF0, temp, app, Path.Combine(dir, "log.txt"), script),
             new System.Text.UTF8Encoding(true));
 
         using var ps = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",
