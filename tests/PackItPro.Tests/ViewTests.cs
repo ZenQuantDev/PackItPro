@@ -46,6 +46,7 @@ public class ViewTests
             owner.Show();
             L.Use(language);
             var window = await Open(name, owner, language);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs(); // the compression box follows the language a step later
             window.UpdateLayout();
             Assert.True(window.IsVisible);
             unnamed = Unnamed(window);
