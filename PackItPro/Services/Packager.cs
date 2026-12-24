@@ -202,7 +202,7 @@ namespace PackItPro.Services
                     zip.SetLevel(zipLevel);
 
                     // Manifest goes first — stub reads it before extracting anything else
-                    AddFileToZipSync(zip, manifestPath, "packitmeta.json", ZipEpoch);
+                    AddFileToZipSync(zip, manifestPath, "packitmeta.json", ZipEpoch, ct);
 
                     var installers = allFiles
                         .Where(f => !Path.GetFileName(f).Equals("packitmeta.json", StringComparison.OrdinalIgnoreCase))
@@ -215,7 +215,7 @@ namespace PackItPro.Services
                         var entryName = Path.GetFileName(filePath);
                         long fileSize = new FileInfo(filePath).Length;
 
-                        AddFileToZipSync(zip, filePath, entryName, ZipEpoch);
+                        AddFileToZipSync(zip, filePath, entryName, ZipEpoch, ct);
 
                         processedBytes += fileSize;
                         int pct = 30 + (int)(processedBytes / (double)totalBytes * 35);
@@ -326,7 +326,7 @@ namespace PackItPro.Services
 
         // Sync ZIP helper — must be called from inside Task.Run.
         private static void AddFileToZipSync(
-            ZipOutputStream zip, string filePath, string entryName, DateTime timestamp)
+            ZipOutputStream zip, string filePath, string entryName, DateTime timestamp, CancellationToken ct)
         {
             var entry = new ZipEntry(entryName)
             {
@@ -339,7 +339,10 @@ namespace PackItPro.Services
             var buffer = new byte[81920];
             int read;
             while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                ct.ThrowIfCancellationRequested();
                 zip.Write(buffer, 0, read);
+            }
 
             zip.CloseEntry();
         }

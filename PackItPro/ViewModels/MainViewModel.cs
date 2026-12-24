@@ -285,6 +285,8 @@ namespace PackItPro.ViewModels
             _logService.Info("All command bindings refreshed");
         }
 
+        internal Task StopPackingAsync() => _packagingHandler?.StopAsync() ?? Task.CompletedTask;
+
         protected virtual void Dispose(bool disposing)
         {
             if (_disposed) return;

@@ -319,7 +319,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             if (!await window.ShowModalAsync<bool>(null)) return;
 
             // Apply editable fields back to ViewModel
-            _settings.OutputFileName = window.OutputFileName;
+            _settings.SettingsModel.DefaultFileName = window.DefaultFileName;
+            _settings.OutputFileName = window.DefaultFileName;
             _settings.MinimumDetectionsToFlag = window.MinDetections;
             _settings.MaxFilesInList = window.MaxFiles;
             _settings.ScanOnAdd = window.ScanOnAdd;

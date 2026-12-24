@@ -181,6 +181,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                 try
                 {
                     string hash = await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath), ct);
+                    item.ScannedHash = hash;
                     item.IsTrustedFalsePositive = false; // the trust may be gone since the last scan
 
                     if (_trustStore.IsTrusted(hash))
@@ -200,8 +201,6 @@ namespace PackItPro.ViewModels.CommandHandlers
                         _settings.MinimumDetectionsToFlag,
                         ct,
                         hash);
-                    item.ScannedHash = hash;
-
                     item.Positives = result.Positives;
                     item.TotalScans = result.TotalScans;
                     item.Status = result.IsInfected ? FileStatusEnum.Infected : FileStatusEnum.Clean;

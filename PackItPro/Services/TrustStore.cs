@@ -88,7 +88,10 @@ namespace PackItPro.Services
                 await File.WriteAllTextAsync(tmp, json);
                 File.Move(tmp, _filePath, overwrite: true);
             }
-            catch { /* Non-fatal — trust list will reload correctly on restart */ }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Serilog.Log.Warning(ex, "The list of trusted files could not be saved; the change is lost at the next start.");
+            }
         }
     }
 

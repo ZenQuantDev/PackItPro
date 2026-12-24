@@ -18,6 +18,7 @@ namespace PackItPro
         private readonly MainViewModel _viewModel = new();
         private bool _themeTransitionRunning;
         private bool _errorDialogOpen;
+        private bool _closeQuestionOpen;
 
         // ── Konami code Easter egg ────────────────────────────────────────────
         // Pressing this while the main window is focused shows a brief
@@ -60,8 +61,24 @@ namespace PackItPro
             }
         }
 
-        private void Window_Closing(object? sender, WindowClosingEventArgs e)
+        private async void Window_Closing(object? sender, WindowClosingEventArgs e)
         {
+            // Windows itself does not wait for an answer when it shuts down.
+            if (_viewModel.Status.IsPacking && e.CloseReason != WindowCloseReason.OSShutdown)
+            {
+                e.Cancel = true;
+                if (_closeQuestionOpen) return;
+                _closeQuestionOpen = true;
+                bool stop = await ConfirmDialog.ShowAsync(this, L.T("Packing is not finished"),
+                    L.T("Stop packing and close PackItPro? The unfinished package will be deleted."),
+                    confirmLabel: L.T("Stop and close"), cancelLabel: L.T("Continue packing"), kind: ConfirmDialog.Kind.Warning);
+                _closeQuestionOpen = false;
+                if (!stop) return;
+                await _viewModel.StopPackingAsync();
+                Close();
+                return;
+            }
+
             ThemeService.ThemeChanged -= OnThemeChanged;
 
             _viewModel.Settings.SaveSettings();

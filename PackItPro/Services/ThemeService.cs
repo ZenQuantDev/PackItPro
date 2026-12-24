@@ -26,7 +26,6 @@ namespace PackItPro.Services
     /// Switching:
     ///   ThemeService.Apply(AppTheme.Light);
     ///   ThemeService.Apply("MyTheme");   // custom pack by display name
-    ///   ThemeService.Toggle();           // flips between Dark and Light
     ///
     /// All views use {DynamicResource}, so changes show instantly.
     /// </summary>
@@ -119,10 +118,6 @@ namespace PackItPro.Services
             }
             return false;
         }
-
-        /// <summary>Toggles between Dark and Light (ignores custom themes).</summary>
-        public static void Toggle() =>
-            Apply(Current == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark);
 
         /// <summary>
         /// Restores the saved theme after settings are loaded at startup.

@@ -134,19 +134,5 @@ namespace PackItPro.Services
                  L.T("{0} is no longer marked as trusted.", fileName ?? L.T("File")),
                  audioSilent: true);
         }
-
-        /// <summary>Non-fatal error the user should be aware of.</summary>
-        public static void NotifyError(string message)
-        {
-            Send(L.T("❌ PackItPro Error"), message,
-                 audioSrc: "ms-winsoundevent:Notification.Default");
-        }
-
-        /// <summary>Packaging failed.</summary>
-        public static void NotifyPackageFailed(string reason)
-        {
-            Send(L.T("❌ Packaging Failed"), reason,
-                 audioSrc: "ms-winsoundevent:Notification.Default");
-        }
     }
 }

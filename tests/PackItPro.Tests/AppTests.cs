@@ -44,18 +44,50 @@ public class AppTests
     }
 
     [Fact]
-    public async Task A_file_changed_after_its_scan_is_not_clean_any_more()
+    public async Task A_file_changed_after_its_scan_is_not_clean_any_more() => await ChangedFile(FileStatusEnum.Clean);
+
+    [Fact]
+    public async Task A_trusted_file_that_changes_is_not_trusted_any_more() => await ChangedFile(FileStatusEnum.Trusted);
+
+    private static async Task ChangedFile(FileStatusEnum before)
     {
         var dir = TestHome.NewDir();
         var list = NewList();
         list.AddFilesWithValidation([TestHome.File(dir, "same.bat"), TestHome.File(dir, "changed.bat")]);
         foreach (var item in list.Items)
-            (item.Status, item.ScannedHash) = (FileStatusEnum.Clean, PackItPro.Services.FileHasher.ComputeFileHashString(item.FilePath));
+            (item.Status, item.ScannedHash) = (before, PackItPro.Services.FileHasher.ComputeFileHashString(item.FilePath));
         TestHome.File(dir, "changed.bat", "@echo other");
 
         await list.ForgetOutdatedScansAsync();
-        Assert.Equal([FileStatusEnum.Clean, FileStatusEnum.Pending], list.Items.Select(i => i.Status));
+        Assert.Equal([before, FileStatusEnum.Pending], list.Items.Select(i => i.Status));
     }
+
+    [Fact]
+    public Task Closing_while_packing_asks_first() => Ui.Run(Ui.App, async () =>
+    {
+        var window = new MainWindow();
+        window.Show();
+        var vm = (MainViewModel)window.DataContext!;
+        await Ui.WaitFor(() => vm.IsInitialized, "PackItPro did not finish starting");
+        async Task<PackItPro.Views.ConfirmDialog> CloseAndGetQuestion()
+        {
+            window.Close();
+            await Ui.WaitFor(() => window.OwnedWindows.Count == 1, "no question");
+            Assert.True(window.IsVisible);
+            return (PackItPro.Views.ConfirmDialog)window.OwnedWindows[0];
+        }
+
+        vm.Status.SetStatusPacking();
+        (await CloseAndGetQuestion()).Close(false);
+        await Task.Delay(100);
+        Assert.True(window.IsVisible);
+
+        (await CloseAndGetQuestion()).Close(true);
+        await Task.Delay(100);
+        Assert.True(window.IsVisible); // waits until the unfinished files are deleted
+        vm.Status.SetStatusReady();
+        await Ui.WaitFor(() => !window.IsVisible, "the window did not close");
+    });
 
     [Fact]
     public void A_folder_is_refused_with_its_own_reason()
@@ -101,6 +133,13 @@ public class AppTests
         await loaded.LoadSettingsAsync();
         Assert.Equal((35, true, 3), (loaded.MaxFilesInList, loaded.RequiresAdmin, loaded.CompressionLevel));
         Assert.Contains("", changed); // the open window has to show them
+        Assert.Equal("MyPackage", loaded.OutputFileName);
+
+        settings.SettingsModel.DefaultFileName = "Office";
+        settings.OutputFileName = "only this time";
+        settings.SaveSettings();
+        await loaded.LoadSettingsAsync();
+        Assert.Equal("Office", loaded.OutputFileName);
     }
 
     [Fact]

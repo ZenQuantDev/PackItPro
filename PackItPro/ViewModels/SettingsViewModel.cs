@@ -133,18 +133,6 @@ namespace PackItPro.ViewModels
             set { SettingsModel.MaxFilesInList = value; OnPropertyChanged(); }
         }
 
-        public bool UseLightTheme
-        {
-            get => SettingsModel.UseLightTheme;
-            set
-            {
-                SettingsModel.UseLightTheme = value;
-                OnPropertyChanged();
-                ThemeService.Apply(value ? AppTheme.Light : AppTheme.Dark);
-                SaveSettings();
-            }
-        }
-
         public string Language
         {
             get => SettingsModel.Language;
@@ -188,7 +176,8 @@ namespace PackItPro.ViewModels
                     if (loadedSettings != null)
                     {
                         SettingsModel.OutputLocation = loadedSettings.OutputLocation;
-                        // OutputFileName is per-package — do NOT restore it.
+                        SettingsModel.DefaultFileName = loadedSettings.DefaultFileName;
+                        SettingsModel.OutputFileName = loadedSettings.DefaultFileName;
                         SettingsModel.OnlyScanExecutables = loadedSettings.OnlyScanExecutables;
                         SettingsModel.AutoRemoveInfectedFiles = loadedSettings.AutoRemoveInfectedFiles;
                         SettingsModel.MinimumDetectionsToFlag = loadedSettings.MinimumDetectionsToFlag;
@@ -199,12 +188,8 @@ namespace PackItPro.ViewModels
                         SettingsModel.ScanOnAdd = loadedSettings.ScanOnAdd;   // NEW
                         SettingsModel.MaxFilesInList = Math.Clamp(loadedSettings.MaxFilesInList,
                             AppConstants.MinFilesInList, AppConstants.MaxFilesInList);
-                        SettingsModel.UseLightTheme = loadedSettings.UseLightTheme;
                         SettingsModel.ThemeName = loadedSettings.ThemeName;
                         SettingsModel.Language = loadedSettings.Language;
-
-                        if (loadedSettings.TrustedEngines?.Count > 0)
-                            SettingsModel.TrustedEngines = loadedSettings.TrustedEngines;
 
                         if (loadedSettings.RecentPackages?.Count > 0)
                             SettingsModel.RecentPackages = loadedSettings.RecentPackages;
@@ -266,25 +251,6 @@ namespace PackItPro.ViewModels
             {
                 Log.Error(ex, "The settings could not be saved.");
             }
-        }
-
-        public bool ValidateSettings(out string errorMessage)
-        {
-            errorMessage = "";
-
-            if (string.IsNullOrWhiteSpace(OutputLocation))
-            {
-                errorMessage = L.T("Output location not set.");
-                return false;
-            }
-
-            if (!Directory.Exists(OutputLocation))
-            {
-                errorMessage = L.T("Output location does not exist: {0}", OutputLocation);
-                return false;
-            }
-
-            return true;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

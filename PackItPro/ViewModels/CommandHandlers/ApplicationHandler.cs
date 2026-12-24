@@ -28,7 +28,7 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             // Save settings before exiting
             _settings.SaveSettings();
-            Dialogs.Shutdown();
+            Dialogs.MainWindow?.Close(); // asks first while a package is being made
         }
     }
 }

@@ -143,9 +143,7 @@ namespace PackItPro.Services
 
         private static (string Type, string Source) DetectExeType(string filePath)
         {
-            // Pass 0: PE structure analysis via PeDetector.
-            // Catches Inno/NSIS/Burn from section headers and resource directories —
-            // more reliable than byte scanning for packed or large installers.
+            // Pass 0: names of the sections
             var peResult = PeDetector.TryDetect(filePath);
             if (peResult.HasValue) return peResult.Value;
 
@@ -360,7 +358,7 @@ namespace PackItPro.Services
         };
 
         /// <summary>
-        /// Detects whether an EXE requests administrator rights via its embedded
+        /// Detects whether a file needs administrator rights: Windows Installer files, and programs that ask in their
         /// UAC application manifest (requireAdministrator / highestAvailable).
         /// Never throws — returns false on any read error.
         /// </summary>
@@ -368,14 +366,15 @@ namespace PackItPro.Services
         {
             try
             {
-                ReadOnlyMemory<byte> data = ReadHeader(filePath, ScanSize);
-                if (data.IsEmpty) return false;
-                var span = data.Span;
-                if (ContainsAscii(span, "requireAdministrator")) return true;
-                if (ContainsAscii(span, "highestAvailable")) return true;
-                if (ContainsAscii(span, "level=\"requireAdministrator\"")) return true;
-                if (ContainsAscii(span, "level=\"highestAvailable\"")) return true;
-                return false;
+                // The installer runs every one of these as administrator, so the package asks once at the start.
+                if (Path.GetExtension(filePath).ToLowerInvariant() is ".msi" or ".msp") return true;
+
+                if (PeDetector.ReadManifest(filePath) is { } manifest)
+                    return manifest.Contains("requireAdministrator") || manifest.Contains("highestAvailable");
+
+                // A file that Windows cannot load, such as a damaged one.
+                var span = ReadHeader(filePath, ScanSize).Span;
+                return ContainsAscii(span, "requireAdministrator") || ContainsAscii(span, "highestAvailable");
             }
             catch { return false; }
         }

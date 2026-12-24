@@ -45,8 +45,6 @@ namespace PackItPro.ViewModels
         private int _totalScans;
         private int _installOrder;
         private bool _isTrustedFalsePositive;
-        private bool _flaggedByTrustedEngine;
-        private string? _trustedEngineName;
 
         /// <summary>
         /// Optional custom silent install arguments entered by the user.
@@ -147,25 +145,12 @@ namespace PackItPro.ViewModels
             }
         }
 
-        public bool FlaggedByTrustedEngine
-        {
-            get => _flaggedByTrustedEngine;
-            set { _flaggedByTrustedEngine = value; OnPropertyChanged(); }
-        }
-
-        public string? TrustedEngineName
-        {
-            get => _trustedEngineName;
-            set { _trustedEngineName = value; OnPropertyChanged(); OnPropertyChanged(nameof(TrustTooltip)); }
-        }
-
         // ── Computed display ──────────────────────────────────────────────────
 
         public string StatusDisplay
         {
             get
             {
-                if (FlaggedByTrustedEngine) return L.T("MALWARE ({0})", TrustedEngineName);
                 if (IsTrustedFalsePositive) return L.T("Trusted (FP)");
                 return L.T(Status.ToString());
             }
@@ -175,8 +160,6 @@ namespace PackItPro.ViewModels
         {
             get
             {
-                if (FlaggedByTrustedEngine)
-                    return L.T("Flagged by {0} — considered real malware. Cannot be overridden.", TrustedEngineName);
                 if (IsTrustedFalsePositive)
                     return L.T("Marked as trusted false positive. Will be included in package.");
                 return "";

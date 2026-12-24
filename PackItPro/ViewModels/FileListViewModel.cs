@@ -183,12 +183,15 @@ namespace PackItPro.ViewModels
             public List<string> SkipReasons { get; } = new();
         }
 
-        /// <summary>A file that changed after its scan is not scanned any more: the package must not call it clean.</summary>
+        /// <summary>A file that changed after its scan is not scanned any more, nor trusted: the package must not call it clean.</summary>
         internal async Task ForgetOutdatedScansAsync()
         {
-            foreach (var item in _items.Where(i => i.Status == FileStatusEnum.Clean).ToList())
-                if (await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath)) != item.ScannedHash)
-                    item.Status = FileStatusEnum.Pending;
+            foreach (var item in _items.Where(i => i.Status is FileStatusEnum.Clean or FileStatusEnum.Trusted).ToList())
+            {
+                if (await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath)) == item.ScannedHash) continue;
+                item.IsTrustedFalsePositive = false;
+                item.Status = FileStatusEnum.Pending;
+            }
         }
 
         /// <summary>

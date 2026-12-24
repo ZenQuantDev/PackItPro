@@ -106,16 +106,6 @@ namespace PackItPro.ViewModels
             Location = Location,
         };
 
-        /// <summary>Creates a view-model from an existing <see cref="ShortcutEntry"/>.</summary>
-        public static ShortcutViewModel FromModel(ShortcutEntry entry) => new()
-        {
-            Name = entry.Name,
-            TargetPath = entry.TargetPath,
-            Arguments = entry.Arguments,
-            Description = entry.Description,
-            Location = entry.Location,
-        };
-
         public event PropertyChangedEventHandler? PropertyChanged;
         protected virtual void OnPropertyChanged([CallerMemberName] string? name = null) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));

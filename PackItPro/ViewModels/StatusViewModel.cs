@@ -13,7 +13,6 @@ namespace PackItPro.ViewModels
         private bool _isScanning = false;
         private bool _isSuccess = false;
         private string _operationName = "Idle";
-        private DateTime? _operationStartTime;
 
         // ── Properties ────────────────────────────────────────────────
 
@@ -65,15 +64,6 @@ namespace PackItPro.ViewModels
             set { _operationName = value; OnPropertyChanged(); }
         }
 
-        /// <summary>
-        /// How many seconds the current (or last) operation has been running.
-        /// Useful for "Elapsed: 12s" labels in the UI.
-        /// </summary>
-        public int ElapsedSeconds =>
-            _operationStartTime.HasValue
-                ? (int)(DateTime.Now - _operationStartTime.Value).TotalSeconds
-                : 0;
-
         // ── Status setters ────────────────────────────────────────────
 
         /// <summary>
@@ -91,7 +81,6 @@ namespace PackItPro.ViewModels
             IsPacking = false;
             IsScanning = false;
             IsSuccess = false;
-            _operationStartTime = null;
         }
 
         /// <summary>
@@ -106,7 +95,6 @@ namespace PackItPro.ViewModels
             OperationName = "Done";
             ProgressPercentage = 100;
             Message = message ?? L.T("Completed successfully!");
-            _operationStartTime = null;
         }
 
         public void SetStatusScanning()
@@ -117,7 +105,6 @@ namespace PackItPro.ViewModels
             IsScanning = true;
             IsPacking = false;
             IsSuccess = false;
-            _operationStartTime = DateTime.Now;
         }
 
         public void SetStatusPacking()
@@ -128,7 +115,6 @@ namespace PackItPro.ViewModels
             IsPacking = true;
             IsScanning = false;
             IsSuccess = false;
-            _operationStartTime = DateTime.Now;
         }
 
         // ── INotifyPropertyChanged ────────────────────────────────────

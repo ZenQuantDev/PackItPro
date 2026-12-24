@@ -74,12 +74,6 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             try
             {
-                if (!_settings.ValidateSettings(out var settingsError))
-                {
-                    _error.ShowError(L.T("Cannot create package: {0}", settingsError));
-                    return;
-                }
-
                 var invalidShortcuts = _shortcuts.Items
                     .Where(s => !string.IsNullOrWhiteSpace(s.ValidationError))
                     .ToList();
@@ -150,7 +144,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                     shortcuts: shortcuts.Count > 0 ? shortcuts : null);
 
                 _lastPackedFile = outputPath;
-                _settings.OutputFileName = string.Empty;
+                _settings.OutputFileName = _settings.SettingsModel.DefaultFileName;
                 _settings.SettingsModel.AddRecentPackage(outputPath);
                 _settings.SaveSettings();
                 _status.SetStatusSuccess(L.T("Package created — {0}", Path.GetFileName(outputPath)));
@@ -278,6 +272,13 @@ namespace PackItPro.ViewModels.CommandHandlers
             return hr is 0x70 or 0x27
                 || ex.Message.Contains("disk full", StringComparison.OrdinalIgnoreCase)
                 || ex.Message.Contains("not enough space", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Stops a running pack and waits until its unfinished files are deleted.</summary>
+        internal async Task StopAsync()
+        {
+            _packCts?.Cancel();
+            while (_status.IsPacking) await Task.Delay(50);
         }
 
         public override void Dispose()

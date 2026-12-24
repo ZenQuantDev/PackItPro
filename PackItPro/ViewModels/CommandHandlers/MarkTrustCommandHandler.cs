@@ -41,22 +41,11 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             if (parameter is not FileItemViewModel item) return;
 
-            // Guard: never allow overriding a trusted-engine detection
-            if (item.FlaggedByTrustedEngine)
-            {
-                await AlertDialog.ShowAsync(
-                    Dialogs.Owner,
-                    L.T("Cannot Mark as Trusted"),
-                    L.T("This file was flagged by a trusted security engine ({0}).\n\n" +
-                    "Trusted-engine detections cannot be overridden as a false positive.", item.TrustedEngineName),
-                    kind: AlertDialog.Kind.Warning);
-                return;
-            }
-
             string hash = await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath));
             // TrustStore.TrustAsync is the correct method name (not AddAsync)
             await _trustStore.TrustAsync(hash, item.FileName, "Marked as false positive by user");
 
+            item.ScannedHash = hash;
             item.IsTrustedFalsePositive = true;
             item.Status = FileStatusEnum.Trusted;
             _log.Info($"[Trust] '{item.FileName}' marked as trusted FP (hash={hash[..8]}…)");

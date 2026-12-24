@@ -52,6 +52,20 @@ public class ManifestTests
     public void A_program_that_asks_for_administrator_rights_is_marked(string level, bool admin) =>
         Assert.Equal(admin, Generate(new ManifestGenerator.FileEntry(Exe($"level=\"{level}\""))).Files[0].RequiresAdmin);
 
+    [Fact]
+    public void An_msi_makes_the_package_ask_for_administrator_rights_at_the_start() =>
+        Assert.True(Generate(new ManifestGenerator.FileEntry(TestHome.File(TestHome.NewDir(), "a.msi"))).Files[0].RequiresAdmin);
+
+    [Theory]
+    [InlineData("regedit.exe", true)] // highestAvailable
+    [InlineData("hh.exe", false)]
+    public void The_manifest_of_a_real_program_is_read(string name, bool admin)
+    {
+        var program = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), name);
+        Assert.NotNull(PackItPro.Services.PeDetector.ReadManifest(program));
+        Assert.Equal(admin, Generate(new ManifestGenerator.FileEntry(program)).Files[0].RequiresAdmin);
+    }
+
     [Theory]
     [InlineData("/S", "/S")]
     [InlineData("  /S   /X  ", "/S|/X")]

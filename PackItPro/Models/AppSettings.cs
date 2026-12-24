@@ -7,6 +7,10 @@ namespace PackItPro.Models
     public class AppSettings
     {
         public string OutputLocation { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+        /// <summary>The name a new package starts with.</summary>
+        public string DefaultFileName { get; set; } = "MyPackage";
+        /// <summary>The name of the package being made; not kept for the next start.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
         public string OutputFileName { get; set; } = "MyPackage";
         public bool OnlyScanExecutables { get; set; } = true;
         public bool AutoRemoveInfectedFiles { get; set; } = true;
@@ -39,7 +43,6 @@ namespace PackItPro.Models
         }
 
         public bool RequiresAdmin { get; set; } = false;
-        public bool DisclaimerAccepted { get; set; } = false;
         public bool ScanWithVirusTotal { get; set; } = true;
         public int MaxFilesInList { get; set; } = 20;
 
@@ -52,26 +55,6 @@ namespace PackItPro.Models
         /// </summary>
         public bool ScanOnAdd { get; set; } = false;
 
-        public List<string> TrustedEngines { get; set; } = new()
-        {
-            "Microsoft",
-            "Google",
-            "Kaspersky",
-            "DrWeb",
-            "BitDefender",
-            "ESET-NOD32",
-            "Sophos",
-            "Symantec",
-            "CrowdStrike Falcon",
-            "Malwarebytes",
-            "Avast",
-            "AVG",
-            "F-Secure",
-            "Trend Micro",
-        };
-
-        /// <summary>When true the light theme is active; false = dark (default).</summary>
-        public bool UseLightTheme { get; set; } = false;
 
         /// <summary>
         /// Display name of the last used theme ("Dark", "Light", or a custom pack name).

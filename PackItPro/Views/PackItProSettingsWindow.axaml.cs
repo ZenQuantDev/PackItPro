@@ -17,7 +17,7 @@ namespace PackItPro.Views
 
         private readonly ObservableCollection<TrustEntryRow> _trustRows = new();
 
-        public string OutputFileName { get; private set; } = "";
+        public string DefaultFileName { get; private set; } = "";
         public int MinDetections { get; private set; }
         public int MaxFiles { get; private set; }
         public bool ScanOnAdd { get; private set; }
@@ -31,7 +31,7 @@ namespace PackItPro.Views
 
             OutputLocationBox.Text = current.OutputLocation ?? "";
             SettingsPathText.Text = settingsFilePath;
-            OutputFileNameBox.Text = current.OutputFileName ?? "Package";
+            OutputFileNameBox.Text = current.DefaultFileName;
             MinDetectionsBox.Text = current.MinimumDetectionsToFlag.ToString();
             MaxFilesBox.Text = current.MaxFilesInList.ToString();
             ScanOnAddBox.IsChecked = current.ScanOnAdd;
@@ -106,7 +106,7 @@ namespace PackItPro.Views
             string outputName = OutputFileNameBox.Text?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(outputName)) outputName = "Package";
 
-            OutputFileName = outputName;
+            DefaultFileName = outputName;
             MinDetections = minDet;
             MaxFiles = maxFiles;
             ScanOnAdd = ScanOnAddBox.IsChecked == true;
