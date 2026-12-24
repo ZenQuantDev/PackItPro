@@ -47,7 +47,14 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - Folders are refused with a clear reason, and the start screen no longer offers to drop them.
 - The message after saving the VirusTotal key says that the key is sent to VirusTotal.
 - The updater works in folders with `[` or `]` in their name, and starts the old version again if the update fails.
-- Detecting the installer types no longer freezes the window while packing.
+- **Closing the window while packing asks first** and deletes the unfinished files.
+- Detecting the installer types no longer freezes the window while packing, nor loads a big file into memory.
+- A package with `.msi` files, or with big installers that ask for administrator rights, asks once at the start instead of for
+  each app.
+- A file marked as trusted that changes afterwards is no longer trusted when packing.
+- Packing works when the saved output folder is gone; the folder is chosen in the save dialog anyway.
+- **"Default file name"** in the settings is kept, and each new package starts with it.
+- The updater downloads only `PackItPro.exe`; the installer program is inside it.
 - The updater needs a matching `SHA256SUMS.txt` in the release and refuses a file that differs.
 
 ### Fixed in the installer (StubInstaller)
@@ -57,13 +64,16 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
   instead of deleting its files under it.
 - **`.ps1`, `.vbs`, `.js`, `.reg`, `.jar`, `.msix` and `.msp` files are started with the right program.**
 - **Retry Failed** after a cancelled installation no longer reports "All apps installed" while others were skipped.
-- After the restart as administrator the files are checked again, and a changed one stops the installation.
+- After the restart as administrator the package unpacks itself again into a folder only administrators can write to, so no other
+  program can swap a checked installer. A changed package stops the installation.
 - The extracted files are deleted at the end, also after an error or a declined administrator prompt.
-- Exit code 8 counts as "already installed" only where it means that; an Inno Setup installer that needs a restart first is now a failure.
 - The result after a failure points to the log; it used to promise details below that are not there.
 - **The WebView2 setup is recognized** and gets the arguments it knows, `/silent /install`.
 - A Visual C++ runtime or another WiX bundle that is already there in a newer version (exit code 1638) counts as "already installed".
 - Shortcuts of the installed apps are created after a cancelled installation too.
+- Exit code 8 counts as "already installed" only for the Visual C++ bundle; from an Inno Setup installer that needs a restart first, or an
+  unknown `.exe`, it is now a failure.
+- Free disk space is checked before anything is unpacked, not after.
 - The log is found on a Desktop moved by OneDrive.
 
 ## v0.8.0

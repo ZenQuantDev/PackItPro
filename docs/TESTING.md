@@ -30,7 +30,8 @@ Packages that install something, ask for administrator rights or create shortcut
 
 ## By hand before v0.9.0
 
-- [ ] Package with "Require administrator rights": accept the prompt, it goes on and finishes; the extracted folder in `%TEMP%\PackItPro` is gone.
+- [x] Package with "Require administrator rights": it goes on after the prompt and finishes; the extracted folders in `%TEMP%\PackItPro` and
+  `C:\Windows\Temp` are gone. (Sandbox with UAC on, 25-Dec-2026; Windows accepted the prompt by itself, nobody clicked it.)
 - [ ] The same, but decline the prompt: a message, then nothing is left behind.
 - [x] Desktop, Start Menu and Startup shortcuts point to an app from the package (Windows Sandbox, 25-Dec-2026).
 - [x] A real `.msi`, the Visual C++ runtime next to a newer one, and the WebView2 setup (Windows Sandbox, 25-Dec-2026).
