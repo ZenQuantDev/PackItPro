@@ -63,10 +63,35 @@ namespace PackItPro.Services
             if (replaceStub && !File.Exists(tempStubPath))
                 throw new FileNotFoundException("Downloaded StubInstaller update file not found.", tempStubPath);
 
-            int pid = Environment.ProcessId;
             string logPath = Path.Combine(Path.GetTempPath(), "PackItPro_updater.log");
             string scriptPath = Path.Combine(Path.GetTempPath(), $"PackItPro_update_{Guid.NewGuid():N}.ps1");
 
+            string script = BuildScript(Environment.ProcessId, tempMainPath, currentExePath,
+                replaceStub ? tempStubPath : null, currentStubPath, logPath, scriptPath);
+
+            // Write with UTF-8 BOM so PowerShell 5 reads it correctly
+            File.WriteAllText(scriptPath, script,
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File \"{scriptPath}\"",
+                UseShellExecute = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+            };
+
+            var proc = Process.Start(psi)
+                ?? throw new InvalidOperationException(
+                    "Failed to start the updater script. Process.Start returned null.");
+
+            _ = proc; // intentionally not awaited — caller shuts down next
+        }
+
+        internal static string BuildScript(int pid, string tempMainPath, string currentExePath,
+            string? tempStubPath, string? currentStubPath, string logPath, string scriptPath)
+        {
+            bool replaceStub = tempStubPath != null;
             var sb = new StringBuilder();
             sb.AppendLine("# PackItPro auto-updater — generated, do not edit");
             sb.AppendLine($"$pid_to_wait   = {pid}");
@@ -93,59 +118,43 @@ namespace PackItPro.Services
             sb.AppendLine("    Start-Sleep -Milliseconds 1000");
 
             // Verify main temp file
-            sb.AppendLine("    if (-not (Test-Path $main_temp)) {");
+            sb.AppendLine("    if (-not (Test-Path -LiteralPath $main_temp)) {");
             sb.AppendLine("        Write-Log 'ERROR: PackItPro temp file not found, aborting.'");
             sb.AppendLine("        exit 1");
             sb.AppendLine("    }");
 
             // Replace PackItPro.exe
             sb.AppendLine("    Write-Log 'Replacing PackItPro.exe...'");
-            sb.AppendLine("    Move-Item -Path $main_temp -Destination $main_target -Force");
+            sb.AppendLine("    Move-Item -LiteralPath $main_temp -Destination $main_target -Force -ErrorAction Stop");
 
             // Replace StubInstaller.exe (conditional block)
             if (replaceStub)
             {
-                sb.AppendLine("    if (Test-Path $stub_temp) {");
+                sb.AppendLine("    if (Test-Path -LiteralPath $stub_temp) {");
                 sb.AppendLine("        Write-Log 'Replacing StubInstaller.exe...'");
-                sb.AppendLine("        Move-Item -Path $stub_temp -Destination $stub_target -Force");
+                sb.AppendLine("        Move-Item -LiteralPath $stub_temp -Destination $stub_target -Force -ErrorAction Stop");
                 sb.AppendLine("    } else {");
                 sb.AppendLine("        Write-Log 'WARN: StubInstaller temp file missing — skipping stub update.'");
                 sb.AppendLine("    }");
             }
 
-            // Restart
-            sb.AppendLine("    Write-Log 'Restarting PackItPro...'");
-            sb.AppendLine("    Start-Process -FilePath $main_target");
             sb.AppendLine("    Write-Log 'Update complete.'");
             sb.AppendLine("} catch {");
             sb.AppendLine("    Write-Log \"FAILED: $_\"");
-            sb.AppendLine("    if (Test-Path $main_temp) { Remove-Item $main_temp -Force -ErrorAction SilentlyContinue }");
+            sb.AppendLine("    if (Test-Path -LiteralPath $main_temp) { Remove-Item -LiteralPath $main_temp -Force -ErrorAction SilentlyContinue }");
 
             if (replaceStub)
-                sb.AppendLine("    if (Test-Path $stub_temp) { Remove-Item $stub_temp -Force -ErrorAction SilentlyContinue }");
+                sb.AppendLine("    if (Test-Path -LiteralPath $stub_temp) { Remove-Item -LiteralPath $stub_temp -Force -ErrorAction SilentlyContinue }");
 
             sb.AppendLine("    exit 1");
             sb.AppendLine("} finally {");
-            sb.AppendLine("    Remove-Item $script_path -Force -ErrorAction SilentlyContinue");
+            // Also after a failure: then the old version is still there.
+            sb.AppendLine("    Write-Log 'Restarting PackItPro...'");
+            sb.AppendLine("    Start-Process -FilePath $main_target");
+            sb.AppendLine("    Remove-Item -LiteralPath $script_path -Force -ErrorAction SilentlyContinue");
             sb.AppendLine("}");
 
-            // Write with UTF-8 BOM so PowerShell 5 reads it correctly
-            File.WriteAllText(scriptPath, sb.ToString(),
-                new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-
-            var psi = new ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File \"{scriptPath}\"",
-                UseShellExecute = true,
-                WindowStyle = ProcessWindowStyle.Hidden,
-            };
-
-            var proc = Process.Start(psi)
-                ?? throw new InvalidOperationException(
-                    "Failed to start the updater script. Process.Start returned null.");
-
-            _ = proc; // intentionally not awaited — caller shuts down next
+            return sb.ToString();
         }
 
         /// <summary>
@@ -187,7 +196,7 @@ namespace PackItPro.Services
         {
             sb.AppendLine("function Write-Log([string]$msg) {");
             sb.AppendLine("    $ts = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'");
-            sb.AppendLine("    Add-Content -Path $log_path -Value \"[$ts] $msg\" -Encoding UTF8");
+            sb.AppendLine("    Add-Content -LiteralPath $log_path -Value \"[$ts] $msg\" -Encoding UTF8");
             sb.AppendLine("}");
         }
     }
