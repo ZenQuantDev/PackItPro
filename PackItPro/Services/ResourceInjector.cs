@@ -108,35 +108,6 @@ namespace PackItPro.Services
         }
 
         /// <summary>
-        /// Reads the footer of a packaged EXE and confirms it is valid.
-        /// Returns the footer structure (size, hash, marker) for verification.
-        /// Does NOT verify the payload hash against actual ZIP bytes — that's done in StubInstaller.
-        /// </summary>
-        public static (long payloadSize, byte[] payloadHash, string marker) ReadPackageFooter(string packagedExePath)
-        {
-            if (!File.Exists(packagedExePath))
-                throw new FileNotFoundException("Packaged EXE not found.", packagedExePath);
-
-            using var fs = File.OpenRead(packagedExePath);
-            if (fs.Length < FOOTER_LENGTH)
-                throw new InvalidOperationException(
-                    $"File is too small ({fs.Length} bytes) to contain a valid footer ({FOOTER_LENGTH} bytes).");
-
-            fs.Seek(-FOOTER_LENGTH, SeekOrigin.End);
-            var footer = new byte[FOOTER_LENGTH];
-            int read = fs.Read(footer, 0, FOOTER_LENGTH);
-            if (read != FOOTER_LENGTH)
-                throw new InvalidOperationException($"Failed to read footer: expected {FOOTER_LENGTH} bytes, got {read}.");
-
-            long payloadSize = BitConverter.ToInt64(footer, 0);
-            byte[] payloadHash = new byte[HASH_LENGTH];
-            Array.Copy(footer, SIZE_LENGTH, payloadHash, 0, HASH_LENGTH);
-            string marker = Encoding.ASCII.GetString(footer, SIZE_LENGTH + HASH_LENGTH, MARKER_LENGTH);
-
-            return (payloadSize, payloadHash, marker);
-        }
-
-        /// <summary>
         /// Reads the last 18 bytes of a packaged EXE and confirms the footer is valid (legacy v2.2 format).
         /// Does NOT extract or verify payload contents.
         /// </summary>
