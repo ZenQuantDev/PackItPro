@@ -44,7 +44,8 @@ PackItPro does not modify the installers.
 
 - **Include Winget Updater** only puts the script into the package; the package does not run it.
 - `.dll`, `.inf` and `.lnk` files can be packed but not installed by the package.
-- A file named like another one in the list cannot be added.
+- A file named like another one in the list cannot be added, and neither can a folder.
+- A package must stay below 4 GB; Windows cannot start a bigger .exe.
 - Nothing is code-signed, so Windows SmartScreen may warn.
 
 ## Network access

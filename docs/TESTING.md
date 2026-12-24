@@ -32,8 +32,9 @@ Packages that install something, ask for administrator rights or create shortcut
 
 - [ ] Package with "Require administrator rights": accept the prompt, it goes on and finishes; the extracted folder in `%TEMP%\PackItPro` is gone.
 - [ ] The same, but decline the prompt: a message, then nothing is left behind.
-- [ ] Desktop, Start Menu and Startup shortcuts to an app from the package open it.
-- [ ] A real `.msi`, `.msp` and `.msix`.
+- [x] Desktop, Start Menu and Startup shortcuts point to an app from the package (Windows Sandbox, 25-Dec-2026).
+- [x] A real `.msi`, the Visual C++ runtime next to a newer one, and the WebView2 setup (Windows Sandbox, 25-Dec-2026).
+- [ ] A real `.msp` and `.msix`.
 - [ ] VirusTotal with a real key: a known file, a new file, one above 32 MB.
 - [ ] Update from an older version (needs a published release with `SHA256SUMS.txt`).
 - [ ] A package on a Russian Windows: the installer window and the messages before it are in Russian.

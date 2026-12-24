@@ -40,6 +40,14 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - Overwriting a package that is in use keeps the old one. The output name is no longer cut at its end.
 - Files marked as trusted are no longer written into the package as "clean".
 - `.msp`, `.msix`, `.msixbundle`, `.appx` and `.appxbundle` can be added.
+- **A package of 4 GB or more is refused with a clear message.** Windows cannot start such a file.
+- **A file that changed after its scan is no longer called clean** in the package, and the warning before packing also counts failed scans.
+- After a wrong VirusTotal key or a used-up quota the scan stops at once instead of trying every other file.
+- A file whose trust was removed in the settings no longer keeps the "Trusted" label after a new scan.
+- Folders are refused with a clear reason, and the start screen no longer offers to drop them.
+- The message after saving the VirusTotal key says that the key is sent to VirusTotal.
+- The updater works in folders with `[` or `]` in their name, and starts the old version again if the update fails.
+- Detecting the installer types no longer freezes the window while packing.
 - The updater needs a matching `SHA256SUMS.txt` in the release and refuses a file that differs.
 
 ### Fixed in the installer (StubInstaller)
@@ -53,6 +61,9 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - The extracted files are deleted at the end, also after an error or a declined administrator prompt.
 - Exit code 8 counts as "already installed" only where it means that; an Inno Setup installer that needs a restart first is now a failure.
 - The result after a failure points to the log; it used to promise details below that are not there.
+- **The WebView2 setup is recognized** and gets the arguments it knows, `/silent /install`.
+- A Visual C++ runtime or another WiX bundle that is already there in a newer version (exit code 1638) counts as "already installed".
+- Shortcuts of the installed apps are created after a cancelled installation too.
 - The log is found on a Desktop moved by OneDrive.
 
 ## v0.8.0
