@@ -1,0 +1,231 @@
+<!-- StubInstaller/Views/MainInstallWindow.axaml -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:StubInstaller.ViewModels"
+        x:Class="StubInstaller.Views.MainInstallWindow"
+        x:DataType="vm:MainInstallViewModel"
+        Title="PackItPro Installer" Icon="/PackItPro.ico"
+        Width="620" Height="600"
+        MinWidth="520" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackgroundColor}">
+
+  <Window.Resources>
+    <!-- Material "check-circle" and "alert" shapes; the icon package would add 5.7 MB for these two -->
+    <StreamGeometry x:Key="IconCheckCircle">M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z</StreamGeometry>
+    <StreamGeometry x:Key="IconAlert">M13 14H11V9H13M13 18H11V16H13M1 21H23L12 2L1 21Z</StreamGeometry>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Border.row">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppDividerColor}"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="14,10"/>
+    </Style>
+    <Style Selector="Border.row.selectable:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
+    </Style>
+    <Style Selector="TextBlock.running">
+      <Setter Property="Foreground" Value="{DynamicResource AppPrimaryTextColor}"/>
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- HEADER -->
+    <Border Grid.Row="0" Background="{DynamicResource AppPanelColor}"
+            BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1" Padding="20,16">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="3">
+          <TextBlock Classes="title" Text="{Binding PackageName}" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Classes="muted" Text="{Binding TotalSizeDisplay}"/>
+          <TextBlock Classes="muted" Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Border Grid.Column="1" Classes="chip warning" Margin="12,0,0,0" IsVisible="{Binding RequiresAdmin}">
+          <TextBlock Text="Requires Admin"/>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Panel Grid.Row="1" Margin="20,16">
+
+      <!-- DISCLAIMER -->
+      <Border Classes="panel" VerticalAlignment="Top" IsVisible="{Binding IsDisclaimerPhase}">
+        <ScrollViewer Padding="24,20">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="title" Text="Before you continue" Margin="0,0,0,4"/>
+            <Border Classes="card">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="heading" Text="Third-party software"/>
+                <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                           Text="The apps in this package are third-party software. PackItPro and its authors are not affiliated with or responsible for any of them. Each app is subject to its own license and terms."/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="heading" Text="Silent installation"/>
+                <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                           Text="Apps will be installed silently using standard flags for each installer type. Some apps may not support fully silent installation and may briefly show a window or prompt."/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="heading" Text="No warranty"/>
+                <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                           Text="This package is provided as-is. The packager and PackItPro authors accept no liability for failed installations, data loss, or system changes caused by the bundled software."/>
+              </StackPanel>
+            </Border>
+            <CheckBox Margin="0,8,0,0" IsChecked="{Binding DisclaimerAccepted}"
+                      Content="I have read and accept these terms"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- SELECTION -->
+      <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsSelectionPhase}">
+        <Grid ColumnDefinitions="*,Auto,8,Auto" Margin="0,0,0,10">
+          <TextBlock Classes="muted" VerticalAlignment="Center">
+            <Run Text="{Binding SelectionSummary, Mode=OneWay}"/><Run Text="{Binding SelectedSizeDisplay, Mode=OneWay}"
+                 Foreground="{DynamicResource AppPrimaryTextColor}"/>
+          </TextBlock>
+          <Button Grid.Column="1" Classes="secondary compact" Content="Select All" Command="{Binding SelectAllCommand}"/>
+          <Button Grid.Column="3" Classes="secondary compact" Content="Deselect All" Command="{Binding DeselectAllCommand}"/>
+        </Grid>
+
+        <Border Grid.Row="1" Classes="panel" ClipToBounds="True">
+          <ScrollViewer Padding="0,4">
+            <ItemsControl ItemsSource="{Binding Items}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:InstallerItemViewModel">
+                  <Border Classes="row selectable">
+                    <ToolTip.Tip>
+                      <StackPanel Spacing="3">
+                        <TextBlock Classes="heading" Text="{Binding DisplayName}"/>
+                        <TextBlock Classes="muted mono" Text="{Binding FileName, StringFormat='File: {0}'}"/>
+                        <TextBlock Classes="muted mono">
+                          <TextBlock.Text>
+                            <MultiBinding StringFormat="Type: {0}  Detection: {1}">
+                              <Binding Path="TypeBadge"/>
+                              <Binding Path="DetectionSourceDisplay"/>
+                            </MultiBinding>
+                          </TextBlock.Text>
+                        </TextBlock>
+                        <TextBlock Classes="muted mono" Text="{Binding FileSizeDisplay, StringFormat='Size: {0}'}"/>
+                        <TextBlock Classes="muted mono" Text="{Binding VtStatusDisplay, StringFormat='VT: {0}'}"/>
+                      </StackPanel>
+                    </ToolTip.Tip>
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" Margin="0,0,10,0"
+                                AutomationProperties.Name="{Binding DisplayName}"/>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="heading" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="muted" FontStyle="Italic" Text="{Binding Notes}" TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0">
+                        <TextBlock Classes="muted mono" Text="{Binding FileSizeDisplay}" VerticalAlignment="Center"/>
+                        <!-- green if the type was detected reliably, amber if guessed from the extension -->
+                        <Border Classes="chip" Classes.clean="{Binding IsDetectionReliable}" Classes.warning="{Binding !IsDetectionReliable}">
+                          <TextBlock Classes="mono" Text="{Binding TypeBadge}"/>
+                        </Border>
+                        <Border Classes="chip"
+                                Classes.clean="{Binding VtStatus, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Clean}"
+                                Classes.error="{Binding VtStatus, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Infected}">
+                          <Panel>
+                            <TextBlock Classes="mono" Text="VT: ✓" IsVisible="{Binding VtStatus, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Clean}"/>
+                            <TextBlock Classes="mono" Text="VT: ✗" IsVisible="{Binding VtStatus, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Infected}"/>
+                            <TextBlock Classes="mono" Text="VT: —" IsVisible="{Binding VtStatus, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Unscanned}"/>
+                          </Panel>
+                        </Border>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+
+      <!-- INSTALLING -->
+      <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsInstallingPhase}">
+        <StackPanel Margin="0,0,0,16" Spacing="6">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="secondary" Text="Overall progress"/>
+            <TextBlock Grid.Column="1" Classes="muted mono" Text="{Binding OverallPercent, StringFormat={}{0}%}"/>
+          </Grid>
+          <ProgressBar Height="6" Maximum="100" Value="{Binding OverallPercent, Mode=OneWay}" AutomationProperties.Name="Overall progress"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Classes="panel" ClipToBounds="True">
+          <ScrollViewer Padding="0,4">
+            <ItemsControl ItemsSource="{Binding Items}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:InstallerItemViewModel">
+                  <Border Classes="row">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="heading" Classes.running="{Binding IsRunning}"
+                                   Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="muted" Text="{Binding StatusDetail}" TextWrapping="Wrap"
+                                   IsVisible="{Binding StatusDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                      </StackPanel>
+                      <Border Grid.Column="1" Classes="chip" Margin="10,0,0,0"
+                              Classes.pending="{Binding IsRunning}" Classes.clean="{Binding IsDone}" Classes.error="{Binding IsFailed}">
+                        <TextBlock Text="{Binding StatusText}"/>
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+
+      <!-- COMPLETE -->
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" IsVisible="{Binding IsCompletePhase}">
+        <PathIcon Width="44" Height="44" Data="{StaticResource IconCheckCircle}"
+                  Foreground="{DynamicResource AppStatusCleanColor}" IsVisible="{Binding InstallSucceeded}"/>
+        <PathIcon Width="44" Height="44" Data="{StaticResource IconAlert}"
+                  Foreground="{DynamicResource AppStatusWarningColor}" IsVisible="{Binding !InstallSucceeded}"/>
+        <TextBlock Classes="title" Text="{Binding StatusMessage}" TextAlignment="Center" TextWrapping="Wrap"/>
+
+        <Border Classes="card warning" HorizontalAlignment="Center" IsVisible="{Binding RebootRequired}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <PathIcon Width="18" Height="18" Data="{StaticResource IconAlert}" Foreground="{DynamicResource AppStatusWarningColor}"/>
+            <StackPanel Spacing="2">
+              <TextBlock Classes="heading warning" Text="Restart required"/>
+              <TextBlock Classes="secondary" FontSize="12" MaxWidth="300" TextWrapping="Wrap"
+                         Text="One or more apps need a system restart to finish installing."/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Button Classes="secondary" Content="Open Log File" HorizontalAlignment="Center"
+                Command="{Binding OpenLogCommand}" IsVisible="{Binding !InstallSucceeded}"/>
+      </StackPanel>
+    </Panel>
+
+    <!-- FOOTER -->
+    <Border Grid.Row="2" Background="{DynamicResource AppPanelColor}"
+            BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,1,0,0" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <Button Classes="secondary" Content="Retry Failed" HorizontalAlignment="Left"
+                Command="{Binding RetryFailedCommand}" IsVisible="{Binding IsCompletePhase}"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Classes="secondary" Content="Cancel" IsCancel="{Binding !IsCompletePhase}"
+                Click="CancelClose_Click" IsVisible="{Binding !IsCompletePhase}"/>
+        <Button Classes="secondary" Content="Close" IsCancel="{Binding IsCompletePhase}"
+                Click="CancelClose_Click" IsVisible="{Binding IsCompletePhase}"/>
+        <!-- only the visible one may be the default button -->
+        <Button Classes="primary" Content="Continue" IsDefault="{Binding IsDisclaimerPhase}"
+                Command="{Binding AcceptDisclaimerCommand}" IsVisible="{Binding IsDisclaimerPhase}"/>
+        <Button Classes="primary" Content="{Binding InstallButtonLabel}" IsDefault="{Binding IsSelectionPhase}"
+                Command="{Binding InstallCommand}" IsVisible="{Binding IsSelectionPhase}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

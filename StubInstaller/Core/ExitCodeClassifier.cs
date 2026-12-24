@@ -18,12 +18,16 @@ namespace StubInstaller.Core
 
     internal static class ExitCodeClassifier
     {
-        internal static ExitCodeResult Classify(int code) => code switch
+        /// <summary>
+        /// Exit code 8 means "already installed" only for the VCRedist all-in-one packs. Inno Setup uses it for
+        /// "cannot install before a restart" and Windows for "not enough memory", so other types count it as a failure.
+        /// </summary>
+        internal static ExitCodeResult Classify(int code, string installType) => code switch
         {
             0 => ExitCodeResult.Success,
             3010 => ExitCodeResult.SuccessRebootRequired,
             1641 => ExitCodeResult.SuccessRebootInitiated,
-            8 => ExitCodeResult.AlreadyInstalled,   // VCRedist AIO: all components already installed
+            8 when installType is "vcredist" or "exe" => ExitCodeResult.AlreadyInstalled,   // VCRedist AIO: all components already installed
             1602 => ExitCodeResult.UserCancelled,
             1618 => ExitCodeResult.AnotherInstallRunning,
             2 => ExitCodeResult.WrongArguments,     // Inno: setup cancelled (wrong silent flag)
@@ -38,7 +42,7 @@ namespace StubInstaller.Core
               or ExitCodeResult.SuccessRebootInitiated
               or ExitCodeResult.AlreadyInstalled;
 
-        internal static string Describe(int code) => Classify(code) switch
+        internal static string Describe(int code, string installType) => Classify(code, installType) switch
         {
             ExitCodeResult.Success => $"Success ({code})",
             ExitCodeResult.SuccessRebootRequired => $"Success, reboot required ({code})",

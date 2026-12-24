@@ -1,4 +1,7 @@
 ﻿// StubInstaller/Program.Startup.cs
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
 using StubInstaller.ViewModels;
@@ -6,26 +9,36 @@ using StubInstaller.Views;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows.Threading;
-using WpfApp = System.Windows.Application;
 
 namespace StubInstaller
 {
     internal partial class Program
     {
         /// <summary>
-        /// Runs Steps 1-4 synchronously before the WPF window opens:
+        /// Runs Steps 1-4 synchronously before the window opens:
         /// extraction → manifest load → prerequisites → elevation check.
         /// Returns Early(code) on any failure or elevation re-launch.
         /// Returns Ready(tempDir, manifest) when the window should open.
         /// </summary>
         private static PreInstallResult RunPreInstallSteps(
-            bool isElevatedResume, string? resumeTempDir)
+            bool isElevatedResume, string? resumeTempDir, string? manifestHash)
         {
             if (isElevatedResume)
             {
                 var manifest = LoadManifestSync(resumeTempDir!);
                 if (manifest == null) return PreInstallResult.Early(1);
+
+                // Other programs could write to the folder while the UAC prompt was open.
+                string? tampering = IntegrityChecker.FindTampering(resumeTempDir!, manifestHash, manifest.SHA256Checksum);
+                if (tampering != null)
+                {
+                    StubLogger.LogError($"FATAL: {tampering}", null);
+                    ShowError($"Package integrity check failed!\n\n{tampering}\n\nInstallation cannot proceed.",
+                        "Integrity Verification Failed");
+                    return PreInstallResult.Early(1);
+                }
+                StubLogger.Log("✅ Files verified again after the restart.");
+                _extractedDir = resumeTempDir;
                 return PreInstallResult.Ready(resumeTempDir!, manifest);
             }
 
@@ -36,6 +49,7 @@ namespace StubInstaller
             try
             {
                 tempDir = PayloadExtractor.ExtractAndDecompressPayload();
+                _extractedDir = tempDir;
                 MigrateLogToTempDir(tempDir);
                 StubLogger.Log($"✅ Extracted to: {tempDir}");
             }
@@ -94,63 +108,60 @@ namespace StubInstaller
                     ? "package-level RequiresAdmin flag"
                     : $"{mf.Files.Count(f => f.RequiresAdmin)} installer(s) require admin rights";
                 StubLogger.Log($"Admin rights required ({reason}) — relaunching elevated...");
-                ElevationHelper.RestartElevated(tempDir, StubLogger.LogPath);
-                return PreInstallResult.Early(0);
+                return PreInstallResult.Early(ElevationHelper.RestartElevated(tempDir, StubLogger.LogPath) ? 0 : 1);
             }
             StubLogger.Log($"✅ Running as admin: {ElevationHelper.IsRunningAsAdmin()}");
 
             return PreInstallResult.Ready(tempDir, mf);
         }
 
+        /// <summary>The folder this run may delete at the end: created or verified by it.</summary>
+        private static string? _extractedDir;
+
+        /// <summary>Deletes the extracted files, the log among them. Waits, or the exit would cut it short.</summary>
+        private static void CleanUp(string? tempDir)
+        {
+            if (tempDir == null) return;
+
+            // Task.Run: the UI thread's dispatcher has ended and would never run what follows an await.
+            Task.Run(() => Cleanup.CleanupTempDirectoryAsync(tempDir, true,
+                StubLogger.Log, msg => StubLogger.LogError(msg, null))).Wait();
+        }
+
         /// <summary>
-        /// Launches the WPF Application and MainInstallWindow.
+        /// Starts Avalonia and shows MainInstallWindow.
         /// Blocks until the window closes and returns the exit code.
         /// </summary>
-        private static int RunWpfInstaller(string tempDir, PackageManifest manifest)
+        private static int RunInstallerWindow(string tempDir, PackageManifest manifest)
         {
             StubLogger.Log("");
-            StubLogger.Log("STEP 5+: Launching WPF installer window...");
-
-            var app = new WpfApp
-            {
-                ShutdownMode = System.Windows.ShutdownMode.OnMainWindowClose
-            };
+            StubLogger.Log("STEP 5+: Launching installer window...");
 
             int exitCode = 0;
 
-            app.Startup += (_, _) =>
+            App.CreateMainWindow = () =>
             {
-                var vm = new MainInstallViewModel(manifest, tempDir, Dispatcher.CurrentDispatcher);
+                var vm = new MainInstallViewModel(manifest, tempDir, Dispatcher.UIThread);
                 var window = new MainInstallWindow(vm);
 
                 window.Closed += (_, _) =>
                 {
                     exitCode = vm.InstallSucceeded ? 0 : 1;
                     StubLogger.Log($"Window closed. Success={vm.InstallSucceeded}");
-
-                    // Always copy log to Desktop on close — both success and failure.
-                    // On failure essential for bug reports; on success useful confirmation.
-                    try
-                    {
-                        string? desk = StubLogger.TryCopyLogToDesktop(Constants.DesktopLogPrefix);
-                        if (desk != null)
-                            StubLogger.Log($"Log copied to Desktop: {System.IO.Path.GetFileName(desk)}");
-                    }
-                    catch { }
-
-                    if (manifest.Cleanup)
-                        _ = System.Threading.Tasks.Task.Run(async () =>
-                            await Cleanup.CleanupTempDirectoryAsync(
-                                tempDir, true,
-                                StubLogger.Log,
-                                msg => StubLogger.LogError(msg, null)));
                 };
 
-                app.MainWindow = window;
-                window.Show();
+                return window;
             };
 
-            app.Run();
+            AppBuilder.Configure<App>()
+                .UsePlatformDetect()
+                .WithInterFont()
+                .LogToTrace()
+                .StartWithClassicDesktopLifetime([], ShutdownMode.OnMainWindowClose);
+
+            // Always: needed for a bug report after a failure, a confirmation after a success.
+            StubLogger.TryCopyLogToDesktop(Constants.DesktopLogPrefix);
+            if (manifest.Cleanup) CleanUp(tempDir);
             return exitCode;
         }
     }

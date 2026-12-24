@@ -90,8 +90,7 @@ namespace PackItPro.Services
                 hashed++;
             }
 
-            System.Diagnostics.Debug.WriteLine(
-                $"[FileHasher] Hashed {hashed} file(s), skipped {skipped} excluded.");
+            Serilog.Log.Debug("[FileHasher] Hashed {Hashed} file(s), skipped {Skipped} excluded.", hashed, skipped);
 
             if (perFile.Count == 0)
                 throw new InvalidOperationException(

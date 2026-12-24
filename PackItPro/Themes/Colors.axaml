@@ -1,0 +1,98 @@
+<!-- Colours, fonts and corner radii for PackItPro and StubInstaller (the stub links this file).
+     The values are NullWave's Christmas Rose palette. Text on the rose accent is always black.
+     Custom theme packs (see ThemeService) may override any AppXxx key. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <FontFamily x:Key="FontFamilyMono">Cascadia Mono, Consolas, monospace</FontFamily>
+
+  <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
+  <CornerRadius x:Key="RadiusControl">8</CornerRadius>
+  <CornerRadius x:Key="RadiusPanel">10</CornerRadius>
+
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="AppBackgroundColor" Color="#0F1A1C"/>
+      <SolidColorBrush x:Key="AppPanelColor" Color="#16252A"/>
+      <SolidColorBrush x:Key="AppPanelHoverColor" Color="#2C4750"/>
+      <SolidColorBrush x:Key="AppCardColor" Color="#1D3036"/>
+      <SolidColorBrush x:Key="AppHoverOverlayColor" Color="#2C4750"/>
+      <SolidColorBrush x:Key="AppPopupColor" Color="#243A41"/>
+
+      <SolidColorBrush x:Key="AppPrimaryColor" Color="#D4819A"/>
+      <SolidColorBrush x:Key="AppPrimaryHoverColor" Color="#E3ADBD"/>
+      <SolidColorBrush x:Key="AppPrimaryPressedColor" Color="#C76F8A"/>
+      <SolidColorBrush x:Key="AppOnPrimaryColor" Color="#000000"/>
+      <SolidColorBrush x:Key="AppPrimaryTextColor" Color="#E3ADBD"/>
+      <SolidColorBrush x:Key="AppDropAreaHoverColor" Color="#D4819A"/>
+
+      <SolidColorBrush x:Key="AppTextColor" Color="#F3EEF0"/>
+      <SolidColorBrush x:Key="AppTextSecondaryColor" Color="#B7C8D0"/>
+      <SolidColorBrush x:Key="AppTextTertiaryColor" Color="#A3B6C0"/>
+
+      <SolidColorBrush x:Key="AppBorderColor" Color="#2A4248"/>
+      <SolidColorBrush x:Key="AppBorderLightColor" Color="#5C7A84"/>
+      <SolidColorBrush x:Key="AppDividerColor" Color="#2A4248"/>
+
+      <SolidColorBrush x:Key="AppStatusCleanColor" Color="#9BD48F"/>
+      <SolidColorBrush x:Key="AppStatusWarningColor" Color="#F2C46D"/>
+      <SolidColorBrush x:Key="AppStatusErrorColor" Color="#FF9580"/>
+      <SolidColorBrush x:Key="AppStatusPendingColor" Color="#94BEDD"/>
+      <SolidColorBrush x:Key="AppStatusInfoColor" Color="#C8A7E6"/>
+
+      <SolidColorBrush x:Key="AppSuccessSubtleBg" Color="#173A26"/>
+      <SolidColorBrush x:Key="AppWarningSubtleBg" Color="#3D2C0C"/>
+      <SolidColorBrush x:Key="AppWarningSubtleBorder" Color="#6B5220"/>
+      <SolidColorBrush x:Key="AppErrorSubtleBg" Color="#43201C"/>
+      <SolidColorBrush x:Key="AppErrorSubtleBorder" Color="#7A3B33"/>
+      <SolidColorBrush x:Key="AppPendingSubtleBg" Color="#1A3346"/>
+      <SolidColorBrush x:Key="AppInfoSubtleBg" Color="#33264A"/>
+
+      <!-- Fluent reads these for drop-down menus -->
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#243A41"/>
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#2A4248"/>
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="AppBackgroundColor" Color="#FCF9F9"/>
+      <SolidColorBrush x:Key="AppPanelColor" Color="#F4F6F7"/>
+      <SolidColorBrush x:Key="AppPanelHoverColor" Color="#E3EAED"/>
+      <SolidColorBrush x:Key="AppCardColor" Color="#ECF1F3"/>
+      <SolidColorBrush x:Key="AppHoverOverlayColor" Color="#E3EAED"/>
+      <SolidColorBrush x:Key="AppPopupColor" Color="#FFFFFF"/>
+
+      <SolidColorBrush x:Key="AppPrimaryColor" Color="#D4819A"/>
+      <SolidColorBrush x:Key="AppPrimaryHoverColor" Color="#E3ADBD"/>
+      <SolidColorBrush x:Key="AppPrimaryPressedColor" Color="#C76F8A"/>
+      <SolidColorBrush x:Key="AppOnPrimaryColor" Color="#000000"/>
+      <SolidColorBrush x:Key="AppPrimaryTextColor" Color="#7F4D5C"/>
+      <SolidColorBrush x:Key="AppDropAreaHoverColor" Color="#D4819A"/>
+
+      <SolidColorBrush x:Key="AppTextColor" Color="#14261F"/>
+      <SolidColorBrush x:Key="AppTextSecondaryColor" Color="#3C525C"/>
+      <SolidColorBrush x:Key="AppTextTertiaryColor" Color="#4F626B"/>
+
+      <SolidColorBrush x:Key="AppBorderColor" Color="#DCE3E6"/>
+      <SolidColorBrush x:Key="AppBorderLightColor" Color="#7D8E95"/>
+      <SolidColorBrush x:Key="AppDividerColor" Color="#DCE3E6"/>
+
+      <SolidColorBrush x:Key="AppStatusCleanColor" Color="#2D622D"/>
+      <SolidColorBrush x:Key="AppStatusWarningColor" Color="#7E5200"/>
+      <SolidColorBrush x:Key="AppStatusErrorColor" Color="#A8322C"/>
+      <SolidColorBrush x:Key="AppStatusPendingColor" Color="#285A80"/>
+      <SolidColorBrush x:Key="AppStatusInfoColor" Color="#653C98"/>
+
+      <SolidColorBrush x:Key="AppSuccessSubtleBg" Color="#E0EFDC"/>
+      <SolidColorBrush x:Key="AppWarningSubtleBg" Color="#F8EDD3"/>
+      <SolidColorBrush x:Key="AppWarningSubtleBorder" Color="#DDC58F"/>
+      <SolidColorBrush x:Key="AppErrorSubtleBg" Color="#F8E1DE"/>
+      <SolidColorBrush x:Key="AppErrorSubtleBorder" Color="#E3B1AC"/>
+      <SolidColorBrush x:Key="AppPendingSubtleBg" Color="#DDEAF3"/>
+      <SolidColorBrush x:Key="AppInfoSubtleBg" Color="#EDE3F6"/>
+
+      <!-- Fluent reads these for drop-down menus -->
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#DCE3E6"/>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

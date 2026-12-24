@@ -12,9 +12,10 @@ namespace PackItPro.Services
         private const string AppId = "PackItPro.SecurePackageBuilder";
 
         // ── Initialisation ────────────────────────────────────────────────────
-        // Call once from App.xaml.cs OnStartup, before any Notify*() calls.
+        // Call once from App.axaml.cs, before any Notify*() calls.
         public static void Initialize()
         {
+            if (AppPaths.IsScratch) return; // test runs must not register with or notify the desktop
             try
             {
                 ToastNotificationManagerCompat.OnActivated += OnToastActivated;
@@ -36,6 +37,7 @@ namespace PackItPro.Services
                                   string? audioSrc = "ms-winsoundevent:Notification.Default",
                                   bool audioSilent = false)
         {
+            if (AppPaths.IsScratch) return;
             try
             {
                 // Build minimal toast XML manually
@@ -106,7 +108,7 @@ namespace PackItPro.Services
             var context = totalFiles > 0 ? $" out of {totalFiles}" : "";
             Send("⚠️ Threats Detected",
                  $"{threatCount} file{(threatCount != 1 ? "s" : "")}{context} flagged by VirusTotal. Check the file list.",
-                 audioSrc: "ms-winsoundevent:Notification.Looping.Alarm2");
+                 audioSrc: "ms-winsoundevent:Notification.Default");
         }
 
         /// <summary>Update available.</summary>
@@ -138,14 +140,14 @@ namespace PackItPro.Services
         public static void NotifyError(string message)
         {
             Send("❌ PackItPro Error", message,
-                 audioSrc: "ms-winsoundevent:Notification.Looping.Alarm");
+                 audioSrc: "ms-winsoundevent:Notification.Default");
         }
 
         /// <summary>Packaging failed.</summary>
         public static void NotifyPackageFailed(string reason)
         {
             Send("❌ Packaging Failed", reason,
-                 audioSrc: "ms-winsoundevent:Notification.Looping.Alarm");
+                 audioSrc: "ms-winsoundevent:Notification.Default");
         }
     }
 }

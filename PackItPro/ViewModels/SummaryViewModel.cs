@@ -41,8 +41,9 @@ namespace PackItPro.ViewModels
 
         private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is nameof(SettingsViewModel.RequiresAdmin)
-                               or nameof(SettingsViewModel.CompressionLevel))
+            if (e.PropertyName is "" or nameof(SettingsViewModel.RequiresAdmin)
+                               or nameof(SettingsViewModel.CompressionLevel)
+                               or nameof(SettingsViewModel.MaxFilesInList))
             {
                 NotifySummaryChanged();
             }
@@ -100,8 +101,8 @@ namespace PackItPro.ViewModels
         {
             get
             {
-                if (_fileListViewModel.HasInfectedFiles) return "⚠️ Infected Files";
-                if (_fileListViewModel.FailedCount > 0) return "⚠️ Scan Errors";
+                if (_fileListViewModel.HasInfectedFiles) return "Infected Files";
+                if (_fileListViewModel.FailedCount > 0) return "Scan Errors";
                 if (_fileListViewModel.Count == 0) return "No Files";
                 return "Ready";
             }

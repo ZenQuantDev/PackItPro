@@ -24,7 +24,7 @@ namespace PackItPro.Services
     {
         /// <summary>
         /// Attempts to identify the installer type from the PE structure.
-        /// Returns (type, "pe-section") on a confident match, null on failure.
+        /// Returns (type, "header") on a confident match, null on failure.
         ///
         /// Integrate into ManifestGenerator.DetectExeType() before the byte scan:
         ///   var peResult = PeDetector.TryDetect(filePath);
@@ -48,26 +48,26 @@ namespace PackItPro.Services
                 // More reliable than the byte scan because the section name is
                 // in the PE header, not potentially inside compressed data.
                 if (sectionNames.Contains(".wixburn"))
-                    return ("burn", "pe-section");
+                    return ("burn", "header");
 
                 // ── Inno Setup: .idata section + known resource IDs ──────────
                 // Inno stores its bootstrapper code in a PE section and embeds
                 // a resource with the name "RCDATA" containing "rDlPt".
                 // PeNet lets us check the resource directory directly.
                 if (HasInnoResource(pe))
-                    return ("inno", "pe-section");
+                    return ("inno", "header");
 
                 // ── NSIS: .nsis section (some builds) ────────────────────────
                 if (sectionNames.Contains(".nsis"))
-                    return ("nsis", "pe-section");
+                    return ("nsis", "header");
 
                 // ── MSI (rare — some .exe wrappers expose this) ──────────────
                 if (sectionNames.Contains(".msi"))
-                    return ("msi", "pe-section");
+                    return ("msi", "header");
 
                 // ── Squirrel: looks for the Update.exe import pattern ────────
                 if (HasSquirrelImport(pe))
-                    return ("squirrel", "pe-section");
+                    return ("squirrel", "header");
 
                 return null; // fall through to byte scan
             }

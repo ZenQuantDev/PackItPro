@@ -5,9 +5,10 @@
 //   - Constructed with the already-extracted tempDir and loaded manifest.
 //   - BeginInstallAsync() is called by the window when the user clicks "Install".
 //   - Progress is reported by mutating InstallerItemViewModel properties, which
-//     the WPF bindings pick up automatically via INotifyPropertyChanged.
+//     the bindings pick up automatically via INotifyPropertyChanged.
 //   - All InstallerRunner calls happen on Task.Run; all ViewModel mutations
 //     are marshalled back to the UI thread via _dispatcher.
+using Avalonia.Threading;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
 using System;
@@ -17,7 +18,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 namespace StubInstaller.ViewModels
 {
@@ -56,7 +56,7 @@ namespace StubInstaller.ViewModels
                     OnPropertyChanged(nameof(IsInstallingPhase));
                     OnPropertyChanged(nameof(IsCompletePhase));
                     OnPropertyChanged(nameof(InstallButtonLabel));
-                    CommandManager.InvalidateRequerySuggested();
+                    RelayCommand.RequeryAll();
                 }
             }
         }
@@ -76,7 +76,7 @@ namespace StubInstaller.ViewModels
             set
             {
                 if (SetField(ref _disclaimerAccepted, value))
-                    CommandManager.InvalidateRequerySuggested();
+                    RelayCommand.RequeryAll();
             }
         }
 
@@ -139,6 +139,7 @@ namespace StubInstaller.ViewModels
                     OnPropertyChanged(nameof(SelectionSummary));
                     OnPropertyChanged(nameof(SelectedSizeDisplay));
                     OnPropertyChanged(nameof(InstallButtonLabel));
+                    RelayCommand.RequeryAll(); // Install needs at least one selected app
                 }
             }
         }
@@ -201,11 +202,15 @@ namespace StubInstaller.ViewModels
             RecalculateTotals();
 
             AcceptDisclaimerCommand = new RelayCommand(
-                _ => { Phase = InstallPhase.Selection; },
+                _ => { Phase = InstallPhase.Selection; StatusMessage = "Choose the apps to install."; },
                 _ => DisclaimerAccepted);
             InstallCommand = new RelayCommand(_ => _ = BeginInstallAsync(),
                                                   _ => Phase == InstallPhase.Selection && SelectedCount > 0);
-            CancelCommand = new RelayCommand(_ => _cts?.Cancel(),
+            CancelCommand = new RelayCommand(_ =>
+                                                  {
+                                                      _cts?.Cancel();
+                                                      StatusMessage = "Cancelling after the current app...";
+                                                  },
                                                   _ => Phase == InstallPhase.Installing);
             SelectAllCommand = new RelayCommand(_ => SetAllSelected(true),
                                                   _ => Phase == InstallPhase.Selection);
@@ -239,6 +244,7 @@ namespace StubInstaller.ViewModels
 
             var toRun = Items.Where(i => i.IsSelected).ToList();
             int done = 0;
+            bool cancelled = false;
 
             try
             {
@@ -254,15 +260,16 @@ namespace StubInstaller.ViewModels
                     });
 
                     var file = _manifest.Files.First(f => f.Name == item.FileName);
-                    string filePath = System.IO.Path.Combine(_tempDir, file.Name);
-                    var silentArgs = InstallerRunner.ResolveSilentArgs(file, StubLogger.Log);
+                    int exitCode = -1;
+                    if (InstallerRunner.TryResolveSafePath(_tempDir, file.Name, out string filePath, out string? pathError))
+                        exitCode = await InstallerRunner.RunSingleInstallerAsync(
+                            file, filePath, InstallerRunner.ResolveSilentArgs(file, StubLogger.Log), _tempDir,
+                            StubLogger.Log,
+                            msg => StubLogger.LogError(msg, null));
+                    else
+                        StubLogger.LogError($"SECURITY: {pathError}", null);
 
-                    int exitCode = await InstallerRunner.RunSingleInstallerAsync(
-                        file, filePath, silentArgs, _tempDir,
-                        msg => Dispatch(() => StubLogger.Log(msg)),
-                        msg => Dispatch(() => StubLogger.LogError(msg, null)));
-
-                    var result = ExitCodeClassifier.Classify(exitCode);
+                    var result = ExitCodeClassifier.Classify(exitCode, file.InstallType);
                     bool success = ExitCodeClassifier.IsSuccess(result);
                     bool reboot = result is ExitCodeResult.SuccessRebootRequired
                                          or ExitCodeResult.SuccessRebootInitiated;
@@ -270,23 +277,26 @@ namespace StubInstaller.ViewModels
                     Dispatch(() =>
                     {
                         item.Status = success ? InstallItemStatus.Done : InstallItemStatus.Failed;
-                        item.StatusDetail = ExitCodeClassifier.Describe(exitCode);
+                        item.StatusDetail = ExitCodeClassifier.Describe(exitCode, file.InstallType);
                         if (reboot) RebootRequired = true;
                     });
 
                     done++;
                 }
+
+                if (_manifest.Shortcuts != null)
+                    StubShortcutCreator.CreateAll(_manifest.Shortcuts, StubLogger.Log);
             }
             catch (OperationCanceledException)
             {
                 Dispatch(() =>
                 {
-                    // Mark remaining waiting items as skipped
-                    foreach (var item in Items.Where(i => i.Status == InstallItemStatus.Waiting
+                    // Mark the chosen apps that did not run as skipped
+                    foreach (var item in toRun.Where(i => i.Status == InstallItemStatus.Waiting
                                                        || i.Status == InstallItemStatus.Installing))
                         item.Status = InstallItemStatus.Skipped;
-                    StatusMessage = "Installation cancelled.";
                 });
+                cancelled = true;
             }
             finally
             {
@@ -294,18 +304,19 @@ namespace StubInstaller.ViewModels
                 _cts = null;
 
                 bool anyFailed = Items.Any(i => i.Status == InstallItemStatus.Failed);
-                bool allDone = Items.Where(i => i.IsSelected)
-                                      .All(i => i.Status is InstallItemStatus.Done
-                                                          or InstallItemStatus.Failed
-                                                          or InstallItemStatus.Skipped);
+                int skipped = Items.Count(i => i.Status == InstallItemStatus.Skipped); // a retry leaves those of an earlier Cancel
 
                 Dispatch(() =>
                 {
-                    InstallSucceeded = !anyFailed;
+                    InstallSucceeded = !anyFailed && !cancelled && skipped == 0;
                     OverallPercent = 100;
                     Phase = InstallPhase.Complete;
-                    StatusMessage = anyFailed
+                    StatusMessage = cancelled
+                        ? $"Installation cancelled. {done} of {toRun.Count} apps were processed."
+                        : anyFailed
                         ? "Completed with errors — see details below."
+                        : skipped > 0
+                        ? $"The other apps are installed, {skipped} skipped."
                         : RebootRequired
                             ? "All apps installed. A restart is required to complete setup."
                             : "All apps installed successfully.";
@@ -373,11 +384,16 @@ namespace StubInstaller.ViewModels
             _canExecute = canExecute;
         }
 
+        private static event EventHandler? Requery;
+
         public event EventHandler? CanExecuteChanged
         {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
+            add => Requery += value;
+            remove => Requery -= value;
         }
+
+        /// <summary>Makes every bound button ask CanExecute again. Call on the UI thread.</summary>
+        internal static void RequeryAll() => Requery?.Invoke(null, EventArgs.Empty);
 
         public bool CanExecute(object? p) => _canExecute?.Invoke(p) ?? true;
         public void Execute(object? p) => _execute(p);

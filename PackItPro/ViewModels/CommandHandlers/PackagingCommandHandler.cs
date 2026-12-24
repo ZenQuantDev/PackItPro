@@ -1,5 +1,4 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/PackagingCommandHandler.cs
-using Microsoft.Win32;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.Views;
@@ -8,7 +7,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels.CommandHandlers
@@ -44,7 +42,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             _shortcuts = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
 
             PackCommand = new AsyncRelayCommand(ExecutePackAsync, CanExecutePack);
-            TestPackageCommand = new RelayCommand(ExecuteTestPackage, CanTestPackage);
+            TestPackageCommand = new AsyncRelayCommand(ExecuteTestPackageAsync, CanTestPackage);
 
             _fileList.PropertyChanged += (s, e) =>
             {
@@ -71,7 +69,7 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             if (!CanExecutePack(null)) return;
 
-            bool succeeded = false;
+            string? endMessage = null;
 
             try
             {
@@ -81,41 +79,40 @@ namespace PackItPro.ViewModels.CommandHandlers
                     return;
                 }
 
+                var invalidShortcuts = _shortcuts.Items
+                    .Where(s => !string.IsNullOrWhiteSpace(s.ValidationError))
+                    .ToList();
+
+                if (invalidShortcuts.Count > 0)
                 {
-                    int pendingCount = _fileList.Items.Count(f => f.Status == FileStatusEnum.Pending);
-                    int scannedCount = _fileList.CleanCount + _fileList.InfectedCount + _fileList.FailedCount;
-                    int trustedCount = _fileList.Items.Count(f => f.Status == FileStatusEnum.Trusted);
-
-                    bool accepted = DisclaimerWindow.Show(
-                        Application.Current?.MainWindow,
-                        out bool _,
-                        fileCount: _fileList.Count,
-                        scannedCount: scannedCount,
-                        infectedCount: _fileList.InfectedCount,
-                        trustedCount: trustedCount,
-                        requiresAdmin: _settings.SettingsModel.RequiresAdmin,
-                        hasInfectedFiles: _fileList.HasInfectedFiles,
-                        hasUnscannedFiles: pendingCount > 0);
-
-                    if (!accepted) return;
+                    var details = string.Join("\n", invalidShortcuts.Select((s, i) =>
+                        $"  {i + 1}. {s.Name}: {s.ValidationError}"));
+                    _error.ShowError(
+                        $"Cannot create package: {invalidShortcuts.Count} shortcut(s) have validation errors:\n\n{details}");
+                    return;
                 }
 
-                var saveDialog = new SaveFileDialog
-                {
-                    Filter = "PackItPro Executable (*.exe)|*.exe",
-                    InitialDirectory = _settings.OutputLocation,
-                    FileName = $"{_settings.OutputFileName ?? "Package"}_{DateTime.Now:yyyyMMdd_HHmmss}.exe",
-                    DefaultExt = "exe",
-                    AddExtension = true
-                };
+                bool accepted = await DisclaimerWindow.ShowAsync(
+                    Dialogs.Owner,
+                    requiresAdmin: _settings.SettingsModel.RequiresAdmin,
+                    hasInfectedFiles: _fileList.HasInfectedFiles,
+                    hasUnscannedFiles: _fileList.Items.Any(f => f.Status == FileStatusEnum.Pending));
+                if (!accepted) return;
 
-                if (saveDialog.ShowDialog() != true) return;
+                string? target = await Dialogs.SaveFileAsync(
+                    "Save Package",
+                    $"{(string.IsNullOrWhiteSpace(_settings.OutputFileName) ? "Package" : _settings.OutputFileName)}_{DateTime.Now:yyyyMMdd_HHmmss}.exe",
+                    "exe",
+                    _settings.OutputLocation,
+                    Dialogs.FileType("PackItPro Executable", "*.exe"));
+                if (target == null) return;
 
                 _status.SetStatusPacking();
                 _packCts = new CancellationTokenSource();
 
                 var progress = new Progress<(int percentage, string message)>(report =>
                 {
+                    if (!_status.IsPacking) return; // the last reports arrive after the end
                     _status.ProgressPercentage = report.percentage;
                     _status.Message = report.message;
                     _log.Debug($"Pack {report.percentage}%: {report.message}");
@@ -129,7 +126,6 @@ namespace PackItPro.ViewModels.CommandHandlers
                         ScanResult: f.Status switch
                         {
                             FileStatusEnum.Clean => "clean",
-                            FileStatusEnum.Trusted => "clean",
                             FileStatusEnum.Infected => "infected",
                             _ => null,
                         }))
@@ -138,25 +134,10 @@ namespace PackItPro.ViewModels.CommandHandlers
                 // Collect shortcuts — blank rows are filtered inside ToModelList().
                 var shortcuts = _shortcuts.ToModelList();
 
-                // P0 FIX: Validate shortcuts before packing
-                var invalidShortcuts = _shortcuts.Items
-                    .Where(s => !string.IsNullOrWhiteSpace(s.Name) || !string.IsNullOrWhiteSpace(s.TargetPath))
-                    .Where(s => !string.IsNullOrWhiteSpace(s.ValidationError))
-                    .ToList();
-
-                if (invalidShortcuts.Count > 0)
-                {
-                    var details = string.Join("\n", invalidShortcuts.Select((s, i) =>
-                        $"  {i + 1}. {s.Name}: {s.ValidationError}"));
-                    _error.ShowError(
-                        $"Cannot create package: {invalidShortcuts.Count} shortcut(s) have validation errors:\n\n{details}");
-                    return;
-                }
-
                 string outputPath = await Packager.CreatePackageAsync(
                     filePaths: fileEntries,
-                    outputDirectory: Path.GetDirectoryName(saveDialog.FileName) ?? _settings.OutputLocation,
-                    packageName: Path.GetFileNameWithoutExtension(saveDialog.FileName),
+                    outputDirectory: Path.GetDirectoryName(target) ?? _settings.OutputLocation,
+                    packageName: Path.GetFileNameWithoutExtension(target),
                     requiresAdmin: _settings.RequiresAdmin,
                     compressionLevel: _settings.CompressionLevel,
                     includeWingetUpdateScript: _settings.IncludeWingetUpdateScript,
@@ -166,33 +147,30 @@ namespace PackItPro.ViewModels.CommandHandlers
                     shortcuts: shortcuts.Count > 0 ? shortcuts : null);
 
                 _lastPackedFile = outputPath;
-                succeeded = true;
                 _settings.OutputFileName = string.Empty;
                 _settings.SettingsModel.AddRecentPackage(outputPath);
-                _ = _settings.SaveSettingsAsync();
+                _settings.SaveSettings();
                 _status.SetStatusSuccess($"Package created — {Path.GetFileName(outputPath)}");
                 RaiseCanExecuteChanged();
 
                 ToastService.NotifyPackageCreated(Path.GetFileName(outputPath), outputPath);
 
-                bool openFolder = ConfirmDialog.Show(
-                    Application.Current?.MainWindow,
+                bool openFolder = await ConfirmDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Package Created",
                     $"Package saved successfully.\n\n{outputPath}",
                     confirmLabel: "Open Folder",
                     cancelLabel: "Close",
                     kind: ConfirmDialog.Kind.Info);
 
-                if (openFolder) OpenFolderAndSelect(outputPath);
+                if (openFolder) await OpenFolderAndSelectAsync(outputPath);
             }
             catch (OperationCanceledException)
             {
                 _log.Info("Package creation cancelled.");
-                _status.Message = "Packaging cancelled.";
+                endMessage = "Packaging cancelled.";
             }
-            catch (FileNotFoundException ex) when (
-                ex.Message.Contains("StubInstaller") ||
-                ex.FileName?.Contains("StubInstaller") == true)
+            catch (InvalidOperationException ex) when (ex.Message.Contains("StubInstaller.exe not found"))
             {
                 HandleStubMissingError(ex);
             }
@@ -220,7 +198,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             catch (Exception ex)
             {
                 _log.Error("Packaging failed", ex);
-                _status.Message = "Packaging failed — see error panel.";
+                endMessage = "Packaging failed.";
                 _error.ShowErrorAsync(
                     $"Failed to create package.\n\nError: {ex.Message}\n\nCheck logs for details.",
                     retryActionAsync: () => ExecutePackAsync(null));
@@ -229,34 +207,29 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 _packCts?.Dispose();
                 _packCts = null;
-                if (!succeeded) _status.SetStatusReady();
+                if (_status.IsBusy) _status.SetStatusReady(endMessage);
             }
         }
 
         // ── Test Package ──────────────────────────────────────────────────────
 
-        private void ExecuteTestPackage(object? parameter)
+        private async Task ExecuteTestPackageAsync(object? parameter)
         {
             if (!string.IsNullOrEmpty(_lastPackedFile) && File.Exists(_lastPackedFile))
             {
-                OpenFolderAndSelect(_lastPackedFile);
+                await OpenFolderAndSelectAsync(_lastPackedFile);
                 return;
             }
 
-            var dialog = new OpenFileDialog
-            {
-                Title = "Select a PackItPro package to locate",
-                Filter = "Executable Files (*.exe)|*.exe",
-                InitialDirectory = _settings.OutputLocation,
-            };
-
-            if (dialog.ShowDialog() != true) return;
-            if (File.Exists(dialog.FileName)) OpenFolderAndSelect(dialog.FileName);
+            var files = await Dialogs.OpenFilesAsync(
+                "Select a PackItPro package to locate", multiple: false, _settings.OutputLocation,
+                Dialogs.FileType("Executable Files", "*.exe"));
+            if (files.Length > 0 && File.Exists(files[0])) await OpenFolderAndSelectAsync(files[0]);
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
 
-        private static void OpenFolderAndSelect(string filePath)
+        private static async Task OpenFolderAndSelectAsync(string filePath)
         {
             try
             {
@@ -269,8 +242,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             }
             catch (Exception ex)
             {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Cannot Open Explorer",
                     "Could not open File Explorer.",
                     detail: filePath + "\n\n" + ex.Message,

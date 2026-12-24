@@ -1,0 +1,112 @@
+<!-- PackItPro/Views/ShortcutsManagerWindow.axaml
+     Opened from Tools > Shortcuts > Manage Shortcuts. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:vm="using:PackItPro.ViewModels"
+        xmlns:models="using:PackItPro.Models"
+        x:Class="PackItPro.Views.ShortcutsManagerWindow"
+        x:DataType="vm:ShortcutListViewModel"
+        Title="Manage Shortcuts" Width="900" Height="680" MinWidth="640" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Window.Styles>
+    <Style Selector="TextBlock.accent">
+      <Setter Property="Foreground" Value="{DynamicResource AppPrimaryTextColor}"/>
+    </Style>
+  </Window.Styles>
+
+  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto,Auto">
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="title" FontSize="20" Text="Windows Shortcuts"/>
+        <TextBlock Classes="muted" TextWrapping="Wrap">
+          <Run Text="Shortcuts (.lnk files) that "/><Run Text="StubInstaller" FontWeight="SemiBold" Foreground="{DynamicResource AppPrimaryTextColor}"/><Run Text=" creates on the end-user's machine after all installers finish."/>
+        </TextBlock>
+        <Border Classes="card" Margin="0,8,0,0">
+          <Grid ColumnDefinitions="*,28,*,28,*">
+            <StackPanel Grid.Column="0" Spacing="2">
+              <TextBlock Classes="heading accent" FontSize="12" Text="1 · You define"/>
+              <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="Name, target .exe path, location (Desktop / Start Menu / Startup)"/>
+            </StackPanel>
+            <mi:MaterialIcon Grid.Column="1" Classes="muted" Kind="ArrowRight"/>
+            <StackPanel Grid.Column="2" Spacing="2">
+              <TextBlock Classes="heading accent" FontSize="12" Text="2 · PackItPro saves"/>
+              <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="Definitions are stored in packitmeta.json inside the package"/>
+            </StackPanel>
+            <mi:MaterialIcon Grid.Column="3" Classes="muted" Kind="ArrowRight"/>
+            <StackPanel Grid.Column="4" Spacing="2">
+              <TextBlock Classes="heading accent" FontSize="12" Text="3 · StubInstaller creates"/>
+              <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text=".lnk files appear in the chosen location on the end-user's PC"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </StackPanel>
+      <Button Grid.Column="1" Classes="primary" Content="+ Add" Command="{Binding AddShortcutCommand}" Margin="16,0,0,0"
+              VerticalAlignment="Center" ToolTip.Tip="Add a new shortcut"/>
+    </Grid>
+
+    <Border Grid.Row="1" Classes="divider" Margin="0,16"/>
+
+    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <TextBlock Classes="muted" FontSize="13" Text="No shortcuts defined. Click '+ Add' to create one."
+                   HorizontalAlignment="Center" TextWrapping="Wrap" Margin="20,40" IsVisible="{Binding !HasShortcuts}"/>
+
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ShortcutViewModel">
+              <Border Classes="panel" Padding="16" Margin="0,0,0,12">
+                <StackPanel Spacing="5">
+                  <TextBlock FontSize="12" FontWeight="SemiBold"><Run Text="Shortcut Name"/><Run Text=" *" Foreground="{DynamicResource AppStatusErrorColor}"/></TextBlock>
+                  <Grid ColumnDefinitions="*,8,150,8,36">
+                    <TextBox Text="{Binding Name}" AutomationProperties.Name="Shortcut Name"
+                             ToolTip.Tip="Shortcut display name shown on Desktop / Start Menu"/>
+                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" AutomationProperties.Name="Location"
+                              SelectedValueBinding="{Binding Tag, DataType=ComboBoxItem}" SelectedValue="{Binding Location}"
+                              ToolTip.Tip="Where the shortcut will be placed">
+                      <ComboBoxItem Content="Desktop" Tag="{x:Static models:ShortcutLocation.Desktop}"/>
+                      <ComboBoxItem Content="Start Menu" Tag="{x:Static models:ShortcutLocation.StartMenu}"/>
+                      <ComboBoxItem Content="Startup" Tag="{x:Static models:ShortcutLocation.Startup}"/>
+                    </ComboBox>
+                    <Button Grid.Column="4" Classes="icon danger" Width="34" Height="34" Command="{Binding RemoveCommand}"
+                            ToolTip.Tip="Remove this shortcut" AutomationProperties.Name="Remove this shortcut">
+                      <mi:MaterialIcon Kind="Close"/>
+                    </Button>
+                  </Grid>
+
+                  <TextBlock FontSize="12" FontWeight="SemiBold"><Run Text="Target Path (Executable)"/><Run Text=" *" Foreground="{DynamicResource AppStatusErrorColor}"/></TextBlock>
+                  <Grid ColumnDefinitions="*,8,36">
+                    <TextBox Classes="mono" Text="{Binding TargetPath}" AutomationProperties.Name="Target Path"
+                             ToolTip.Tip="Full path to the target executable. Supports %ProgramFiles%, %AppData%, etc."/>
+                    <Button Grid.Column="2" Classes="icon" Width="34" Height="34" Click="BrowseTargetPath_Click"
+                            ToolTip.Tip="Browse for executable" AutomationProperties.Name="Browse for executable">
+                      <mi:MaterialIcon Kind="FolderOutline"/>
+                    </Button>
+                  </Grid>
+
+                  <TextBlock FontSize="12" FontWeight="SemiBold" Text="Arguments (Optional)"/>
+                  <TextBox Classes="mono" Text="{Binding Arguments}" AutomationProperties.Name="Arguments"
+                           ToolTip.Tip="Optional: command-line arguments passed to the target executable"/>
+
+                  <TextBlock FontSize="12" FontWeight="SemiBold" Text="Description (Optional)"/>
+                  <TextBox Text="{Binding Description}" AutomationProperties.Name="Description"
+                           ToolTip.Tip="Optional: description shown in the shortcut's Properties dialog"/>
+
+                  <TextBlock Classes="error" FontSize="12" Text="{Binding ValidationError}" TextWrapping="Wrap"
+                             IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Border Grid.Row="3" Classes="divider" Margin="0,12"/>
+
+    <Grid Grid.Row="4" ColumnDefinitions="*,Auto">
+      <TextBlock Classes="muted" Text="Changes are saved automatically." VerticalAlignment="Center"/>
+      <Button Grid.Column="1" Classes="primary" Content="Close" Command="{Binding CloseCommand}" IsDefault="True"/>
+    </Grid>
+  </Grid>
+</Window>

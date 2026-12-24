@@ -1,9 +1,10 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/FileOperationsHandler.cs
+using PackItPro.Services;
 using PackItPro.Views;
 using System;
 using System.IO;
 using System.Text;
-using System.Windows;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels.CommandHandlers
@@ -27,9 +28,9 @@ namespace PackItPro.ViewModels.CommandHandlers
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _scanFilesCommand = scanFilesCommand;
 
-            BrowseFilesCommand = new RelayCommand(ExecuteBrowseFiles);
-            ClearAllFilesCommand = new RelayCommand(ExecuteClearAllFiles, _ => _fileList.HasFiles);
-            ExportListCommand = new RelayCommand(ExecuteExportList, _ => _fileList.HasFiles);
+            BrowseFilesCommand = new AsyncRelayCommand(ExecuteBrowseFilesAsync);
+            ClearAllFilesCommand = new AsyncRelayCommand(ExecuteClearAllFilesAsync, _ => _fileList.HasFiles);
+            ExportListCommand = new AsyncRelayCommand(ExecuteExportListAsync, _ => _fileList.HasFiles);
 
             // FIX: Named method — can be unsubscribed in Dispose.
             // The old anonymous lambda was never removed, so FileListViewModel
@@ -46,25 +47,19 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         // ── Browse Files ──────────────────────────────────────────────────────
 
-        private void ExecuteBrowseFiles(object? parameter)
+        private async Task ExecuteBrowseFilesAsync(object? parameter)
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog
-            {
-                Title = "Add Files to Package",
-                Multiselect = true,
-                Filter = "All Files (*.*)|*.*" +
-                              "|Executables (*.exe;*.msi)|*.exe;*.msi" +
-                              "|Scripts (*.bat;*.cmd;*.ps1)|*.bat;*.cmd;*.ps1" +
-                              "|Archives (*.zip;*.7z)|*.zip;*.7z"
-            };
+            var files = await Dialogs.OpenFilesAsync("Add Files to Package", multiple: true, startFolder: null,
+                Dialogs.FileType("All Files", "*.*"),
+                Dialogs.FileType("Installers", "*.exe", "*.msi", "*.msp", "*.msix", "*.msixbundle", "*.appx", "*.appxbundle"),
+                Dialogs.FileType("Scripts", "*.bat", "*.cmd", "*.ps1"));
+            if (files.Length == 0) return;
 
-            if (dialog.ShowDialog() != true) return;
-
-            _fileList.AddFilesWithValidation(dialog.FileNames, out var result);
+            _fileList.AddFilesWithValidation(files, out var result);
 
             if (result.SuccessCount > 0 || result.SkippedCount > 0)
-                FileAddResultWindow.Show(
-                    Application.Current?.MainWindow,
+                await FileAddResultWindow.ShowAsync(
+                    Dialogs.Owner,
                     result.SuccessCount,
                     result.SkippedCount,
                     result.SkipReasons);
@@ -74,12 +69,12 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         // ── Clear All Files ───────────────────────────────────────────────────
 
-        private void ExecuteClearAllFiles(object? parameter)
+        private async Task ExecuteClearAllFilesAsync(object? parameter)
         {
             if (_fileList.Count == 0) return;
 
-            bool confirmed = ConfirmDialog.Show(
-                Application.Current?.MainWindow,
+            bool confirmed = await ConfirmDialog.ShowAsync(
+                Dialogs.Owner,
                 "Clear File List",
                 $"Remove all {_fileList.Count} file(s) from the list?",
                 confirmLabel: "Clear All",
@@ -92,48 +87,46 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         // ── Export List ───────────────────────────────────────────────────────
 
-        private void ExecuteExportList(object? parameter)
+        private async Task ExecuteExportListAsync(object? parameter)
         {
             if (!_fileList.HasFiles)
             {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Nothing to Export",
                     "No files in the list to export.",
                     kind: AlertDialog.Kind.Info);
                 return;
             }
 
-            var saveDialog = new Microsoft.Win32.SaveFileDialog
-            {
-                Title = "Export File List",
-                Filter = "CSV File (*.csv)|*.csv|Text File (*.txt)|*.txt",
-                FileName = $"PackItPro_FileList_{DateTime.Now:yyyyMMdd_HHmmss}",
-                DefaultExt = "csv",
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
-            };
-
-            if (saveDialog.ShowDialog() != true) return;
+            string? path = await Dialogs.SaveFileAsync(
+                "Export File List",
+                $"PackItPro_FileList_{DateTime.Now:yyyyMMdd_HHmmss}",
+                "csv",
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                Dialogs.FileType("CSV File", "*.csv"),
+                Dialogs.FileType("Text File", "*.txt"));
+            if (path == null) return;
 
             try
             {
-                bool isCsv = Path.GetExtension(saveDialog.FileName)
+                bool isCsv = Path.GetExtension(path)
                     .Equals(".csv", StringComparison.OrdinalIgnoreCase);
 
                 string content = isCsv ? BuildCsvExport() : BuildTextExport();
-                File.WriteAllText(saveDialog.FileName, content, Encoding.UTF8);
+                File.WriteAllText(path, content, Encoding.UTF8);
 
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Export Complete",
                     $"File list exported — {_fileList.Count} file(s) listed.",
-                    detail: saveDialog.FileName,
+                    detail: path,
                     kind: AlertDialog.Kind.Success);
             }
             catch (Exception ex)
             {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Export Failed",
                     $"Failed to export file list:\n{ex.Message}",
                     kind: AlertDialog.Kind.Error);

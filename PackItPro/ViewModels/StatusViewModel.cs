@@ -80,10 +80,10 @@ namespace PackItPro.ViewModels
         /// Call this when the user starts a NEW operation (e.g. adds files),
         /// NOT after a successful completion — use SetStatusSuccess() for that.
         /// </summary>
-        public void SetStatusReady()
+        public void SetStatusReady(string? message = null)
         {
             OperationName = "Idle";
-            Message = "Ready to create .exe package";
+            Message = message ?? "Ready to create .exe package";
             // FIX: Do NOT reset ProgressPercentage here.
             // Resetting in the finally block caused the bar to flash 100% → 0%.
             // Progress resets when SetStatusPacking/Scanning begins a new run.

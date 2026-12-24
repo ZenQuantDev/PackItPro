@@ -1,0 +1,48 @@
+<!-- PackItPro/Views/ScanResultsWindow.axaml -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="PackItPro.Views.ScanResultsWindow"
+        Title="Scan Results" Width="460" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+  <Border Classes="panel" Margin="12" Padding="24,20">
+    <StackPanel Spacing="16">
+      <Grid ColumnDefinitions="Auto,*">
+        <Border x:Name="IconBorder" Classes="dialog-icon" Margin="0,0,14,0">
+          <mi:MaterialIcon x:Name="HeaderIcon" Kind="AlertOutline"/>
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock x:Name="TitleText" Classes="title"/>
+          <TextBlock x:Name="SubtitleText" Classes="muted" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,8,*,8,*">
+        <Border Grid.Column="0" Classes="card">
+          <StackPanel HorizontalAlignment="Center">
+            <TextBlock x:Name="TotalText" Classes="mono" Text="0" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+            <TextBlock Classes="muted" FontSize="11" Text="Scanned" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card">
+          <StackPanel HorizontalAlignment="Center">
+            <TextBlock x:Name="CleanText" Classes="mono clean" Text="0" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+            <TextBlock Classes="muted" FontSize="11" Text="Clean" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="4" Classes="card">
+          <StackPanel HorizontalAlignment="Center">
+            <TextBlock x:Name="IssueText" Classes="mono" Text="0" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="IssueLabel" Classes="muted" FontSize="11" Text="Infected" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Border x:Name="DetailBox" Classes="card" IsVisible="False">
+        <TextBlock x:Name="DetailText" Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"/>
+      </Border>
+
+      <Button Classes="primary" Content="OK" HorizontalAlignment="Right" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
+    </StackPanel>
+  </Border>
+</Window>

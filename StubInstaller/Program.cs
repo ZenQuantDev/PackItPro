@@ -7,9 +7,6 @@ using StubInstaller.ViewModels;
 using StubInstaller.Views;
 using System;
 using System.IO;
-using System.Windows.Threading;
-using WinForms = System.Windows.Forms;
-using WpfApp = System.Windows.Application;
 
 namespace StubInstaller
 {
@@ -41,11 +38,15 @@ namespace StubInstaller
             {
                 LogBanner(isElevatedResume, resumeTempDir, resumeLogPath);
 
-                var preResult = RunPreInstallSteps(isElevatedResume, resumeTempDir);
+                var preResult = RunPreInstallSteps(isElevatedResume, resumeTempDir, ArgParser.GetValue(args, Constants.ArgManifestHash));
                 if (preResult.ExitCode.HasValue)
+                {
+                    // 0: the copy started as administrator goes on with the files.
+                    if (preResult.ExitCode != 0) CleanUp(_extractedDir);
                     return preResult.ExitCode.Value;
+                }
 
-                return RunWpfInstaller(preResult.TempDir!, preResult.Manifest!);
+                return RunInstallerWindow(preResult.TempDir!, preResult.Manifest!);
             }
             catch (Exception ex)
             {
@@ -53,6 +54,7 @@ namespace StubInstaller
                 ShowError(
                     $"An unexpected error occurred.\n\nError: {ex.Message}\n\nLog: {StubLogger.LogPath}",
                     "Fatal Error");
+                CleanUp(_extractedDir);
                 return 1;
             }
         }

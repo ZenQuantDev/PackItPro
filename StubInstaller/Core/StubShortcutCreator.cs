@@ -2,33 +2,7 @@
 //
 // No COM reference or NuGet package required.
 // Uses IShellLinkW / IPersistFile directly via P/Invoke — works in any
-// self-contained .NET 8 single-file publish without interop assemblies.
-//
-// ── Usage in Program.cs ───────────────────────────────────────────────────
-// After your existing installer loop completes, add:
-//
-//   if (manifest.Shortcuts?.Count > 0)
-//   {
-//       Console.WriteLine("Creating shortcuts...");
-//       StubShortcutCreator.CreateAll(manifest.Shortcuts, Console.WriteLine);
-//   }
-//
-// ── Manifest.cs additions needed ─────────────────────────────────────────
-// Add to PackageManifest:
-//
-//   [JsonPropertyName("shortcuts")]
-//   public List<ManifestShortcut>? Shortcuts { get; set; }
-//
-// Add new class (matches what PackItPro serializes into packitmeta.json):
-//
-//   public class ManifestShortcut
-//   {
-//       [JsonPropertyName("name")]        public string  Name        { get; set; } = "";
-//       [JsonPropertyName("targetPath")]  public string  TargetPath  { get; set; } = "";
-//       [JsonPropertyName("arguments")]   public string? Arguments   { get; set; }
-//       [JsonPropertyName("description")] public string? Description { get; set; }
-//       [JsonPropertyName("location")]    public string  Location    { get; set; } = "Desktop";
-//   }
+// self-contained .NET 10 single-file publish without interop assemblies.
 
 using System;
 using System.Collections.Generic;
@@ -117,6 +91,13 @@ namespace StubInstaller
             string lnkPath = Path.Combine(folder, $"{SanitizeName(entry.Name)}.lnk");
             string expandedTarget = Environment.ExpandEnvironmentVariables(entry.TargetPath);
 
+            // The app was left out or its install failed: do not leave a dead shortcut behind.
+            if (!File.Exists(expandedTarget) && !Directory.Exists(expandedTarget))
+            {
+                log?.Invoke($"[Shortcuts] Skipped '{entry.Name}': {expandedTarget} does not exist.");
+                return;
+            }
+
             // CoCreateInstance is handled by the [ComImport] attribute on ShellLink.
             var shellLink = (IShellLinkW)new ShellLink();
             var persistFile = (IPersistFile)shellLink;
@@ -132,6 +113,7 @@ namespace StubInstaller
             }
 
             // IPersistFile.Save persists the .lnk to disk.
+            Directory.CreateDirectory(folder);
             persistFile.Save(lnkPath, true);
 
             log?.Invoke($"[Shortcuts] Created: {lnkPath}");
@@ -140,7 +122,7 @@ namespace StubInstaller
         private static string ResolveFolder(string? location) =>
             (location ?? "Desktop") switch
             {
-                "StartMenu" => Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
+                "StartMenu" => Environment.GetFolderPath(Environment.SpecialFolder.Programs),
                 "Startup" => Environment.GetFolderPath(Environment.SpecialFolder.Startup),
                 _ => Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
             };

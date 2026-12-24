@@ -28,8 +28,7 @@ namespace PackItPro.ViewModels
 
         #region Fields
 
-        private readonly string _appDataDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PackItPro");
+        private readonly string _appDataDir = AppPaths.DataDir;
         private readonly string _cacheFilePath;
         private readonly string _trustStorePath;
         // Single source of truth — AppConstants.ExecutableExtensions.
@@ -44,6 +43,7 @@ namespace PackItPro.ViewModels
         private readonly HttpClient _httpClient;
         private readonly UpdateService _updateService;
         private bool _isInitialized;
+        internal bool IsInitialized => _isInitialized;
         private bool _disposed;
 
         #endregion
@@ -129,8 +129,7 @@ namespace PackItPro.ViewModels
             _trustStorePath = Path.Combine(_appDataDir, "trusted_hashes.json");
             EnsureAppDataDirectoryExists();
 
-            var logPath = Path.Combine(_appDataDir, "packitpro.log");
-            _logService = new FileLogService(logPath);
+            _logService = LogService.Instance;
 
             _httpClient = new HttpClient();
             _updateService = new UpdateService(_httpClient);
@@ -143,14 +142,14 @@ namespace PackItPro.ViewModels
             Shortcuts = new ShortcutListViewModel();
 
             // Initialize theme commands
-            ToggleThemeCommand = new RelayCommand(_ => ThemeService.Toggle());
-            SetThemeDarkCommand = new RelayCommand(_ => ThemeService.Apply(AppTheme.Dark));
-            SetThemeLightCommand = new RelayCommand(_ => ThemeService.Apply(AppTheme.Light));
+            ToggleThemeCommand = new RelayCommand(_ => Settings.ThemeName = ThemeService.IsDark ? "Light" : "Dark");
+            SetThemeDarkCommand = new RelayCommand(_ => Settings.ThemeName = "Dark");
+            SetThemeLightCommand = new RelayCommand(_ => Settings.ThemeName = "Light");
             OpenThemesFolderCommand = new RelayCommand(_ => ThemeService.OpenThemesFolder());
 
             // Initialize shortcut commands
             AddShortcutCommand = new RelayCommand(_ => Shortcuts.AddBlank());
-            ManageShortcutsCommand = new RelayCommand(_ => ShowShortcutsWindow());
+            ManageShortcutsCommand = new AsyncRelayCommand(_ => ShowShortcutsWindowAsync());
 
             _logService.Info("MainViewModel constructed");
         }
@@ -195,7 +194,7 @@ namespace PackItPro.ViewModels
 
                 // Silent background update check -- never blocks startup.
                 // Shows UpdateAvailableWindow only if a newer version exists.
-                _ = _helpHandler!.CheckForUpdatesOnStartupAsync();
+                if (!AppPaths.IsScratch) _ = _helpHandler!.CheckForUpdatesOnStartupAsync();
             }
             catch (Exception ex)
             {
@@ -224,15 +223,11 @@ namespace PackItPro.ViewModels
             _logService.Info("All handlers initialized");
         }
 
-        private void ShowShortcutsWindow()
+        private async Task ShowShortcutsWindowAsync()
         {
             try
             {
-                var window = new PackItPro.Views.ShortcutsManagerWindow(Shortcuts)
-                {
-                    Owner = System.Windows.Application.Current?.MainWindow
-                };
-                window.ShowDialog();
+                await new PackItPro.Views.ShortcutsManagerWindow(Shortcuts).ShowModalAsync<object>(null);
             }
             catch (Exception ex)
             {
@@ -289,7 +284,6 @@ namespace PackItPro.ViewModels
                 _markTrustHandler?.Dispose();
                 FileList?.Dispose();
                 Summary?.Dispose();
-                Settings?.Dispose();
                 _virusTotalClient?.Dispose();
                 _httpClient?.Dispose();
             }

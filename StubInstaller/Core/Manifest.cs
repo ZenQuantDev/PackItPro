@@ -35,6 +35,10 @@ namespace StubInstaller
         [JsonPropertyName("cleanup")]
         public bool Cleanup { get; set; } = true;
 
+        /// <summary>Shortcuts to create once the apps are installed. Null when the packager defined none.</summary>
+        [JsonPropertyName("shortcuts")]
+        public List<ManifestShortcut>? Shortcuts { get; set; }
+
         // ── Prerequisites ─────────────────────────────────────────────────────
         // All optional. Null/false means "no requirement" or "auto-detect".
         // Checked by PrerequisiteChecker in Program.cs before extraction begins.

@@ -98,7 +98,7 @@ function Invoke-Cmd {
 function Get-ExeVersion([string]$path) {
     try {
         $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($path)
-        if ($vi.FileVersion) { return $vi.FileVersion.TrimEnd('.0') }
+        if ($vi.FileVersion) { return ([version]$vi.FileVersion).ToString(3) }
     } catch { }
     return "?"
 }
@@ -249,15 +249,15 @@ Write-Step "Pre-flight checks"
 # dotnet SDK on PATH
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     Write-Fail "dotnet CLI not found on PATH."
-    Write-Host "  Install .NET 8 SDK: https://dotnet.microsoft.com/download" -ForegroundColor DarkGray
+    Write-Host "  Install .NET 10 SDK: https://dotnet.microsoft.com/download" -ForegroundColor DarkGray
     Exit-Script 1
 }
 $dotnetVer = dotnet --version
 Write-Ok "dotnet $dotnetVer"
 
-# Warn if not .NET 8
-if ($dotnetVer -notmatch "^8\.") {
-    Write-Warn "Expected .NET 8 SDK  -  found $dotnetVer. Build may fail if net8.0 workload is missing."
+# Warn if older than .NET 10 (a newer SDK can build net10.0)
+if ([int]($dotnetVer -split "\.")[0] -lt 10) {
+    Write-Warn "Expected .NET 10 SDK or newer  -  found $dotnetVer. The build will fail."
 }
 
 # Solution root (PSScriptRoot self-check)

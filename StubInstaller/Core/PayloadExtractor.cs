@@ -27,9 +27,9 @@ namespace StubInstaller.Core
         /// Returns the path of the temp directory containing the extracted files.
         /// Throws <see cref="InvalidOperationException"/> on any validation failure.
         /// </summary>
-        public static string ExtractAndDecompressPayload()
+        public static string ExtractAndDecompressPayload(string? exePath = null)
         {
-            string exePath = ResolveExePath();
+            exePath ??= ResolveExePath();
             Log($"Executable: {exePath}");
             Log($"File size:  {Util.FormatBytes(new FileInfo(exePath).Length)}");
 
@@ -134,39 +134,6 @@ namespace StubInstaller.Core
                 throw;
             }
         }
-
-        /// <summary>
-        /// Backward-compatible shim for callers that used the old two-step API.
-        /// Prefer <see cref="ExtractAndDecompressPayload"/> for new code.
-        /// </summary>
-        [Obsolete("Use ExtractAndDecompressPayload() — streams directly without RAM allocation.")]
-        public static byte[] ExtractPayloadFromEndOfFile()
-        {
-            // For compatibility: read the raw payload bytes.
-            // This still allocates — migrate callers to ExtractAndDecompressPayload.
-            string exePath = ResolveExePath();
-            var (payloadOffset, payloadSize, _, _) = ReadFooter(exePath);
-
-            var payload = new byte[payloadSize];
-            using var fs = File.OpenRead(exePath);
-            fs.Seek(payloadOffset, SeekOrigin.Begin);
-            int totalRead = 0;
-            while (totalRead < payloadSize)
-            {
-                int read = fs.Read(payload, totalRead, (int)(payloadSize - totalRead));
-                if (read == 0) throw new InvalidOperationException("Unexpected EOF reading payload.");
-                totalRead += read;
-            }
-            return payload;
-        }
-
-        /// <summary>
-        /// Backward-compatible shim — wraps ExtractAndDecompressPayload.
-        /// <paramref name="payloadData"/> is ignored; extraction reads from the exe.
-        /// </summary>
-        [Obsolete("Use ExtractAndDecompressPayload() instead.")]
-        public static string ExtractPayloadToTempDirectory(byte[] payloadData)
-            => ExtractAndDecompressPayload();
 
         // ── Footer parsing ────────────────────────────────────────────────────
 

@@ -72,14 +72,15 @@ namespace StubInstaller.ViewModels
         /// False = extension-only guess. Used to tint the type badge amber vs green.
         /// </summary>
         public bool IsDetectionReliable =>
-            DetectionSource is "header" or "manifest";
+            DetectionSource is "header" or "content" or "manifest";
 
         /// <summary>Human-readable detection source for the tooltip.</summary>
         public string DetectionSourceDisplay => DetectionSource switch
         {
-            "header" => "Header scan ✅",
-            "manifest" => "User-specified ✅",
-            _ => "Extension only ⚠️",
+            "header" => "Header scan",
+            "content" => "Content scan",
+            "manifest" => "User-specified",
+            _ => "Extension only",
         };
 
         /// <summary>
@@ -92,7 +93,7 @@ namespace StubInstaller.ViewModels
         public string VtStatusDisplay => VtStatus switch
         {
             "Clean" => "Clean (no detections)",
-            "Infected" => "⚠️ Detections found!",
+            "Infected" => "Detections found!",
             _ => "Not scanned",
         };
 

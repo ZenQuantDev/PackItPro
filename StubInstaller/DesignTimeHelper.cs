@@ -11,7 +11,7 @@ namespace StubInstaller
     {
         /// <summary>
         /// Creates a temp directory with fake installer files and returns
-        /// (tempDir, manifest) ready to pass straight to RunWpfInstaller.
+        /// (tempDir, manifest) ready to pass straight to RunInstallerWindow.
         /// </summary>
         public static (string tempDir, PackageManifest manifest) CreateFakePackage()
         {

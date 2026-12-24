@@ -1,7 +1,7 @@
 // PackItPro/Converters/ByteToSizeConverter.cs
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 
 namespace PackItPro.Converters
 {
@@ -14,7 +14,7 @@ namespace PackItPro.Converters
         // FIX: Static array — allocated once, reused forever
         private static readonly string[] Sizes = { "B", "KB", "MB", "GB", "TB" };
 
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             if (value is not long bytes)
                 return "0 B";
@@ -31,7 +31,7 @@ namespace PackItPro.Converters
             return $"{len:0.##} {Sizes[order]}";
         }
 
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             throw new NotSupportedException("ByteToSizeConverter is one-way only.");
         }

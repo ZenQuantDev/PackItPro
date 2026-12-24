@@ -1,0 +1,90 @@
+<!-- PackItPro/Views/PackSettingsPanel.axaml -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:vm="using:PackItPro.ViewModels"
+             x:Class="PackItPro.Views.PackSettingsPanel"
+             x:DataType="vm:MainViewModel">
+  <Border Classes="panel" Padding="20">
+    <StackPanel Spacing="8">
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+        <mi:MaterialIcon Classes="accent" Kind="CogOutline" Width="20" Height="20"/>
+        <TextBlock Classes="title" Text="Package Settings"/>
+      </StackPanel>
+
+      <TextBlock Classes="secondary" FontSize="12" Text="Output File Name"/>
+      <TextBox Text="{Binding Settings.OutputFileName, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Output File Name"/>
+      <TextBlock Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Settings.OutputPreview}">
+        <Run Text="Will create: "/><Run Text="{Binding Settings.OutputPreview, Mode=OneWay}" FontFamily="{DynamicResource FontFamilyMono}"/>
+      </TextBlock>
+
+      <Border Classes="divider" Margin="0,8"/>
+
+      <TextBlock Classes="heading" Text="Security Options"/>
+      <Grid ColumnDefinitions="*,Auto">
+        <CheckBox Content="Scan with VirusTotal" IsChecked="{Binding Settings.ScanWithVirusTotal}"
+                  ToolTip.Tip="Checks files against VirusTotal database for malware"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
+                ToolTip.Tip="Files will be checked against VirusTotal's database to ensure safety. If scanning fails, packaging continues with a warning.">
+          <mi:MaterialIcon Kind="InformationOutline"/>
+        </Button>
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <CheckBox Content="Only scan executable files" IsChecked="{Binding Settings.OnlyScanExecutables}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
+                ToolTip.Tip="Only perform VirusTotal scan on files with extensions like .exe, .msi, .dll, etc. Skips other file types.">
+          <mi:MaterialIcon Kind="InformationOutline"/>
+        </Button>
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <CheckBox Content="Auto remove infected files" IsChecked="{Binding Settings.AutoRemoveInfectedFiles}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
+                ToolTip.Tip="Automatically removes files from the list if they are detected as infected by VirusTotal during scanning.">
+          <mi:MaterialIcon Kind="InformationOutline"/>
+        </Button>
+      </Grid>
+
+      <Border Classes="divider" Margin="0,8"/>
+
+      <TextBlock Classes="heading" Text="Package Options"/>
+      <Grid ColumnDefinitions="*,Auto">
+        <CheckBox Content="Include Winget Updater" IsChecked="{Binding Settings.IncludeWingetUpdateScript}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
+                ToolTip.Tip="Adds update_all.bat script for automatic app updates via Windows Package Manager (Winget) after installation completes.">
+          <mi:MaterialIcon Kind="InformationOutline"/>
+        </Button>
+      </Grid>
+
+      <TextBlock Classes="secondary" FontSize="12" Text="Compression Level" Margin="0,4,0,0"/>
+      <!-- Item order matches the CompressionLevel values 0 to 3 -->
+      <ComboBox SelectedIndex="{Binding Settings.CompressionLevel}" HorizontalAlignment="Stretch" AutomationProperties.Name="Compression Level"
+                ToolTip.Tip="Choose compression method for the final .exe package">
+        <ComboBoxItem Content="None (Fastest)"
+                      ToolTip.Tip="No compression. Fastest packing, largest output. Use when packaging already-compressed files (video, installers)."/>
+        <ComboBoxItem Content="Fast (Recommended)"
+                      ToolTip.Tip="Standard DEFLATE compression (level 6). Good balance between speed and output size. Recommended for most packages."/>
+        <ComboBoxItem Content="Normal"
+                      ToolTip.Tip="DEFLATE compression (level 7). Slightly slower than Fast, somewhat smaller output."/>
+        <ComboBoxItem Content="Maximum (Smallest)"
+                      ToolTip.Tip="Maximum DEFLATE compression (level 9). Slowest packing but best compression, especially for text/source files."/>
+      </ComboBox>
+
+      <Grid ColumnDefinitions="*,Auto">
+        <CheckBox Content="Require administrator rights" IsChecked="{Binding Settings.RequiresAdmin}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
+                ToolTip.Tip="Requests administrator privileges for the entire installation process. May be required by some bundled installers.">
+          <mi:MaterialIcon Kind="InformationOutline"/>
+        </Button>
+      </Grid>
+
+      <Border Classes="card warning" IsVisible="{Binding Settings.RequiresAdmin}">
+        <Grid ColumnDefinitions="Auto,*">
+          <mi:MaterialIcon Kind="AlertOutline" Foreground="{DynamicResource AppStatusWarningColor}" VerticalAlignment="Top" Margin="0,0,8,0"/>
+          <TextBlock Grid.Column="1" Classes="warning" FontSize="12" TextWrapping="Wrap">
+            <Run Text="StubInstaller will request" FontWeight="SemiBold"/><Run Text=" UAC elevation on the end-user's machine. Only enable if the bundled installers genuinely require administrator privileges."/>
+          </TextBlock>
+        </Grid>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

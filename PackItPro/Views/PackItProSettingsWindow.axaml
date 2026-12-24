@@ -1,0 +1,96 @@
+<!-- PackItPro/Views/PackItProSettingsWindow.axaml -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
+        x:Class="PackItPro.Views.PackItProSettingsWindow"
+        Title="PackItPro Settings" Width="500" Height="680"
+        WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+  <Grid Margin="12" RowDefinitions="*,Auto">
+    <Border Classes="panel" ClipToBounds="True">
+    <ScrollViewer Padding="22,18" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+          <mi:MaterialIcon Classes="accent" Kind="CogOutline" Width="20" Height="20"/>
+          <TextBlock Classes="title" Text="Advanced Settings"/>
+        </StackPanel>
+
+        <TextBlock Classes="label" Text="OUTPUT"/>
+        <Grid ColumnDefinitions="180,*">
+          <TextBlock Classes="secondary" Text="Output location" VerticalAlignment="Center"/>
+          <TextBox x:Name="OutputLocationBox" Grid.Column="1" AutomationProperties.Name="Output location" IsReadOnly="True" Opacity="0.7"
+                   ToolTip.Tip="Change via Settings → Output Location"/>
+        </Grid>
+        <Grid ColumnDefinitions="180,*">
+          <TextBlock Classes="secondary" Text="Default file name" VerticalAlignment="Center"/>
+          <TextBox x:Name="OutputFileNameBox" Grid.Column="1" AutomationProperties.Name="Default file name"/>
+        </Grid>
+
+        <Border Classes="divider" Margin="0,8"/>
+        <TextBlock Classes="label" Text="SECURITY"/>
+        <Grid ColumnDefinitions="180,*">
+          <TextBlock Classes="secondary" Text="Min detections to flag" VerticalAlignment="Center"
+                     ToolTip.Tip="Number of VirusTotal engines that must flag a file before it's marked Infected"/>
+          <TextBox x:Name="MinDetectionsBox" Grid.Column="1" AutomationProperties.Name="Min detections to flag" Classes="mono"/>
+        </Grid>
+        <Grid ColumnDefinitions="180,*">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="secondary" Text="Scan on add" ToolTip.Tip="Automatically scan files with VirusTotal when added to the list"/>
+            <TextBlock Classes="muted" FontSize="11" Text="Requires API key"/>
+          </StackPanel>
+          <CheckBox x:Name="ScanOnAddBox" Grid.Column="1" AutomationProperties.Name="Scan on add"
+                    ToolTip.Tip="Automatically scan files with VirusTotal when added to the list. Requires ScanWithVirusTotal = true and a valid API key."/>
+        </Grid>
+
+        <Border Classes="divider" Margin="0,8"/>
+        <TextBlock Classes="label" Text="PACKAGE"/>
+        <Grid ColumnDefinitions="180,*">
+          <TextBlock Classes="secondary" Text="Max files in list" VerticalAlignment="Center"
+                     ToolTip.Tip="Maximum number of files that can be added to a single package (1–50)"/>
+          <TextBox x:Name="MaxFilesBox" Grid.Column="1" AutomationProperties.Name="Max files in list" Classes="mono"/>
+        </Grid>
+
+        <Border Classes="divider" Margin="0,8"/>
+        <TextBlock Classes="label" Text="TRUSTED FALSE POSITIVES"/>
+        <TextBlock x:Name="NoTrustedText" Classes="muted" TextWrapping="Wrap"
+                   Text="No trusted hashes — files marked as false positives will appear here."/>
+        <Border x:Name="TrustedHashBox" Classes="card" Padding="0" MaxHeight="160" ClipToBounds="True" IsVisible="False">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="TrustedHashList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="views:TrustEntryRow">
+                  <Border Padding="10,7" BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock FontSize="12" Text="{Binding FileName}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="muted mono" FontSize="11">
+                          <Run Text="{Binding ShortHash, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding TrustedAtFormatted, Mode=OneWay}"/>
+                        </TextBlock>
+                      </StackPanel>
+                      <Button Grid.Column="1" Classes="secondary compact" Content="Remove" Tag="{Binding Hash}" Click="RemoveTrust_Click"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+
+        <Border Classes="card" Margin="0,8,0,0">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="Settings file location"/>
+            <SelectableTextBlock x:Name="SettingsPathText" Classes="mono" FontSize="11" TextWrapping="Wrap"
+                                 Foreground="{DynamicResource AppTextSecondaryColor}"/>
+            <Button Classes="secondary compact" Content="Open in Notepad" HorizontalAlignment="Left" Click="OpenInNotepad_Click"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+    </Border>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,12,0,0">
+      <Button Classes="secondary" Content="Cancel" Click="CancelButton_Click"/>
+      <Button Classes="primary" Content="Save" IsDefault="True" Click="SaveButton_Click"/>
+    </StackPanel>
+  </Grid>
+</Window>

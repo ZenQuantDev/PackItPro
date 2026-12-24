@@ -9,7 +9,6 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels.CommandHandlers
@@ -94,38 +93,38 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             if (!CanExecuteScan(parameter)) return;
 
-            bool succeeded = false;
+            string? endMessage = null;
+            _scanCts = new CancellationTokenSource(); // before the status change: CancelScanCommand looks at both
+            var ct = _scanCts.Token;
             try
             {
                 _status.SetStatusScanning();
-                await ExecuteScanFilesWithVirusTotalAsync();
-                succeeded = true;
+                await ExecuteScanFilesWithVirusTotalAsync(ct);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                _status.Message = "Scan cancelled.";
+                endMessage = "Scan cancelled.";
                 _logService.Info("[VirusTotalCommandHandler] Virus scan was cancelled.");
             }
             catch (Exception ex)
             {
                 _logService.Error("[VirusTotalCommandHandler] Scan operation failed unexpectedly", ex);
-                _status.Message = $"Scan failed: {ex.Message}";
+                endMessage = $"Scan failed: {ex.Message}";
                 _error.ShowError(
                     $"Virus scan failed: {ex.Message}",
                     retryAction: () => _ = ExecuteScanFilesCommandAsync(parameter));
             }
             finally
             {
-                // SetStatusSuccess keeps the bar at 100%; SetStatusReady resets to 0.
-                // Only reset to ready on failure/cancel — success was already set inside
-                // ExecuteScanFilesWithVirusTotalAsync via _status.Message assignment.
-                if (!succeeded) _status.SetStatusReady();
+                // Still busy: the scan did not reach SetStatusSuccess.
+                if (_status.IsBusy) _status.SetStatusReady(endMessage);
                 _scanCts?.Dispose();
                 _scanCts = null;
+                await _virusTotalClient.SaveCacheAsync(_logService);
             }
         }
 
-        private async Task ExecuteScanFilesWithVirusTotalAsync()
+        private async Task ExecuteScanFilesWithVirusTotalAsync(CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(_settings.VirusTotalApiKey))
             {
@@ -139,17 +138,16 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             if (totalFiles == 0)
             {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "No Files to Scan",
                     "No scannable files found.\n\nEnable 'Scan all files' in settings to include non-executables.",
                     kind: AlertDialog.Kind.Info);
                 return;
             }
 
-            _scanCts?.Cancel();
-            _scanCts = new CancellationTokenSource();
-            var ct = _scanCts.Token;
+            // A copy: the list can change while the scan runs.
+            var items = _fileList.Items.ToList();
 
             ToastService.NotifyScanStarted(totalFiles);
             _status.Message = $"Scanning {totalFiles} file(s) with VirusTotal...";
@@ -157,7 +155,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             int processed = 0, failedCount = 0, skippedCount = 0, trustedCount = 0;
             var infectedFiles = new List<FileItemViewModel>();
 
-            foreach (var item in _fileList.Items)
+            foreach (var item in items)
             {
                 ct.ThrowIfCancellationRequested();
 
@@ -169,7 +167,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                     skippedCount++;
                     processed++;
                     _status.Message = $"Scanning {totalFiles} file(s)... ({skippedCount} skipped)";
-                    UpdateProgress(processed, totalFiles);
+                    UpdateProgress(processed, items.Count);
                     continue;
                 }
 
@@ -184,10 +182,9 @@ namespace PackItPro.ViewModels.CommandHandlers
                     if (_trustStore.IsTrusted(hash))
                     {
                         item.Status = FileStatusEnum.Trusted;
+                        item.IsTrustedFalsePositive = true;
                         trustedCount++;
-                        processed++;
                         _logService.Info($"[TrustStore] Skipping trusted file '{item.FileName}' (hash: {hash[..16]}...)");
-                        UpdateProgress(processed, totalFiles);
                         continue;
                     }
 
@@ -208,7 +205,7 @@ namespace PackItPro.ViewModels.CommandHandlers
 
                     _logService.Info($"Scanned '{item.FileName}': {result.Positives}/{result.TotalScans} detections — {item.Status}");
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
                     throw;
                 }
@@ -221,13 +218,11 @@ namespace PackItPro.ViewModels.CommandHandlers
                 finally
                 {
                     processed++;
-                    UpdateProgress(processed, totalFiles);
+                    UpdateProgress(processed, items.Count);
                 }
             }
 
             // ── Results summary ───────────────────────────────────────────────
-            var owner = Application.Current?.MainWindow;
-
             if (infectedFiles.Count > 0)
             {
                 if (_settings.AutoRemoveInfectedFiles)
@@ -235,20 +230,18 @@ namespace PackItPro.ViewModels.CommandHandlers
                         _fileList.Items.Remove(file);
 
                 ToastService.NotifyScanThreatsFound(infectedFiles.Count, totalFiles);
-                ScanResultsWindow.ShowInfected(owner, infectedFiles.Count, totalFiles, _settings.AutoRemoveInfectedFiles);
+                await ScanResultsWindow.ShowInfectedAsync(Dialogs.Owner, infectedFiles.Count, totalFiles, _settings.AutoRemoveInfectedFiles);
             }
             else if (failedCount > 0)
             {
-                ScanResultsWindow.ShowErrors(owner, failedCount, totalFiles);
+                await ScanResultsWindow.ShowErrorsAsync(Dialogs.Owner, failedCount, totalFiles);
             }
             else
             {
                 // Exclude both extension-skipped and trust-skipped from the "clean" count
                 ToastService.NotifyScanClean(totalFiles - skippedCount - trustedCount);
-                ScanResultsWindow.ShowClean(owner, totalFiles, skippedCount + trustedCount);
+                await ScanResultsWindow.ShowCleanAsync(Dialogs.Owner, totalFiles, skippedCount + trustedCount);
             }
-
-            await _virusTotalClient.SaveCacheAsync(_logService);
 
             // Build a meaningful completion message
             var parts = new List<string>();
@@ -282,7 +275,7 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         private void UpdateProgress(int processed, int total)
         {
-            var now = DateTime.Now;
+            var now = DateTime.UtcNow;
             if ((now - _lastProgressUpdate).TotalMilliseconds > ProgressUpdateIntervalMs)
             {
                 _status.ProgressPercentage = Math.Round((double)processed / total * 100, 1);

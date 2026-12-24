@@ -52,6 +52,22 @@ namespace StubInstaller.Core
             return sha.ComputeHash(buffer);
         }
 
+        internal static string HashManifest(string tempDir) =>
+            Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(tempDir, Constants.ManifestFileName))));
+
+        /// <summary>
+        /// Checks an extracted folder again after the restart as administrator. The hash of the manifest comes from
+        /// the command line, and the manifest holds the hash of the files. Null when all is well, else the reason.
+        /// </summary>
+        internal static string? FindTampering(string tempDir, string? expectedManifestHash, string? filesChecksum)
+        {
+            if (!string.Equals(HashManifest(tempDir), expectedManifestHash, StringComparison.OrdinalIgnoreCase))
+                return "The package manifest was changed.";
+            if (Convert.ToBase64String(ComputeDirectoryHash(tempDir)) != filesChecksum)
+                return "One or more files were changed.";
+            return null;
+        }
+
         // ── Helpers ───────────────────────────────────────────────────────────
 
         private static byte[] ComputeFileEntry(SHA256 sha, string root, string filePath)

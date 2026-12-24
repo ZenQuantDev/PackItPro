@@ -44,7 +44,6 @@ namespace PackItPro.Services
             List<Models.ShortcutEntry>? shortcuts = null)
         {
             var manifestFiles = files
-                .OrderBy(f => f.Path)
                 .Select((entry, index) =>
                 {
                     var (type, source) = DetectInstallTypeWithSource(entry.Path);
@@ -73,7 +72,7 @@ namespace PackItPro.Services
                         CustomArgs = string.IsNullOrWhiteSpace(entry.CustomArgs) ? null : entry.CustomArgs.Trim(),
                         RequiresAdmin = DetectRequiresAdmin(entry.Path),
                         InstallOrder = index,
-                        TimeoutMinutes = GetDefaultTimeout(entry.Path),
+                        TimeoutMinutes = GetDefaultTimeout(type, entry.Path),
                     };
                 })
                 .ToList();
@@ -144,6 +143,7 @@ namespace PackItPro.Services
                 ".appx" => ("appx", "extension"),
                 ".appxbundle" => ("appx", "extension"),
                 ".msix" => ("msix", "extension"),
+                ".msixbundle" => ("msix", "extension"),
                 ".exe" => DetectExeType(filePath),
                 _ => ("file", "extension"),
             };
@@ -392,10 +392,7 @@ namespace PackItPro.Services
             catch { return false; }
         }
 
-        private static int GetDefaultTimeout(string filePath) =>
-            GetDefaultTimeoutForType(DetectInstallType(filePath), filePath);
-
-        private static int GetDefaultTimeoutForType(string installType, string filePath)
+        private static int GetDefaultTimeout(string installType, string filePath)
         {
             if (installType == "office-c2r") return 5;
             if (installType == "dxcab") return 5;

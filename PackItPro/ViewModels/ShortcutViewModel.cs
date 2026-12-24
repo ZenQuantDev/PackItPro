@@ -8,7 +8,7 @@ namespace PackItPro.ViewModels
 {
     /// <summary>
     /// Editable wrapper around a single <see cref="ShortcutEntry"/>.
-    /// Bound to rows in <c>ShortcutsPanel.xaml</c>.
+    /// Bound to rows in <c>ShortcutsManagerWindow.axaml</c>.
     /// </summary>
     public class ShortcutViewModel : INotifyPropertyChanged
     {
@@ -83,10 +83,10 @@ namespace PackItPro.ViewModels
                 if (!hasAnyContent) return ""; // Row is empty — that's ok
                 
                 if (string.IsNullOrWhiteSpace(Name))
-                    return "⚠️ Name is required";
+                    return "Name is required";
                 
                 if (string.IsNullOrWhiteSpace(TargetPath))
-                    return "⚠️ Target path is required";
+                    return "Target path is required";
                 
                 return ""; // All required fields filled
             }

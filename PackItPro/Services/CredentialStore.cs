@@ -9,9 +9,7 @@ namespace PackItPro.Services
     internal static class CredentialStore
     {
         // Stored next to settings.json, but encrypted — useless without the user's Windows account.
-        private static readonly string StorePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PackItPro", "credentials.dat");
+        private static readonly string StorePath = Path.Combine(AppPaths.DataDir, "credentials.dat");
 
         // Entropy adds per-application uniqueness on top of the per-user DPAPI binding.
         // Changing this value invalidates all stored credentials (intentional for version breaks).

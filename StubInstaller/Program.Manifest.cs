@@ -14,7 +14,7 @@ namespace StubInstaller
         /// <summary>
         /// Loads and validates the package manifest from tempDir.
         /// Returns null and shows an error dialog if loading fails.
-        /// Synchronous wrapper — safe to call before the WPF message loop starts.
+        /// Synchronous wrapper — safe to call before the window opens.
         /// </summary>
         private static PackageManifest? LoadManifestSync(string tempDir)
         {

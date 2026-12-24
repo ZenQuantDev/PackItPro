@@ -12,9 +12,7 @@ namespace PackItPro.Services
         //   PackItPro\Resources\StubInstaller.exe  declared as EmbeddedResource
         private const string ResourceName = "PackItPro.Resources.StubInstaller.exe";
 
-        private static readonly string CacheDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PackItPro", "Cache");
+        private static readonly string CacheDir = Path.Combine(AppPaths.DataDir, "Cache");
 
         private static readonly string CachedStubPath =
             Path.Combine(CacheDir, "StubInstaller.exe");

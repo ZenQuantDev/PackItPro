@@ -25,7 +25,7 @@
   </trustInfo>
 
   <!-- DPI awareness — tells Windows this app handles its own scaling.
-       Required for WPF apps to look crisp on high-DPI displays. -->
+       Keeps the app crisp on high-DPI displays. -->
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
       <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/PM</dpiAware>

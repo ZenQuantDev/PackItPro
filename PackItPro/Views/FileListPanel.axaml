@@ -1,0 +1,138 @@
+<!-- PackItPro/Views/FileListPanel.axaml -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:vm="using:PackItPro.ViewModels"
+             xmlns:models="using:PackItPro.Models"
+             x:Class="PackItPro.Views.FileListPanel"
+             x:DataType="vm:MainViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.drop-target">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppDropAreaHoverColor}"/>
+      <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
+    </Style>
+
+    <!-- Slow pulse of the empty-state icon, only while it is shown -->
+    <Style Selector="Border.pulse">
+      <Style.Animations>
+        <Animation Duration="0:0:2" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.4"/></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="MinHeight" Value="38"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Style.Animations>
+        <Animation Duration="0:0:0.18" Easing="CubicEaseOut">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+        </Animation>
+      </Style.Animations>
+      <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
+      </Style>
+      <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
+      </Style>
+      <Style Selector="^:selected /template/ ContentPresenter#PART_ContentPresenter, ^:selected:focus /template/ ContentPresenter#PART_ContentPresenter, ^:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppHoverOverlayColor}"/>
+      </Style>
+    </Style>
+  </UserControl.Styles>
+
+  <Border x:Name="MainBorder" Classes="panel" DragDrop.AllowDrop="True">
+    <Panel>
+
+      <!-- EMPTY STATE -->
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30" IsVisible="{Binding !FileList.HasFiles}">
+        <Border Classes.pulse="{Binding !FileList.HasFiles}" Width="90" Height="90" CornerRadius="45" Margin="0,0,0,20"
+                HorizontalAlignment="Center" Background="{DynamicResource AppPanelHoverColor}">
+          <mi:MaterialIcon Classes="accent" Kind="PackageVariantClosed" Width="44" Height="44"/>
+        </Border>
+        <TextBlock Text="Drop Your Files Here" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+        <TextBlock Classes="muted" FontSize="13" Text="Drag and drop files or folders here" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+        <TextBlock Classes="muted" HorizontalAlignment="Center" Margin="0,0,0,18"
+                   Text="{Binding Settings.SettingsModel.MaxFilesInList, StringFormat='Maximum {0} files per package'}"/>
+        <Button Classes="primary" Content="Browse Files" Command="{Binding BrowseFilesCommand}"
+                HorizontalAlignment="Center" MinHeight="40" Padding="24,0" FontSize="14"/>
+      </StackPanel>
+
+      <!-- FILE LIST: header and rows use the same columns -->
+      <Grid RowDefinitions="Auto,*" Margin="12" IsVisible="{Binding FileList.HasFiles}">
+        <Border BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1" Padding="0,4,0,8" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34">
+            <mi:MaterialIcon Classes="muted" Kind="FileOutline" Width="14" Height="14" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Classes="label" Text="File Name" Margin="8,0"/>
+            <TextBlock Grid.Column="2" Classes="label" Text="Size" Margin="8,0"/>
+            <TextBlock Grid.Column="3" Classes="label" Text="Status" Margin="8,0"/>
+            <TextBlock Grid.Column="4" Classes="label" Text="Custom Args" Margin="8,0"/>
+          </Grid>
+        </Border>
+
+        <Panel Grid.Row="1">
+          <ListBox x:Name="FileListBox" AutomationProperties.Name="Files" Background="Transparent" BorderThickness="0" Padding="0"
+                   ItemsSource="{Binding FileList.Items}" KeyDown="FileListBox_KeyDown"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel>
+              <!-- At most 50 rows: no virtualization needed -->
+              <ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ContextMenu>
+              <ContextMenu Opening="ContextMenu_Opening">
+                <MenuItem x:Name="MarkTrustedItem" Header="Mark as Trusted (False Positive)">
+                  <MenuItem.Icon><mi:MaterialIcon Kind="ShieldCheckOutline"/></MenuItem.Icon>
+                </MenuItem>
+                <Separator/>
+                <MenuItem x:Name="RemoveTrustItem" Header="Remove Trust">
+                  <MenuItem.Icon><mi:MaterialIcon Kind="ShieldOffOutline"/></MenuItem.Icon>
+                </MenuItem>
+              </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:FileItemViewModel">
+                <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34" Background="Transparent">
+                  <Panel Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <mi:MaterialIcon Kind="{Binding FileTypeIcon}" Width="20" Height="20"/>
+                    <!-- install order, 1-based -->
+                    <Border MinWidth="14" Height="14" CornerRadius="7" Padding="3,0" Margin="0,0,-4,-4"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="{DynamicResource AppPrimaryColor}">
+                      <TextBlock Text="{Binding InstallOrder, Converter={StaticResource PlusOneConverter}}"
+                                 FontSize="9" FontWeight="Bold" Foreground="{DynamicResource AppOnPrimaryColor}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                  </Panel>
+                  <TextBlock Grid.Column="1" Text="{Binding FileName}" ToolTip.Tip="{Binding FilePath}"
+                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0"/>
+                  <TextBlock Grid.Column="2" Classes="muted mono" Text="{Binding Size}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                  <Border Grid.Column="3" Classes="chip" HorizontalAlignment="Left" Margin="8,0,0,0"
+                          Classes.clean="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Clean}}"
+                          Classes.error="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Infected}}"
+                          Classes.warning="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.ScanFailed}}"
+                          Classes.pending="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Pending}}"
+                          Classes.info="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Trusted}}">
+                    <TextBlock Text="{Binding StatusDisplay}"/>
+                  </Border>
+                  <TextBox Grid.Column="4" Classes="quiet" Text="{Binding CustomArgs, UpdateSourceTrigger=LostFocus}"
+                           PlaceholderText="Override args…" AutomationProperties.Name="Custom Args" MaxLength="120" MinWidth="0" VerticalAlignment="Center"
+                           ToolTip.Tip="Override auto-detected silent args (e.g. /S /D=C:\MyApp)"/>
+                  <Button Grid.Column="5" Classes="icon danger" Command="{Binding RemoveCommand}"
+                          ToolTip.Tip="Remove" AutomationProperties.Name="Remove file">
+                    <mi:MaterialIcon Kind="TrashCanOutline"/>
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <!-- Where a dragged row will land -->
+          <Border x:Name="InsertionLine" Height="2" CornerRadius="1" VerticalAlignment="Top" IsVisible="False"
+                  IsHitTestVisible="False" Background="{DynamicResource AppPrimaryColor}"/>
+        </Panel>
+      </Grid>
+    </Panel>
+  </Border>
+</UserControl>

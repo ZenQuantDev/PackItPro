@@ -1,7 +1,7 @@
 ﻿// ViewModels/CommandHandlers/ApplicationHandler.cs
+using PackItPro.Services;
 using System;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels.CommandHandlers
@@ -27,8 +27,8 @@ namespace PackItPro.ViewModels.CommandHandlers
         private async Task ExecuteExitAsync()
         {
             // Save settings before exiting
-            await _settings.SaveSettingsAsync();
-            Application.Current.Shutdown();
+            _settings.SaveSettings();
+            Dialogs.Shutdown();
         }
     }
 }

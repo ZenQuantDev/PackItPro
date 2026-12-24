@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,8 +22,8 @@ namespace PackItPro.Services
     {
         // ── Constants ─────────────────────────────────────────────────────────
 
-        private const string RepoOwner = "Alexsandrgardaphadze";
-        private const string RepoName = "PackItPro";
+        private const string RepoOwner = AppConstants.GitHubOwner;
+        private const string RepoName = AppConstants.GitHubRepo;
         private const string ApiUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=30";
         private const string ReleasesUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/latest";
 
@@ -35,6 +36,7 @@ namespace PackItPro.Services
         /// block the update, but the existing stub is left on disk as-is.
         /// </summary>
         private const string StubExeName = "StubInstaller.exe";
+        private const string ChecksumsName = "SHA256SUMS.txt";
 
         private const int DownloadBufferSize = 81_920; // 80 KB chunks
 
@@ -104,6 +106,7 @@ namespace PackItPro.Services
                     PublishedAt = stable.PublishedAt,
                     DownloadUrl = mainUrl,
                     StubDownloadUrl = stubUrl,
+                    ChecksumsUrl = stable.Assets?.FirstOrDefault(a => a.Name == ChecksumsName)?.BrowserDownloadUrl,
                 };
             }
             catch (OperationCanceledException) { throw; }
@@ -149,6 +152,14 @@ namespace PackItPro.Services
                     "The release may not have a PackItPro.exe asset attached.\n" +
                     "You can download it manually from the GitHub Releases page.");
 
+            if (string.IsNullOrWhiteSpace(result.ChecksumsUrl))
+                return DualDownloadResult.Fail(
+                    $"This release has no {ChecksumsName}, so the download cannot be checked.\n\n" +
+                    "You can download it manually from the GitHub Releases page.");
+
+            // The stub is inside PackItPro.exe. A separate copy is only updated where one exists.
+            string? stubUrl = UpdaterLauncher.GetCurrentStubPath() != null ? result.StubDownloadUrl : null;
+
             string dir = ResolveDownloadDirectory();
 
             string mainTemp = Path.Combine(dir, $"PackItPro_update_{Guid.NewGuid():N}.tmp");
@@ -158,13 +169,14 @@ namespace PackItPro.Services
             {
                 // ── Determine total size for combined progress ─────────────────
                 long? mainTotal = await GetContentLengthAsync(result.DownloadUrl, ct);
-                long? stubTotal = !string.IsNullOrWhiteSpace(result.StubDownloadUrl)
-                    ? await GetContentLengthAsync(result.StubDownloadUrl, ct)
-                    : null;
-
+                long? stubTotal = !string.IsNullOrWhiteSpace(stubUrl)
+                    ? await GetContentLengthAsync(stubUrl, ct)
+                    : 0;
                 long? grandTotal = (mainTotal.HasValue && stubTotal.HasValue)
                     ? mainTotal.Value + stubTotal.Value
                     : null;
+
+                string checksums = await _http.GetStringAsync(result.ChecksumsUrl, ct);
 
                 long downloaded = 0;
 
@@ -178,11 +190,13 @@ namespace PackItPro.Services
                             grandTotal > 0 ? (int)(downloaded * 100 / grandTotal!.Value) : -1));
                     }, ct);
 
+                await VerifyChecksumAsync(mainTemp, checksums, MainExeName, ct);
+
                 // ── Download StubInstaller.exe (best-effort) ──────────────────
-                if (!string.IsNullOrWhiteSpace(result.StubDownloadUrl))
+                if (!string.IsNullOrWhiteSpace(stubUrl))
                 {
                     stubTemp = Path.Combine(dir, $"StubInstaller_update_{Guid.NewGuid():N}.tmp");
-                    await DownloadFileAsync(result.StubDownloadUrl, stubTemp,
+                    await DownloadFileAsync(stubUrl, stubTemp,
                         bytes =>
                         {
                             downloaded += bytes;
@@ -190,6 +204,7 @@ namespace PackItPro.Services
                                 downloaded, grandTotal,
                                 grandTotal > 0 ? (int)(downloaded * 100 / grandTotal!.Value) : -1));
                         }, ct);
+                    await VerifyChecksumAsync(stubTemp, checksums, StubExeName, ct);
                 }
 
                 return DualDownloadResult.Ok(mainTemp, stubTemp, downloaded);
@@ -214,6 +229,20 @@ namespace PackItPro.Services
         /// Streams a single URL to <paramref name="destPath"/>, reporting byte
         /// counts via <paramref name="onBytes"/> as chunks arrive.
         /// </summary>
+        private static async Task VerifyChecksumAsync(string path, string checksums, string name, CancellationToken ct)
+        {
+            await using var file = File.OpenRead(path);
+            string actual = Convert.ToHexString(await SHA256.HashDataAsync(file, ct));
+            if (!string.Equals(FindChecksum(checksums, name), actual, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"{name} does not match the checksum published with the release. Nothing was installed.");
+        }
+
+        /// <summary>The hash of one file in sha256sum format: "hash  name" or "hash *name" per line.</summary>
+        internal static string? FindChecksum(string checksums, string name) =>
+            checksums.Split('\n')
+                .Select(line => line.Split([' ', '\t', '\r', '*'], StringSplitOptions.RemoveEmptyEntries))
+                .FirstOrDefault(parts => parts.Length == 2 && string.Equals(parts[1], name, StringComparison.OrdinalIgnoreCase))?[0];
+
         private async Task DownloadFileAsync(
             string url,
             string destPath,
@@ -339,6 +368,7 @@ namespace PackItPro.Services
         public string? DownloadUrl { get; init; }
         /// <summary>Direct download URL for <c>StubInstaller.exe</c>; null when absent.</summary>
         public string? StubDownloadUrl { get; init; }
+        public string? ChecksumsUrl { get; init; }
         public DateTimeOffset? PublishedAt { get; init; }
         public string? ErrorMessage { get; init; }
         public bool NoReleasesPublished { get; init; }

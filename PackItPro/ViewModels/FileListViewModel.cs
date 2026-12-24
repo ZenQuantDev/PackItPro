@@ -109,6 +109,8 @@ namespace PackItPro.ViewModels
         private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             _cachedTotalSize = -1;
+            for (int i = 0; i < _items.Count; i++)
+                _items[i].InstallOrder = i;
             NotifyListChanged();
         }
 
@@ -137,16 +139,14 @@ namespace PackItPro.ViewModels
                 ? column switch
                 {
                     "FileName" => _items.OrderBy(f => f.FileName).ToList(),
-                    "Size" => _items.OrderBy(f => f.FilePath != null
-                                  ? new FileInfo(f.FilePath).Length : 0).ToList(),
+                    "Size" => _items.OrderBy(f => FileLength(f.FilePath)).ToList(),
                     "Status" => _items.OrderBy(f => f.Status.ToString()).ToList(),
                     _ => _items.OrderBy(f => f.InstallOrder).ToList(),
                 }
                 : column switch
                 {
                     "FileName" => _items.OrderByDescending(f => f.FileName).ToList(),
-                    "Size" => _items.OrderByDescending(f => f.FilePath != null
-                                  ? new FileInfo(f.FilePath).Length : 0).ToList(),
+                    "Size" => _items.OrderByDescending(f => FileLength(f.FilePath)).ToList(),
                     "Status" => _items.OrderByDescending(f => f.Status.ToString()).ToList(),
                     _ => _items.OrderByDescending(f => f.InstallOrder).ToList(),
                 };
@@ -156,10 +156,6 @@ namespace PackItPro.ViewModels
                 int current = _items.IndexOf(sorted[i]);
                 if (current != i) _items.Move(current, i);
             }
-
-            // Re-assign InstallOrder after sort
-            for (int i = 0; i < _items.Count; i++)
-                _items[i].InstallOrder = i;
         }
 
         public class AddFilesResult
@@ -191,6 +187,7 @@ namespace PackItPro.ViewModels
             }
 
             var skipReasons = new List<string>();
+            var names = _items.Select(i => i.FileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var validFiles = paths
                 .Where(p =>
@@ -242,12 +239,23 @@ namespace PackItPro.ViewModels
                     if (_executableExtensions.Contains(ext))
                         return true;
 
-                    skipReasons.Add($"Unsupported file type: {fi.Name} ({ext})\n  PackItPro packages installer files (.exe, .msi, .bat, .zip, etc.)");
+                    skipReasons.Add($"Unsupported file type: {fi.Name} ({ext})\n  PackItPro packages installer files (.exe, .msi, .msix, .bat, etc.)");
+                    return false;
+                })
+                // A package is one flat folder: two files with one name would overwrite each other.
+                .Where(fi =>
+                {
+                    if (names.Add(fi!.Name)) return true;
+                    skipReasons.Add($"Another file with this name is in the list: {fi.Name}");
                     return false;
                 })
                 .Select(fi => fi!.FullName)
-                .Take(_settings.MaxFilesInList - _items.Count)
                 .ToList();
+
+            int room = _settings.MaxFilesInList - _items.Count;
+            foreach (var extra in validFiles.Skip(room))
+                skipReasons.Add($"File limit reached ({_settings.MaxFilesInList} files maximum): {Path.GetFileName(extra)}");
+            validFiles = validFiles.Take(room).ToList();
 
             foreach (var file in validFiles)
             {
@@ -263,6 +271,10 @@ namespace PackItPro.ViewModels
                     InstallOrder = _items.Count
                 };
                 fileItem.RemoveCommand = new RelayCommand(_ => ExecuteRemoveFile(fileItem));
+                fileItem.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(FileItemViewModel.Status)) NotifyListChanged();
+                };
                 _items.Add(fileItem);
             }
 
@@ -289,7 +301,7 @@ namespace PackItPro.ViewModels
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[FileListViewModel] Remove file failed: {ex.Message}");
+                Serilog.Log.Error(ex, "A file could not be removed from the list.");
             }
         }
 
@@ -305,6 +317,8 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(SkippedCount));
             OnPropertyChanged(nameof(TrustedCount));
         }
+
+        private static long FileLength(string path) => new FileInfo(path) is { Exists: true } file ? file.Length : 0;
 
         private static string FormatBytes(long bytes)
         {

@@ -92,13 +92,13 @@ namespace PackItPro.Services
             CancellationToken ct,
             List<ShortcutEntry>? shortcuts)
         {
-            log ??= NullLogService.Instance;
+            log ??= LogService.Instance;
 
             // Sanitise packageName — strip characters invalid in Windows filenames.
             var invalidChars = Path.GetInvalidFileNameChars();
             packageName = string.Concat(packageName
                 .Select(ch => invalidChars.Contains(ch) ? '_' : ch))
-                .Trim('_', ' ', '.');
+                .Trim(' ', '.');
             if (string.IsNullOrWhiteSpace(packageName)) packageName = "Package";
 
             var tempDir = Path.Combine(Path.GetTempPath(), $"PackItPro_{Guid.NewGuid()}");
@@ -144,12 +144,18 @@ namespace PackItPro.Services
                 }
 
                 // STEP 1b: Write update_all.bat when Winget Updater is enabled.
+                var allFiles = filePaths.ToList();
                 if (includeWingetUpdateScript)
                 {
                     var batPath = Path.Combine(tempDir, "update_all.bat");
                     await File.WriteAllTextAsync(batPath, WingetUpdaterScript(), ct);
+                    allFiles.Add(batPath);
                     log.Info("  Winget updater script added: update_all.bat");
                 }
+
+                // The payload is one flat folder, so a second file with the same name would replace the first.
+                if (allFiles.GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } same)
+                    throw new InvalidOperationException($"Two files are called '{same.Key}'. Rename one of them and try again.");
 
                 // ── STEP 2: GENERATE MANIFEST (no checksum yet) ───────────────
                 Report(progress, 20, "Step 2 of 6 — Generating manifest...");
@@ -175,7 +181,7 @@ namespace PackItPro.Services
                 log.Info("STEP 3: Hashing installer files...");
 
                 string dirHash = await Task.Run(
-                    () => Convert.ToBase64String(FileHasher.ComputeFileListHash(filePaths, manifestPath)), ct);
+                    () => Convert.ToBase64String(FileHasher.ComputeFileListHash(allFiles, manifestPath)), ct);
                 log.Info($"  Hash: {dirHash[..16]}...");
 
                 var manifestObj = JsonSerializer.Deserialize<PackageManifest>(manifestJson)
@@ -192,10 +198,6 @@ namespace PackItPro.Services
                 log.Info("STEP 4: Compressing payload...");
 
                 zipPath = Path.Combine(Path.GetTempPath(), $"payload_{Guid.NewGuid()}.zip");
-
-                var allFiles = filePaths.ToList();
-                if (includeWingetUpdateScript)
-                    allFiles.Add(Path.Combine(tempDir, "update_all.bat"));
 
                 long totalBytes = allFiles.Sum(f => new FileInfo(f).Length);
                 int zipLevel = MapCompressionLevel(compressionLevel);
@@ -273,21 +275,16 @@ namespace PackItPro.Services
 
                 string outputPath = Path.Combine(outputDirectory, $"{packageName}.exe");
 
-                if (File.Exists(outputPath))
+                try { File.Move(finalTemp, outputPath, overwrite: true); }
+                catch (Exception ex) when (File.Exists(outputPath) && ex is IOException or UnauthorizedAccessException)
                 {
-                    try { File.Delete(outputPath); }
-                    catch (IOException ex)
-                    {
-                        throw new IOException(
-                            $"Cannot overwrite '{outputPath}' — it may be open in another program.", ex);
-                    }
+                    throw new InvalidOperationException(
+                        $"Cannot overwrite '{outputPath}'. It may be open in another program.", ex);
                 }
-
-                File.Move(finalTemp, outputPath, overwrite: true);
                 finalTemp = null; // consumed — don't delete in finally
 
                 log.Info($"  Output: {outputPath} ({FormatBytes(new FileInfo(outputPath).Length)})");
-                Report(progress, 100, "✅ Package created successfully!");
+                Report(progress, 100, "Package created successfully!");
                 log.Info("========== PACKAGE CREATION SUCCESS ==========");
 
                 return outputPath;
@@ -381,4 +378,4 @@ namespace PackItPro.Services
             return $"{v:0.##} {s[o]}";
         }
     }
-}
+}

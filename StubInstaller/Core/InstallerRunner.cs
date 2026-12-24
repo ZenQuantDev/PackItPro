@@ -26,45 +26,6 @@ namespace StubInstaller.Core
         public const string TypeDxCab = "dxcab";       // DirectX June 2010 CAB self-extractor
 
         /// <summary>
-        /// Runs all installers in order. Returns true if all succeeded
-        /// (including 3010/1641 which mean success + reboot required).
-        /// </summary>
-        public static async Task<bool> RunInstallersAsync(
-            List<ManifestFile> files,
-            string tempDir,
-            Action<string> logInfo,
-            Action<string> logError)
-        {
-            bool allSuccess = true;
-            foreach (var file in files.OrderBy(f => f.InstallOrder))
-            {
-                if (!TryResolveSafePath(tempDir, file.Name, out string filePath, out string? pathError))
-                {
-                    logError($"SECURITY: {pathError} — skipping {file.Name}");
-                    allSuccess = false;
-                    continue;
-                }
-
-                if (!File.Exists(filePath))
-                {
-                    logError($"File not found: {filePath}");
-                    allSuccess = false;
-                    continue;
-                }
-
-                var silentArgs = ResolveSilentArgs(file, logInfo);
-                int exitCode = await RunSingleInstallerAsync(file, filePath, silentArgs, tempDir, logInfo, logError);
-
-                var result = ExitCodeClassifier.Classify(exitCode);
-                logInfo($"Result: {ExitCodeClassifier.Describe(exitCode)}");
-
-                if (!ExitCodeClassifier.IsSuccess(result))
-                    allSuccess = false;
-            }
-            return allSuccess;
-        }
-
-        /// <summary>
         /// Runs one installer and returns the raw exit code.
         /// Caller interprets via ExitCodeClassifier.
         /// </summary>
@@ -77,6 +38,12 @@ namespace StubInstaller.Core
             Action<string> logError)
         {
             int timeoutMs = file.TimeoutMinutes * 60 * 1000;
+
+            if (!File.Exists(filePath))
+            {
+                logError($"File not found: {filePath}");
+                return -1;
+            }
 
             logInfo($"Installing: {file.Name}");
             logInfo($"  Type:        {file.InstallType} (detected via: {DescribeSource(file.DetectionSource)})");
@@ -103,9 +70,10 @@ namespace StubInstaller.Core
                     return await RunDxCabAsync(filePath, tempDir, timeoutMs, logInfo, logError);
                 if (ext is ".msi" or ".msp")
                     return await RunMsiAsync(filePath, silentArgs, tempDir, timeoutMs, logInfo, logError);
+                (filePath, silentArgs) = ResolveCommand(filePath, ext, silentArgs);
                 return needsElevation
                     ? await RunExeElevatedAsync(filePath, silentArgs, timeoutMs, logInfo, logError)
-                    : await RunExeAsync(filePath, silentArgs, timeoutMs, logInfo, logError);
+                    : await RunExeAsync(filePath, silentArgs, file.InstallType, tempDir, timeoutMs, logInfo, logError);
             }
             catch (OperationCanceledException)
             {
@@ -123,11 +91,20 @@ namespace StubInstaller.Core
                 {
                     return await RunExeElevatedAsync(filePath, silentArgs, timeoutMs, logInfo, logError);
                 }
+                catch (Win32Exception declined) when (declined.NativeErrorCode == UacDeclined)
+                {
+                    return MsiUserCancelled;
+                }
                 catch (Exception retryEx)
                 {
                     logError($"Elevation retry failed for {file.Name}: {retryEx.Message}");
                     return -1;
                 }
+            }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == UacDeclined)
+            {
+                logError($"The administrator request for {file.Name} was declined.");
+                return MsiUserCancelled;
             }
             catch (Exception ex)
             {
@@ -135,16 +112,6 @@ namespace StubInstaller.Core
                 return -1;
             }
         }
-
-        /// <summary>
-        /// Backward-compatible overload without tempDir (MSI verbose log skipped).
-        /// Use the 6-argument overload to enable MSI verbose logging.
-        /// </summary>
-        [Obsolete("Use the 6-argument overload that accepts tempDir — omitting it silently disables MSI verbose logging.", false)]
-        public static Task<int> RunSingleInstallerAsync(
-            ManifestFile file, string filePath, string[] silentArgs,
-            Action<string> logInfo, Action<string> logError) =>
-            RunSingleInstallerAsync(file, filePath, silentArgs, tempDir: "", logInfo, logError);
 
         /// <summary>
         /// Resolves silent args: manifest args take priority, InstallerDetector is fallback.
@@ -163,9 +130,29 @@ namespace StubInstaller.Core
             return fallback;
         }
 
+        private const int UacDeclined = 1223;      // ERROR_CANCELLED
+        private const int MsiUserCancelled = 1602; // shown as "Cancelled by user"
+
+        /// <summary>Windows starts only programs and .bat/.cmd directly. The other types need the program that runs them.</summary>
+        internal static (string Program, string[] Args) ResolveCommand(string filePath, string ext, string[] args)
+        {
+            string quoted = $"\"{filePath}\"";
+            return ext switch
+            {
+                ".ps1" => ("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", quoted, .. args]),
+                ".vbs" or ".vbe" or ".js" or ".jse" or ".wsf" => ("cscript.exe", ["//B", "//Nologo", quoted, .. args]),
+                ".reg" => ("reg.exe", ["import", quoted]),
+                ".jar" => ("java.exe", ["-jar", quoted, .. args]),
+                ".msix" or ".msixbundle" or ".appx" or ".appxbundle" => ("powershell.exe",
+                    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+                     $"\"$ErrorActionPreference='Stop'; Add-AppxPackage -Path '{filePath.Replace("'", "''")}'\""]),
+                _ => (filePath, args),
+            };
+        }
+
         // ── [3] Path traversal guard ──────────────────────────────────────────
 
-        private static bool TryResolveSafePath(
+        internal static bool TryResolveSafePath(
             string tempDir, string fileName,
             out string fullPath, out string? error)
         {
@@ -265,7 +252,8 @@ namespace StubInstaller.Core
             Action<string> logInfo,
             Action<string> logError)
         {
-            var argParts = new List<string> { $"/i \"{filePath}\"" };
+            bool isPatch = Path.GetExtension(filePath).Equals(".msp", StringComparison.OrdinalIgnoreCase);
+            var argParts = new List<string> { $"{(isPatch ? "/p" : "/i")} \"{filePath}\"" };
             argParts.AddRange(silentArgs);
 
             // MSI verbose log: /L*v captures property tables, action sequences,
@@ -332,12 +320,14 @@ namespace StubInstaller.Core
         private static async Task<int> RunExeAsync(
             string filePath,
             string[] silentArgs,
+            string installType,
+            string tempDir,
             int timeoutMs,
             Action<string> logInfo,
             Action<string> logError)
         {
             string arguments = string.Join(" ", silentArgs);
-            string workingDir = Path.GetDirectoryName(filePath) ?? Directory.GetCurrentDirectory();
+            string workingDir = Path.IsPathRooted(filePath) ? Path.GetDirectoryName(filePath)! : tempDir;
             string installerName = Path.GetFileName(filePath);
 
             logInfo("  Command line:");
@@ -356,7 +346,7 @@ namespace StubInstaller.Core
                 RedirectStandardError = true,
             };
 
-            return await RunProcessWithOutputCaptureAsync(psi, installerName, timeoutMs, logInfo, logError);
+            return await RunProcessWithOutputCaptureAsync(psi, installerName, installType, timeoutMs, logInfo, logError);
         }
 
         // ── Process runners ───────────────────────────────────────────────────
@@ -398,6 +388,7 @@ namespace StubInstaller.Core
         private static async Task<int> RunProcessWithOutputCaptureAsync(
             ProcessStartInfo psi,
             string installerName,
+            string installType,
             int timeoutMs,
             Action<string> logInfo,
             Action<string> logError)
@@ -440,7 +431,7 @@ namespace StubInstaller.Core
             List<string> captured;
             lock (bufferLock) { captured = new List<string>(outputBuffer); }
 
-            bool succeeded = ExitCodeClassifier.IsSuccess(ExitCodeClassifier.Classify(exitCode));
+            bool succeeded = ExitCodeClassifier.IsSuccess(ExitCodeClassifier.Classify(exitCode, installType));
 
             if (captured.Count == 0)
             {

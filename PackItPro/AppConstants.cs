@@ -14,15 +14,13 @@ namespace PackItPro
         public const string SettingsFileName = "settings.json";
         public const string CacheFileName = "virusscancache.json";
         public const string TrustStoreFileName = "trusted_hashes.json";
-        public const string LogFileName = "packitpro.log";
-        public const string CrashLogFileName = "crash.log";
 
         // ── AppData sub-directories ───────────────────────────────────────────
         public const string LogsSubDir = "Logs";
         public const string CacheSubDir = "Cache";
 
         // ── GitHub repository ─────────────────────────────────────────────────
-        public const string GitHubOwner = "Alexsandrgardaphadze";
+        public const string GitHubOwner = "ZenQuantDev";
         public const string GitHubRepo = "PackItPro";
 
         // ── Packaging limits ──────────────────────────────────────────────────
@@ -34,14 +32,14 @@ namespace PackItPro
         public const int MinDetectionsToFlag = 1;
         public const int MaxDetectionsToFlag = 72;
 
-        // ── Executable extensions scanned by VirusTotal ───────────────────────
+        // ── Extensions the file list accepts and VirusTotal scans ─────────────
         // Shared between VirusTotalClient and MainViewModel so both sides
         // stay in sync. Add new extensions here only.
         public static readonly IReadOnlyCollection<string> ExecutableExtensions =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 ".exe", ".dll", ".bat", ".cmd", ".ps1", ".vbs", ".js",
-                ".jar", ".msi", ".com", ".scr", ".pif", ".gadget",
+                ".jar", ".msi", ".msp", ".msix", ".msixbundle", ".appx", ".appxbundle", ".com", ".scr", ".pif", ".gadget",
                 ".application", ".msc", ".cpl", ".hta", ".reg",
                 ".vb", ".vbe", ".jse", ".ws", ".wsf", ".wsc", ".wsh",
                 ".lnk", ".inf", ".scf",

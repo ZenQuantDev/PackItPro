@@ -1,6 +1,8 @@
 ﻿// PackItPro/ViewModels/SettingsViewModel.cs
 using PackItPro.Models;
 using PackItPro.Services;
+using PackItPro.Services.Logging;
+using Serilog;
 using System;
 using System.ComponentModel;
 using System.IO;
@@ -10,14 +12,12 @@ using System.Threading.Tasks;
 
 namespace PackItPro.ViewModels
 {
-    public class SettingsViewModel : INotifyPropertyChanged, IDisposable
+    public class SettingsViewModel : INotifyPropertyChanged
     {
         public AppSettings SettingsModel { get; }
 
         private readonly string _settingsFilePath;
-        private CancellationTokenSource? _saveCts;
         private string? _virusTotalApiKey;
-        private bool _disposed;
 
         // API key is stored via DPAPI (CredentialStore), never in settings.json as plaintext.
         public string VirusTotalApiKey
@@ -26,6 +26,7 @@ namespace PackItPro.ViewModels
             set
             {
                 _virusTotalApiKey = value;
+                LogRedactor.HideApiKey(value);
                 CredentialStore.SaveVirusTotalKey(value);
                 OnPropertyChanged();
             }
@@ -125,6 +126,12 @@ namespace PackItPro.ViewModels
             set { SettingsModel.ScanOnAdd = value; OnPropertyChanged(); }
         }
 
+        public int MaxFilesInList
+        {
+            get => SettingsModel.MaxFilesInList;
+            set { SettingsModel.MaxFilesInList = value; OnPropertyChanged(); }
+        }
+
         public bool UseLightTheme
         {
             get => SettingsModel.UseLightTheme;
@@ -133,7 +140,7 @@ namespace PackItPro.ViewModels
                 SettingsModel.UseLightTheme = value;
                 OnPropertyChanged();
                 ThemeService.Apply(value ? AppTheme.Light : AppTheme.Dark);
-                _ = SaveSettingsAsync();
+                SaveSettings();
             }
         }
 
@@ -145,7 +152,7 @@ namespace PackItPro.ViewModels
                 SettingsModel.ThemeName = value;
                 OnPropertyChanged();
                 ThemeService.Apply(value);
-                _ = SaveSettingsAsync();
+                SaveSettings();
             }
         }
 
@@ -154,6 +161,7 @@ namespace PackItPro.ViewModels
             SettingsModel = new AppSettings();
             _settingsFilePath = settingsFilePath ?? throw new ArgumentNullException(nameof(settingsFilePath));
             _virusTotalApiKey = CredentialStore.LoadVirusTotalKey();
+            LogRedactor.HideApiKey(_virusTotalApiKey);
         }
 
         public async Task LoadSettingsAsync(CancellationToken cancellationToken = default)
@@ -176,6 +184,8 @@ namespace PackItPro.ViewModels
                         SettingsModel.ScanWithVirusTotal = loadedSettings.ScanWithVirusTotal;
                         SettingsModel.CompressionLevel = loadedSettings.CompressionLevel;
                         SettingsModel.ScanOnAdd = loadedSettings.ScanOnAdd;   // NEW
+                        SettingsModel.MaxFilesInList = Math.Clamp(loadedSettings.MaxFilesInList,
+                            AppConstants.MinFilesInList, AppConstants.MaxFilesInList);
                         SettingsModel.UseLightTheme = loadedSettings.UseLightTheme;
                         SettingsModel.ThemeName = loadedSettings.ThemeName;
 
@@ -186,13 +196,14 @@ namespace PackItPro.ViewModels
                             SettingsModel.RecentPackages = loadedSettings.RecentPackages;
 
                         await MigrateLegacyApiKeyIfNeededAsync(json, cancellationToken);
+                        OnPropertyChanged(""); // all of them
                     }
                 }
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] Load failed: {ex.Message}");
+                Log.Warning(ex, "The settings could not be loaded; the defaults are used.");
             }
         }
 
@@ -208,6 +219,7 @@ namespace PackItPro.ViewModels
                 string? legacyKey = keyElement.GetString();
                 if (string.IsNullOrWhiteSpace(legacyKey)) return;
 
+                LogRedactor.HideApiKey(legacyKey);
                 CredentialStore.SaveVirusTotalKey(legacyKey);
                 _virusTotalApiKey = legacyKey;
 
@@ -216,41 +228,29 @@ namespace PackItPro.ViewModels
                     new JsonSerializerOptions { WriteIndented = true });
                 await File.WriteAllTextAsync(_settingsFilePath, migratedJson, ct);
 
-                System.Diagnostics.Debug.WriteLine(
-                    "[SettingsViewModel] Migrated legacy plaintext API key to DPAPI storage.");
+                Log.Information("The VirusTotal key moved from settings.json to encrypted storage.");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine(
-                    $"[SettingsViewModel] Legacy API key migration failed (non-fatal): {ex.Message}");
+                Log.Warning(ex, "The VirusTotal key could not be moved to encrypted storage.");
             }
         }
 
-        public async Task SaveSettingsAsync(CancellationToken cancellationToken = default)
+        /// <summary>
+        /// Writes settings.json. The file is about 2 KB, so it is written at once: saves cannot overtake
+        /// each other, and closing the window does not lose the last one.
+        /// </summary>
+        public void SaveSettings()
         {
-            _saveCts?.Cancel();
-            _saveCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
             try
             {
-                if (string.IsNullOrEmpty(_settingsFilePath)) return;
-
-                var dirPath = Path.GetDirectoryName(_settingsFilePath);
-                if (!string.IsNullOrEmpty(dirPath) && !Directory.Exists(dirPath))
-                    Directory.CreateDirectory(dirPath);
-
-                var json = JsonSerializer.Serialize(SettingsModel, new JsonSerializerOptions { WriteIndented = true });
-                await File.WriteAllTextAsync(_settingsFilePath, json, _saveCts.Token);
+                var tmp = _settingsFilePath + ".tmp";
+                File.WriteAllText(tmp, JsonSerializer.Serialize(SettingsModel, new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(tmp, _settingsFilePath, overwrite: true); // a crash never leaves half a file
             }
-            catch (OperationCanceledException) { /* superseded by a newer save call */ }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] Save failed: {ex.Message}");
-            }
-            finally
-            {
-                _saveCts?.Dispose();
-                _saveCts = null;
+                Log.Error(ex, "The settings could not be saved.");
             }
         }
 
@@ -271,23 +271,6 @@ namespace PackItPro.ViewModels
             }
 
             return true;
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (_disposed) return;
-            if (disposing)
-            {
-                _saveCts?.Cancel();
-                _saveCts?.Dispose();
-            }
-            _disposed = true;
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

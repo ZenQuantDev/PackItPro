@@ -3,41 +3,35 @@
 // The "Notes" field was informational only. CustomArgs lets the user override
 // the auto-detected silent arguments per file. The stub uses these in preference
 // to the auto-detected ones when present.
+using Material.Icons;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using System.Windows.Media;
 using PackItPro.Models;
 
 namespace PackItPro.ViewModels
 {
     public class FileItemViewModel : INotifyPropertyChanged
     {
-        private static readonly SolidColorBrush FallbackBrush =
-            Frozen(new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B)));
-
-        private sealed record FileTypeInfo(string Icon, SolidColorBrush Badge);
-        private static SolidColorBrush Frozen(SolidColorBrush b) { b.Freeze(); return b; }
-
-        private static readonly Dictionary<string, FileTypeInfo> ExtensionMap =
+        private static readonly Dictionary<string, MaterialIconKind> Icons =
             new(System.StringComparer.OrdinalIgnoreCase)
             {
-                [".exe"] = new("⚙️", Frozen(new SolidColorBrush(Color.FromRgb(0x63, 0x66, 0xF1)))),
-                [".msi"] = new("📦", Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81)))),
-                [".msp"] = new("🩹", Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81)))),
-                [".dll"] = new("🔧", Frozen(new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)))),
-                [".bat"] = new("📜", Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x5C, 0xF6)))),
-                [".cmd"] = new("📜", Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x5C, 0xF6)))),
-                [".ps1"] = new("💻", Frozen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)))),
-                [".vbs"] = new("📝", Frozen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)))),
-                [".jar"] = new("☕", Frozen(new SolidColorBrush(Color.FromRgb(0xFB, 0x92, 0x3C)))),
-                [".zip"] = new("🗜️", Frozen(new SolidColorBrush(Color.FromRgb(0xEC, 0x48, 0x99)))),
-                [".7z"] = new("🗜️", Frozen(new SolidColorBrush(Color.FromRgb(0xEC, 0x48, 0x99)))),
-                [".rar"] = new("🗜️", Frozen(new SolidColorBrush(Color.FromRgb(0xEC, 0x48, 0x99)))),
-                [".msix"] = new("📦", Frozen(new SolidColorBrush(Color.FromRgb(0x06, 0xB6, 0xD4)))),
-                [".appx"] = new("📦", Frozen(new SolidColorBrush(Color.FromRgb(0x06, 0xB6, 0xD4)))),
+                [".exe"] = MaterialIconKind.ApplicationCogOutline,
+                [".msi"] = MaterialIconKind.PackageVariantClosed,
+                [".msp"] = MaterialIconKind.PackageUp,
+                [".dll"] = MaterialIconKind.PuzzleOutline,
+                [".bat"] = MaterialIconKind.ScriptTextOutline,
+                [".cmd"] = MaterialIconKind.ScriptTextOutline,
+                [".ps1"] = MaterialIconKind.Powershell,
+                [".vbs"] = MaterialIconKind.ScriptTextOutline,
+                [".jar"] = MaterialIconKind.LanguageJava,
+                [".zip"] = MaterialIconKind.ZipBoxOutline,
+                [".7z"] = MaterialIconKind.ZipBoxOutline,
+                [".rar"] = MaterialIconKind.ZipBoxOutline,
+                [".msix"] = MaterialIconKind.PackageVariantClosed,
+                [".appx"] = MaterialIconKind.PackageVariantClosed,
             };
 
         // ── Backing fields ────────────────────────────────────────────────────
@@ -76,9 +70,7 @@ namespace PackItPro.ViewModels
             {
                 _filePath = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(FileIcon));
                 OnPropertyChanged(nameof(FileTypeIcon));
-                OnPropertyChanged(nameof(FileTypeBadgeColor));
             }
         }
 
@@ -169,8 +161,8 @@ namespace PackItPro.ViewModels
         {
             get
             {
-                if (FlaggedByTrustedEngine) return $"⚠ MALWARE ({TrustedEngineName})";
-                if (IsTrustedFalsePositive) return "✓ Trusted (FP)";
+                if (FlaggedByTrustedEngine) return $"MALWARE ({TrustedEngineName})";
+                if (IsTrustedFalsePositive) return "Trusted (FP)";
                 return Status.ToString();
             }
         }
@@ -187,27 +179,8 @@ namespace PackItPro.ViewModels
             }
         }
 
-        public string FileIcon => FileTypeIcon;
-
-        public string FileTypeIcon
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(FilePath)) return "📄";
-                var ext = Path.GetExtension(FilePath);
-                return ExtensionMap.TryGetValue(ext, out var info) ? info.Icon : "📄";
-            }
-        }
-
-        public Brush FileTypeBadgeColor
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(FilePath)) return FallbackBrush;
-                var ext = Path.GetExtension(FilePath);
-                return ExtensionMap.TryGetValue(ext, out var info) ? info.Badge : FallbackBrush;
-            }
-        }
+        public MaterialIconKind FileTypeIcon =>
+            Icons.GetValueOrDefault(Path.GetExtension(FilePath ?? "") ?? "", MaterialIconKind.FileOutline);
 
         public ICommand? RemoveCommand { get; set; }
 

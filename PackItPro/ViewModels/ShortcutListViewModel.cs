@@ -1,12 +1,12 @@
 ﻿// PackItPro/ViewModels/ShortcutListViewModel.cs
 using PackItPro.Models;
+using PackItPro.Services;
 using PackItPro.Views;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels
@@ -76,7 +76,7 @@ namespace PackItPro.ViewModels
             
             // Assign a RemoveCommand that shows a confirmation dialog
             // This prevents accidental deletion for keyboard users
-            vm.RemoveCommand = new RelayCommand(_ =>
+            vm.RemoveCommand = new AsyncRelayCommand(async _ =>
             {
                 // Only show confirmation if the shortcut has been filled in
                 bool hasContent = !string.IsNullOrWhiteSpace(vm.Name) ||
@@ -85,8 +85,8 @@ namespace PackItPro.ViewModels
                 if (hasContent)
                 {
                     // User filled in data — show confirmation before deleting
-                    bool confirmed = ConfirmDialog.Show(
-                        Application.Current?.MainWindow,
+                    bool confirmed = await ConfirmDialog.ShowAsync(
+                        Dialogs.Owner,
                         title: "Delete Shortcut",
                         message: $"Remove '{vm.Name.Trim()}' from the list?",
                         confirmLabel: "Delete",

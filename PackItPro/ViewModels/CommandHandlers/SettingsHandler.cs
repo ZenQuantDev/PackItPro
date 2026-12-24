@@ -1,13 +1,14 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/SettingsHandler.cs
+using Avalonia.Threading;
 using PackItPro.Models;
 using PackItPro.Services;
+using PackItPro.Services.Logging;
 using PackItPro.Views;
 using System;
 using System.IO;
+using System.Text.Json;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 namespace PackItPro.ViewModels.CommandHandlers
 {
@@ -57,12 +58,12 @@ namespace PackItPro.ViewModels.CommandHandlers
             _log = log ?? throw new ArgumentNullException(nameof(log));
 
             SetOutputLocationCommand = new RelayCommand(async _ => await ExecuteSetOutputLocationAsync());
-            SetVirusApiKeyCommand = new RelayCommand(ExecuteSetVirusApiKey);
-            DeleteVirusApiKeyCommand = new RelayCommand(ExecuteDeleteVirusApiKey);
-            ClearCacheCommand = new RelayCommand(ExecuteClearCache);
-            ExportLogsCommand = new RelayCommand(ExecuteExportLogs);
-            PackItProSettingsCommand = new RelayCommand(ExecutePackItProSettings);
-            ViewCacheCommand = new RelayCommand(ExecuteViewCache);
+            SetVirusApiKeyCommand = new AsyncRelayCommand(ExecuteSetVirusApiKeyAsync);
+            DeleteVirusApiKeyCommand = new AsyncRelayCommand(ExecuteDeleteVirusApiKeyAsync);
+            ClearCacheCommand = new AsyncRelayCommand(ExecuteClearCacheAsync);
+            ExportLogsCommand = new AsyncRelayCommand(ExecuteExportLogsAsync);
+            PackItProSettingsCommand = new AsyncRelayCommand(ExecutePackItProSettingsAsync);
+            ViewCacheCommand = new AsyncRelayCommand(ExecuteViewCacheAsync);
 
             // P1 FIX: Subscribe to settings changes for debounced auto-save
             _settings.PropertyChanged += (s, e) =>
@@ -75,6 +76,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                     e.PropertyName == nameof(SettingsViewModel.ScanWithVirusTotal) ||
                     e.PropertyName == nameof(SettingsViewModel.CompressionLevel) ||
                     e.PropertyName == nameof(SettingsViewModel.ScanOnAdd) ||
+                    e.PropertyName == nameof(SettingsViewModel.MaxFilesInList) ||
                     e.PropertyName == nameof(SettingsViewModel.OutputLocation) ||
                     e.PropertyName == nameof(SettingsViewModel.OutputFileName))
                 {
@@ -95,7 +97,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             _saveDebounceTimer.Tick += async (s, e) =>
             {
                 _saveDebounceTimer?.Stop();
-                await _settings.SaveSettingsAsync();
+                _settings.SaveSettings();
                 _log.Debug("Settings auto-saved (debounced)");
             };
             _saveDebounceTimer.Start();
@@ -112,31 +114,25 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         private async Task ExecuteSetOutputLocationAsync()
         {
-            var dialog = new System.Windows.Forms.FolderBrowserDialog
-            {
-                Description = "Select output folder for packages",
-                SelectedPath = _settings.OutputLocation,
-                ShowNewFolderButton = true
-            };
-
-            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK ||
-                string.IsNullOrWhiteSpace(dialog.SelectedPath))
-                return;
+            string? folder = await Dialogs.PickFolderAsync(
+                "Select output folder for packages", _settings.OutputLocation);
+            if (string.IsNullOrWhiteSpace(folder)) return;
 
             try
             {
                 // Write-permission test
-                var testFile = Path.Combine(dialog.SelectedPath, $"packitpro_test_{Guid.NewGuid()}.tmp");
+                var testFile = Path.Combine(folder, $"packitpro_test_{Guid.NewGuid()}.tmp");
                 await File.WriteAllTextAsync(testFile, "test");
                 File.Delete(testFile);
 
-                _settings.OutputLocation = dialog.SelectedPath;
-                await _settings.SaveSettingsAsync();
-                _status.Message = $"Output location set to: {dialog.SelectedPath}";
-                _log.Info($"Output location changed to: {dialog.SelectedPath}");
+                _settings.OutputLocation = folder;
+                _settings.SaveSettings();
+                _status.Message = $"Output location set to: {folder}";
+                _log.Info($"Output location changed to: {folder}");
 
                 await Task.Delay(3000);
-                _status.SetStatusReady();
+                // Not while a pack or scan has started: this would mark it as finished.
+                if (!_status.IsBusy) _status.SetStatusReady();
             }
             catch (UnauthorizedAccessException)
             {
@@ -151,10 +147,10 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         // ── VirusTotal API Key ────────────────────────────────────────────────
 
-        private void ExecuteSetVirusApiKey(object? parameter)
+        private async Task ExecuteSetVirusApiKeyAsync(object? parameter)
         {
             var dialog = new VirusApiKeyWindow(_settings.VirusTotalApiKey);
-            if (dialog.ShowDialog() != true) return;
+            if (!await dialog.ShowModalAsync<bool>(null)) return;
 
             var key = dialog.ApiKey?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(key))
@@ -173,10 +169,10 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             _settings.VirusTotalApiKey = key;
             _virusTotalClient?.SetApiKey(key);
-            _ = _settings.SaveSettingsAsync();
+            _settings.SaveSettings();
 
-            AlertDialog.Show(
-                Application.Current?.MainWindow,
+            await AlertDialog.ShowAsync(
+                Dialogs.Owner,
                 "API Key Saved",
                 "Your VirusTotal API key was saved successfully.\n\n" +
                 "Keys are stored locally and never sent anywhere by PackItPro.",
@@ -187,20 +183,20 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         // ── Delete VirusTotal API Key ─────────────────────────────────────────
 
-        private void ExecuteDeleteVirusApiKey(object? parameter)
+        private async Task ExecuteDeleteVirusApiKeyAsync(object? parameter)
         {
             if (!CredentialStore.HasStoredKey())
             {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "No Key Found",
                     "No VirusTotal API key is currently stored.",
                     kind: AlertDialog.Kind.Info);
                 return;
             }
 
-            bool confirmed = ConfirmDialog.Show(
-                Application.Current?.MainWindow,
+            bool confirmed = await ConfirmDialog.ShowAsync(
+                Dialogs.Owner,
                 "Delete API Key",
                 "Are you sure you want to delete the stored VirusTotal API key?\n\n" +
                 "Scanning will be disabled until a new key is entered.",
@@ -213,12 +209,12 @@ namespace PackItPro.ViewModels.CommandHandlers
             CredentialStore.SaveVirusTotalKey("");
             _settings.VirusTotalApiKey = "";
             _virusTotalClient?.SetApiKey("");
-            _ = _settings.SaveSettingsAsync();
+            _settings.SaveSettings();
 
             _log.Info("VirusTotal API key deleted.");
 
-            AlertDialog.Show(
-                Application.Current?.MainWindow,
+            await AlertDialog.ShowAsync(
+                Dialogs.Owner,
                 "Key Deleted",
                 "VirusTotal API key deleted successfully.",
                 kind: AlertDialog.Kind.Success);
@@ -226,7 +222,7 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         // ── Clear Cache ───────────────────────────────────────────────────────
 
-        private void ExecuteClearCache(object? parameter)
+        private async Task ExecuteClearCacheAsync(object? parameter)
         {
             string detail = "";
             if (File.Exists(_cacheFilePath))
@@ -235,8 +231,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                 detail = $"Cache file: {FormatBytes(size)}";
             }
 
-            bool confirmed = ConfirmDialog.Show(
-                Application.Current?.MainWindow,
+            bool confirmed = await ConfirmDialog.ShowAsync(
+                Dialogs.Owner,
                 "Clear Scan Cache",
                 "All cached VirusTotal scan results will be deleted.\n\n" +
                 "The next scan will re-submit every file to VirusTotal.",
@@ -254,8 +250,8 @@ namespace PackItPro.ViewModels.CommandHandlers
 
                 _log.Info("VirusTotal scan cache cleared.");
 
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Cache Cleared",
                     "Scan cache cleared successfully.",
                     kind: AlertDialog.Kind.Success);
@@ -269,49 +265,40 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         // ── Export Logs ───────────────────────────────────────────────────────
 
-        private void ExecuteExportLogs(object? parameter)
+        private async Task ExecuteExportLogsAsync(object? parameter)
         {
-            var candidates = new[]
-            {
-                Path.Combine(_appDataDir, "packitpro.log"),
-                Path.Combine(_appDataDir, "Logs", "packitpro.log"),
-                Path.Combine(_appDataDir, "Logs", "crash.log"),
-            };
-
-            string? logPath = null;
-            foreach (var candidate in candidates)
-                if (File.Exists(candidate)) { logPath = candidate; break; }
-
+            string? logPath = LogConfig.CurrentFile();
             if (logPath == null)
             {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "No Logs Found",
                     "No log file has been created yet.",
-                    detail: "Looked in:\n" + string.Join("\n", candidates),
+                    detail: $"Looked in:\n{LogConfig.LogDir}",
                     kind: AlertDialog.Kind.Info);
                 return;
             }
 
-            var dialog = new Microsoft.Win32.SaveFileDialog
-            {
-                Filter = "Log Files (*.log)|*.log|Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-                FileName = $"PackItPro_Log_{DateTime.Now:yyyyMMdd_HHmmss}.log",
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
-            };
-
-            if (dialog.ShowDialog() != true) return;
+            string? target = await Dialogs.SaveFileAsync(
+                "Export Logs",
+                $"PackItPro_Log_{DateTime.Now:yyyyMMdd_HHmmss}.log",
+                "log",
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                Dialogs.FileType("Log Files", "*.log"),
+                Dialogs.FileType("Text Files", "*.txt"),
+                Dialogs.FileType("All Files", "*.*"));
+            if (target == null) return;
 
             try
             {
-                File.Copy(logPath, dialog.FileName, overwrite: true);
-                _log.Info($"Log exported to: {dialog.FileName}");
+                File.Copy(logPath, target, overwrite: true);
+                _log.Info($"Log exported to: {target}");
 
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Export Successful",
                     "Log file exported successfully.",
-                    detail: dialog.FileName,
+                    detail: target,
                     kind: AlertDialog.Kind.Success);
             }
             catch (Exception ex)
@@ -323,35 +310,31 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         // ── PackItPro Settings ────────────────────────────────────────────────
 
-        private void ExecutePackItProSettings(object? parameter)
+        private async Task ExecutePackItProSettingsAsync(object? parameter)
         {
             var settingsPath = Path.Combine(_appDataDir, "settings.json");
 
-            var window = new PackItProSettingsWindow(_settings.SettingsModel, settingsPath, _trustStore)
-            {
-                Owner = Application.Current?.MainWindow
-            };
-
-            if (window.ShowDialog() != true) return;
+            var window = new PackItProSettingsWindow(_settings.SettingsModel, settingsPath, _trustStore);
+            if (!await window.ShowModalAsync<bool>(null)) return;
 
             // Apply editable fields back to ViewModel
             _settings.OutputFileName = window.OutputFileName;
-            _settings.SettingsModel.MinimumDetectionsToFlag = window.MinDetections;
-            _settings.SettingsModel.MaxFilesInList = window.MaxFiles;
-            _settings.SettingsModel.ScanOnAdd = window.ScanOnAdd;
+            _settings.MinimumDetectionsToFlag = window.MinDetections;
+            _settings.MaxFilesInList = window.MaxFiles;
+            _settings.ScanOnAdd = window.ScanOnAdd;
 
-            _ = _settings.SaveSettingsAsync();
+            _settings.SaveSettings();
             _log.Info("Advanced settings saved via PackItProSettingsWindow.");
         }
 
         // ── View Cache ────────────────────────────────────────────────────────
 
-        private void ExecuteViewCache(object? parameter)
+        private async Task ExecuteViewCacheAsync(object? parameter)
         {
             if (!File.Exists(_cacheFilePath))
             {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Cache Empty",
                     "No scan cache exists yet.\n\n" +
                     "The cache is created automatically after your first VirusTotal scan.",
@@ -363,18 +346,15 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 var fileInfo = new FileInfo(_cacheFilePath);
                 string json = File.ReadAllText(_cacheFilePath);
-                int entryCount = CountJsonTopLevelKeys(json);
+                int entryCount;
+                using (var cache = JsonDocument.Parse(json)) entryCount = cache.RootElement.GetArrayLength();
 
                 var window = new CacheViewWindow(
                     entryCount,
                     fileInfo.Length,
                     fileInfo.LastWriteTime,
-                    _cacheFilePath)
-                {
-                    Owner = Application.Current?.MainWindow
-                };
-
-                window.ShowDialog();
+                    _cacheFilePath);
+                await window.ShowModalAsync<object>(null);
             }
             catch (Exception ex)
             {
@@ -384,22 +364,6 @@ namespace PackItPro.ViewModels.CommandHandlers
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
-
-        private static int CountJsonTopLevelKeys(string json)
-        {
-            int count = 0, depth = 0;
-            bool inString = false;
-            for (int i = 0; i < json.Length; i++)
-            {
-                char c = json[i];
-                if (c == '"' && (i == 0 || json[i - 1] != '\\')) inString = !inString;
-                if (inString) continue;
-                if (c == '{') depth++;
-                else if (c == '}') depth--;
-                else if (c == ':' && depth == 1) count++;
-            }
-            return count;
-        }
 
         private static string FormatBytes(long bytes)
         {

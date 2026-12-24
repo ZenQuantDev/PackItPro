@@ -4,7 +4,6 @@ using PackItPro.Services;
 using PackItPro.Views;
 using System;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels.CommandHandlers
@@ -12,7 +11,7 @@ namespace PackItPro.ViewModels.CommandHandlers
     /// <summary>
     /// Handles trust management for file items.
     /// Lives on MainViewModel (not FileListViewModel) so the right-click context
-    /// menu can reach these commands via ListView.Tag binding.
+    /// menu can reach these commands.
     /// </summary>
     public class MarkTrustCommandHandler : CommandHandlerBase
     {
@@ -44,8 +43,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             // Guard: never allow overriding a trusted-engine detection
             if (item.FlaggedByTrustedEngine)
             {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
+                await AlertDialog.ShowAsync(
+                    Dialogs.Owner,
                     "Cannot Mark as Trusted",
                     $"This file was flagged by a trusted security engine ({item.TrustedEngineName}).\n\n" +
                     "Trusted-engine detections cannot be overridden as a false positive.",
@@ -53,12 +52,12 @@ namespace PackItPro.ViewModels.CommandHandlers
                 return;
             }
 
-            string hash = FileHasher.ComputeFileHashString(item.FilePath);
+            string hash = await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath));
             // TrustStore.TrustAsync is the correct method name (not AddAsync)
             await _trustStore.TrustAsync(hash, item.FileName, "Marked as false positive by user");
 
             item.IsTrustedFalsePositive = true;
-            item.Status = FileStatusEnum.Clean;
+            item.Status = FileStatusEnum.Trusted;
             _log.Info($"[Trust] '{item.FileName}' marked as trusted FP (hash={hash[..8]}…)");
             ToastService.NotifyFileTrusted(item.FileName);
         }
@@ -67,7 +66,7 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             if (parameter is not FileItemViewModel item) return;
 
-            string hash = FileHasher.ComputeFileHashString(item.FilePath);
+            string hash = await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath));
             // TrustStore.UntrustAsync is the correct method name (not RemoveAsync)
             await _trustStore.UntrustAsync(hash);
 
