@@ -1,0 +1,99 @@
+name: Release
+on:
+  push:
+    tags: ["v*"] # only a tag creates a GitHub Release
+  workflow_dispatch: {} # branch test: builds + uploads artifacts, publishes nothing
+
+permissions:
+  contents: read # only the release jobs may write
+
+jobs:
+  # A tag that does not match the project version, or has no notes, must not reach a release.
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, actions: read } # actions: read shows the "release" environment
+    steps:
+      # Without a reviewer the "publish" job below would not wait for anyone.
+      - name: The release environment asks for approval
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '.protection_rules[].type' | grep -qx required_reviewers \
+            || { echo "The environment 'release' has no required reviewer (Settings > Environments)"; exit 1; }
+      - uses: actions/checkout@v7
+      - name: Tag matches Version in PackItPro.csproj
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          have=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' PackItPro/PackItPro.csproj | head -1)
+          [ "$want" = "$have" ] || { echo "Tag v$want, but PackItPro.csproj says $have"; exit 1; }
+      # The notes are the "## v<version>" section of CHANGELOG.md
+      - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          awk -v h="## $GITHUB_REF_NAME" '{sub(/\r$/,"")} $0==h||index($0,h" ")==1{on=1;next} on&&/^## /{exit} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "No '## $GITHUB_REF_NAME' section in CHANGELOG.md"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        if: startsWith(github.ref, 'refs/tags/v')
+        with: { name: notes, path: notes.md }
+
+  build:
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { global-json-file: global.json }
+      # Code that fails its tests must not reach a release. Here and not in "verify": the tests need Windows.
+      - run: dotnet test tests/PackItPro.Tests -c Release
+      - run: ./build.ps1 -NoPause
+        shell: pwsh
+      # The exact file people will download: every window in both themes, then a package from it.
+      - name: Smoke test of the finished PackItPro.exe
+        shell: bash
+        env: { PACKITPRO_EXE: "${{ github.workspace }}/PackItPro/publish/PackItPro.exe" }
+        run: dotnet run --project tools/PackItPro.DevMcp -- --home .dev-scratch --smoke
+      # UpdateService.cs looks for exactly these two file names. Do not rename them.
+      - name: Collect the files and their checksums
+        shell: bash
+        run: |
+          mkdir assets
+          cp PackItPro/publish/PackItPro.exe StubInstaller/publish/StubInstaller.exe assets/
+          cd assets && sha256sum -- *.exe | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: win-x64, path: assets/**, if-no-files-found: error }
+
+  draft-release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') # tag-only; dispatch runs stop at artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: win-x64, path: assets }
+      - uses: actions/download-artifact@v8
+        with: { name: notes }
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        with:
+          files: assets/**
+          draft: true
+          name: PackItPro ${{ github.ref_name }}
+          body_path: notes.md
+
+  # Waits for the reviewer of the "release" environment. Approve makes the draft public; Reject leaves it a draft.
+  publish:
+    needs: draft-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the draft
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          kind=--latest; [[ "$GITHUB_REF_NAME" == *-* ]] && kind=--prerelease
+          gh release edit "$GITHUB_REF_NAME" --draft=false "$kind"

@@ -1,0 +1,140 @@
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
+using PackItPro.Localization;
+using PackItPro.Models;
+using PackItPro.Services;
+using PackItPro.ViewModels;
+using PackItPro.Views;
+
+namespace PackItPro.Tests;
+
+/// <summary>Opens every window of PackItPro in both themes and languages: no broken binding, no text left in English, and a name for each control a screen reader stops at.</summary>
+public class ViewTests
+{
+    private static readonly string[] Names =
+    [
+        "AboutWindow", "AlertDialog", "CacheViewWindow", "ConfirmDialog", "DisclaimerWindow", "FileAddResultWindow", "MainWindow",
+        "PackItProSettingsWindow", "ScanResultsWindow", "ShortcutsManagerWindow", "UpdateAvailableWindow", "VirusApiKeyWindow",
+    ];
+
+    public static TheoryData<string, string, string> Windows()
+    {
+        var data = new TheoryData<string, string, string>();
+        foreach (var name in Names)
+            { data.Add(name, "Dark", "en"); data.Add(name, "Light", "ru"); }
+        return data;
+    }
+
+    [Fact]
+    public void Every_window_file_is_covered() =>
+        Assert.Equal(Names, RepoFiles.Find("PackItPro", "*.axaml")
+            .Where(f => File.ReadAllText(f).Contains("<Window ")).Select(f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal));
+
+    [Theory]
+    [MemberData(nameof(Windows))]
+    public async Task Windows_open_without_broken_bindings_and_name_their_controls(string name, string theme, string language)
+    {
+        List<string> unnamed = [], english = [];
+        var problems = await Ui.Run(Ui.App, async () =>
+        {
+            Assert.True(ThemeService.Apply(theme));
+            var owner = new Window();
+            owner.Show();
+            L.Use(language);
+            var window = await Open(name, owner, language);
+            window.UpdateLayout();
+            Assert.True(window.IsVisible);
+            unnamed = Unnamed(window);
+            if (language == "ru") english = English(window);
+            window.Close();
+            owner.Close();
+            L.Use("en");
+        });
+        Assert.Empty(problems);
+        Assert.Empty(english);
+        Assert.Empty(unnamed);
+    }
+
+    private static async Task<Window> Open(string name, Window owner, string language)
+    {
+        Window? window = name switch
+        {
+            "AboutWindow" => new AboutWindow(),
+            "CacheViewWindow" => new CacheViewWindow(3, 2048, DateTime.UtcNow, @"C:\cache.json"),
+            "MainWindow" => new MainWindow(),
+            "PackItProSettingsWindow" => new PackItProSettingsWindow(new AppSettings(), @"C:\settings.json", await Trusted()),
+            "ShortcutsManagerWindow" => new ShortcutsManagerWindow(Shortcuts()),
+            "VirusApiKeyWindow" => new VirusApiKeyWindow(""),
+            _ => null,
+        };
+        if (window != null)
+        {
+            window.Show();
+            if (window is MainWindow)
+            {
+                await Fill((MainViewModel)window.DataContext!, language);
+            }
+            return window;
+        }
+        _ = name switch // these are opened by their own Show method, as in the app
+        {
+            "AlertDialog" => AlertDialog.ShowAsync(owner, "Title", "Message", detail: "Detail", kind: AlertDialog.Kind.Error),
+            "ConfirmDialog" => ConfirmDialog.ShowAsync(owner, "Title", "Message", "Go", "Stop"),
+            "DisclaimerWindow" => DisclaimerWindow.ShowAsync(owner, requiresAdmin: true, hasInfectedFiles: true, hasUnscannedFiles: true),
+            "FileAddResultWindow" => FileAddResultWindow.ShowAsync(owner, 1, 1, ["a.zip: not supported"]),
+            "ScanResultsWindow" => ScanResultsWindow.ShowInfectedAsync(owner, 1, 3, autoRemoved: false),
+            "UpdateAvailableWindow" => UpdateAvailableWindow.ShowAsync(owner, new UpdateService(new HttpClient()),
+                new UpdateCheckResult { LatestVersion = "v99.0.0", CurrentVersion = "v0.9.0", DownloadUrl = "https://example.invalid/a", PublishedAt = DateTimeOffset.UtcNow }),
+            _ => throw new ArgumentOutOfRangeException(nameof(name), name, "No way to open it is written here."),
+        };
+        return owner.OwnedWindows.Single();
+    }
+
+    // One file in each state, so that every colour and label of the list is on the screen.
+    private static async Task Fill(MainViewModel vm, string language)
+    {
+        await Ui.WaitFor(() => vm.IsInitialized, "PackItPro did not finish starting");
+        L.Use(language); // the start chose the one in the settings
+        var dir = TestHome.NewDir();
+        var states = Enum.GetValues<FileStatusEnum>();
+        vm.FileList.AddFilesWithValidation([.. states.Select(s => TestHome.File(dir, s + ".bat"))]);
+        Assert.Equal(states.Length, vm.FileList.Count);
+        for (int i = 0; i < states.Length; i++) vm.FileList.Items[i].Status = states[i];
+        vm.Status.SetStatusScanning(); // shows the progress bar
+    }
+
+    private static ShortcutListViewModel Shortcuts()
+    {
+        var list = new ShortcutListViewModel();
+        list.AddBlank();
+        list.AddBlank();
+        list.Items[1].Name = "App"; // no target: shows the message about it
+        return list;
+    }
+
+    private static async Task<TrustStore> Trusted()
+    {
+        var store = new TrustStore(Path.Combine(TestHome.NewDir(), "trust.json"));
+        await store.TrustAsync(new string('f', 64), "tool.exe");
+        return store;
+    }
+
+    /// <summary>Texts and tooltips on the screen that have a translation but do not show it.</summary>
+    internal static List<string> English(Window window, Func<string, string>? translate = null) =>
+        window.GetVisualDescendants().OfType<Control>()
+            .SelectMany(c => new[] { (c as TextBlock)?.Text, ToolTip.GetTip(c) as string, AutomationProperties.GetName(c) }).Append(window.Title)
+            .Where(t => t != null && (translate?.Invoke(t) ?? L.T(t)) != t).Select(t => t!).ToList();
+
+    /// <summary>Controls a screen reader stops at without anything to say. Parts of a control's own template do not count.</summary>
+    internal static List<string> Unnamed(Window window) =>
+        window.GetVisualDescendants().OfType<Control>().Union(window.GetLogicalDescendants().OfType<Control>())
+            .Where(c => c.TemplatedParent == null && c is Button or ToggleButton or TextBox or ComboBox or ListBox or ProgressBar)
+            .Where(c => string.IsNullOrWhiteSpace(ControlAutomationPeer.CreatePeerForElement(c).GetName())
+                && string.IsNullOrWhiteSpace((c as TextBox)?.PlaceholderText)
+                && !c.GetVisualDescendants().OfType<TextBlock>().Any(t => c is Button && !string.IsNullOrWhiteSpace(t.Text)))
+            .Select(c => $"{c.GetType().Name} {c.Name}").ToList();
+}

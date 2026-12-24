@@ -1,0 +1,101 @@
+using System.Globalization;
+using System.Text;
+using PackItPro.Models;
+using PackItPro.Services;
+using StubInstaller.Core;
+using System.Text.Json;
+
+namespace PackItPro.Tests;
+
+/// <summary>What the packager finds out about an installer, and whether StubInstaller understands it.</summary>
+public class ManifestTests
+{
+    private static string Exe(string text = "", int at = 1000, bool utf16 = false, int size = 20_000)
+    {
+        var bytes = new byte[Math.Max(size, at + text.Length * 2)];
+        (bytes[0], bytes[1]) = ((byte)'M', (byte)'Z');
+        (utf16 ? Encoding.Unicode : Encoding.ASCII).GetBytes(text).CopyTo(bytes, at);
+        var path = Path.Combine(TestHome.NewDir(), "setup.exe");
+        File.WriteAllBytes(path, bytes);
+        return path;
+    }
+
+    private static PackageManifest Generate(params ManifestGenerator.FileEntry[] files) =>
+        JsonSerializer.Deserialize<PackageManifest>(ManifestGenerator.Generate([.. files], "Test", requiresAdmin: false))!;
+
+    [Theory]
+    [InlineData("Nullsoft", 1000, false, "nsis", "/S")]
+    [InlineData("Inno Setup Setup Data", 1000, true, "inno", "/VERYSILENT")]
+    [InlineData("rDlPt", 2_000_000, false, "inno", "/VERYSILENT")] // behind the first scan window
+    [InlineData(".wixburn", 1000, false, "burn", "/quiet")]
+    [InlineData("SquirrelSetup", 1000, true, "squirrel", "--silent")]
+    [InlineData("Visual C++ Redistributable", 1000, false, "vcredist", "/gm2")]
+    public void Installers_are_recognized_by_their_content(string mark, int at, bool utf16, string type, string argument)
+    {
+        var file = Assert.Single(Generate(new ManifestGenerator.FileEntry(Exe(mark, at, utf16))).Files);
+        Assert.Equal((type, "header"), (file.InstallType, file.DetectionSource));
+        Assert.Contains(argument, file.SilentArgs!);
+    }
+
+    [Fact]
+    public void Unknown_programs_are_not_guessed()
+    {
+        Assert.Equal(("exe", "extension"), ManifestGenerator.DetectInstallTypeWithSource(Exe()));
+        Assert.Equal(("exe", "extension"), ManifestGenerator.DetectInstallTypeWithSource(TestHome.File(TestHome.NewDir(), "a.exe", "MZ")));
+        Assert.Null(ManifestGenerator.GetDefaultSilentArgs("exe"));
+    }
+
+    [Theory]
+    [InlineData("requireAdministrator", true)]
+    [InlineData("highestAvailable", true)]
+    [InlineData("asInvoker", false)]
+    public void A_program_that_asks_for_administrator_rights_is_marked(string level, bool admin) =>
+        Assert.Equal(admin, Generate(new ManifestGenerator.FileEntry(Exe($"level=\"{level}\""))).Files[0].RequiresAdmin);
+
+    [Theory]
+    [InlineData("/S", "/S")]
+    [InlineData("  /S   /X  ", "/S|/X")]
+    [InlineData("/D=\"C:\\My App\" /q", "/D=\"C:\\My App\"|/q")]
+    [InlineData("\"open quote /x", "\"open quote /x")]
+    public void Own_arguments_are_split_outside_quotes(string typed, string expected) =>
+        Assert.Equal(expected.Split('|'), Generate(new ManifestGenerator.FileEntry(Exe("Nullsoft"), CustomArgs: typed)).Files[0].SilentArgs!);
+
+    /// <summary>The two programs keep their own list; both comments say that they must stay in sync.</summary>
+    [Fact]
+    public void Packager_and_installer_use_the_same_silent_arguments()
+    {
+        var types = System.Text.RegularExpressions.Regex.Matches(RepoFiles.Read("PackItPro/Services/ManifestGenerator.cs"), "\"([\\w-]+)\" => new\\[\\]")
+            .Select(m => m.Groups[1].Value).ToList();
+        Assert.True(types.Count > 15, $"Only {types.Count} types were found.");
+        Assert.All(types, t => Assert.Equal(ManifestGenerator.GetDefaultSilentArgs(t), InstallerDetector.GetSilentArgs(t)));
+    }
+
+    [Fact]
+    public void Unfinished_shortcut_rows_stay_out_of_the_package()
+    {
+        var json = ManifestGenerator.Generate([new(Exe())], "Test", false, false,
+            [new ShortcutEntry { Name = "No target" }, new ShortcutEntry { TargetPath = @"C:\a.exe" }, new ShortcutEntry { Name = " App ", TargetPath = @"C:\a.exe" }]);
+        Assert.Equal("App", Assert.Single(JsonSerializer.Deserialize<PackageManifest>(json)!.Shortcuts!).Name);
+    }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("tr-TR")] // "MSI".ToLower() is not "msi" here
+    [InlineData("ar-SA")]
+    [InlineData("ka-GE")]
+    public void Windows_in_any_language_makes_the_same_package(string culture)
+    {
+        var old = CultureInfo.CurrentCulture;
+        string Make() => ManifestGenerator.Generate([new ManifestGenerator.FileEntry(Exe("Nullsoft"), ScanResult: "INFECTED"), new(@"C:\none\SETUP.MSIX")], "Test", false);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            var expected = Make();
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+            Assert.Equal(expected, Make());
+            Assert.Equal("msix", ManifestGenerator.DetectInstallType(@"C:\none\SETUP.MSIX"));
+            Assert.Equal(InstallerDetector.GetSilentArgs("inno"), InstallerDetector.GetSilentArgs("INNO"));
+        }
+        finally { CultureInfo.CurrentCulture = old; }
+    }
+}
