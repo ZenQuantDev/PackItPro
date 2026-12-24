@@ -176,7 +176,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                 Dialogs.Owner,
                 L.T("API Key Saved"),
                 L.T("Your VirusTotal API key was saved successfully.\n\n" +
-                "Keys are stored locally and never sent anywhere by PackItPro."),
+                "It is stored encrypted on this PC and sent only to VirusTotal."),
                 kind: AlertDialog.Kind.Success);
 
             _log.Info("VirusTotal API key updated.");

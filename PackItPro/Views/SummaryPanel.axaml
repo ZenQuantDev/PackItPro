@@ -61,9 +61,9 @@
         <Grid ColumnDefinitions="Auto,*">
           <TextBlock Classes="muted" Text="{loc:Loc 'Status'}" VerticalAlignment="Center"/>
           <Border Grid.Column="1" Classes="chip" HorizontalAlignment="Right"
-                  Classes.clean="{Binding Summary.Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Ready}"
-                  Classes.error="{Binding Summary.Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Infected Files'}"
-                  Classes.warning="{Binding Summary.Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Scan Errors'}">
+                  Classes.clean="{Binding Summary.StatusKey, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Ready}"
+                  Classes.error="{Binding Summary.StatusKey, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Infected Files'}"
+                  Classes.warning="{Binding Summary.StatusKey, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Scan Errors'}">
             <TextBlock Text="{Binding Summary.Status}"/>
           </Border>
         </Grid>

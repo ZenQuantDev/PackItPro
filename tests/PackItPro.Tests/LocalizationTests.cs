@@ -86,6 +86,7 @@ public class LocalizationTests
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Assert.Empty(ViewTests.English(window));
             Assert.Equal("Не проверен", vm.FileList.Items[0].StatusDisplay);
+            Assert.Equal(("Готово", "Ready"), (vm.Summary.Status, vm.Summary.StatusKey)); // the key picks the color
             Assert.EndsWith(" Б", vm.FileList.Items[0].Size);
             Assert.Equal("Готово к созданию пакета .exe", vm.Status.Message);
             Assert.Equal(before, Settings(vm)); // nothing but the language

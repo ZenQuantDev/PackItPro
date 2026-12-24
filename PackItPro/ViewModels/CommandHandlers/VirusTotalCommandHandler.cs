@@ -7,7 +7,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
+using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -155,6 +156,7 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             int processed = 0, failedCount = 0, skippedCount = 0, trustedCount = 0;
             var infectedFiles = new List<FileItemViewModel>();
+            string? refused = null;
 
             foreach (var item in items)
             {
@@ -178,7 +180,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                 // stores, so the comparison is always apples-to-apples.
                 try
                 {
-                    string hash = await ComputeSha256Async(item.FilePath, ct);
+                    string hash = await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath), ct);
+                    item.IsTrustedFalsePositive = false; // the trust may be gone since the last scan
 
                     if (_trustStore.IsTrusted(hash))
                     {
@@ -195,7 +198,9 @@ namespace PackItPro.ViewModels.CommandHandlers
                         _settings.VirusTotalApiKey,
                         _settings.OnlyScanExecutables,
                         _settings.MinimumDetectionsToFlag,
-                        ct);
+                        ct,
+                        hash);
+                    item.ScannedHash = hash;
 
                     item.Positives = result.Positives;
                     item.TotalScans = result.TotalScans;
@@ -215,6 +220,13 @@ namespace PackItPro.ViewModels.CommandHandlers
                     _logService.Error($"Scan failed for '{item.FileName}'", ex);
                     item.Status = FileStatusEnum.ScanFailed;
                     failedCount++;
+
+                    // A refused key or a used-up quota fails for every other file too.
+                    if (ex.InnerException is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden })
+                    {
+                        refused = ex.Message;
+                        break;
+                    }
                 }
                 finally
                 {
@@ -233,15 +245,21 @@ namespace PackItPro.ViewModels.CommandHandlers
                 ToastService.NotifyScanThreatsFound(infectedFiles.Count, totalFiles);
                 await ScanResultsWindow.ShowInfectedAsync(Dialogs.Owner, infectedFiles.Count, totalFiles, _settings.AutoRemoveInfectedFiles);
             }
-            else if (failedCount > 0)
+            else if (failedCount > 0 && refused == null)
             {
                 await ScanResultsWindow.ShowErrorsAsync(Dialogs.Owner, failedCount, totalFiles);
             }
-            else
+            else if (refused == null)
             {
                 // Exclude both extension-skipped and trust-skipped from the "clean" count
                 ToastService.NotifyScanClean(totalFiles - skippedCount - trustedCount);
                 await ScanResultsWindow.ShowCleanAsync(Dialogs.Owner, totalFiles, skippedCount + trustedCount);
+            }
+
+            if (refused != null)
+            {
+                _error.ShowError(L.T("Virus scan failed: {0}", refused));
+                return;
             }
 
             // Build a meaningful completion message
@@ -260,19 +278,6 @@ namespace PackItPro.ViewModels.CommandHandlers
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
-
-        /// <summary>
-        /// Computes the SHA-256 hash of a file asynchronously on the thread pool.
-        /// Returns a lowercase hex string, consistent with MarkTrustCommandHandler.
-        /// </summary>
-        private static Task<string> ComputeSha256Async(string filePath, CancellationToken ct) =>
-            Task.Run(() =>
-            {
-                using var sha = SHA256.Create();
-                using var stream = File.OpenRead(filePath);
-                var hashBytes = sha.ComputeHash(stream);
-                return Convert.ToHexString(hashBytes).ToLowerInvariant();
-            }, ct);
 
         private void UpdateProgress(int processed, int total)
         {

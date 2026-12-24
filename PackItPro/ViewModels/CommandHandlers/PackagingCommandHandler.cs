@@ -97,7 +97,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                     Dialogs.Owner,
                     requiresAdmin: _settings.SettingsModel.RequiresAdmin,
                     hasInfectedFiles: _fileList.HasInfectedFiles,
-                    hasUnscannedFiles: _fileList.Items.Any(f => f.Status == FileStatusEnum.Pending));
+                    hasUnscannedFiles: _fileList.Items.Any(f => f.Status is FileStatusEnum.Pending or FileStatusEnum.ScanFailed));
                 if (!accepted) return;
 
                 string? target = await Dialogs.SaveFileAsync(
@@ -118,6 +118,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                     _status.Message = report.message;
                     _log.Debug($"Pack {report.percentage}%: {report.message}");
                 });
+
+                await _fileList.ForgetOutdatedScansAsync();
 
                 // Build FileEntry list — carries CustomArgs and VT scan result per file.
                 var fileEntries = _fileList.Items

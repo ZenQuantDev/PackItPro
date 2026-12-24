@@ -1,6 +1,7 @@
 ﻿// PackItPro/ViewModels/FileListViewModel.cs
 using PackItPro.Localization;
 using PackItPro.Models;
+using PackItPro.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -8,6 +9,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
@@ -181,6 +183,14 @@ namespace PackItPro.ViewModels
             public List<string> SkipReasons { get; } = new();
         }
 
+        /// <summary>A file that changed after its scan is not scanned any more: the package must not call it clean.</summary>
+        internal async Task ForgetOutdatedScansAsync()
+        {
+            foreach (var item in _items.Where(i => i.Status == FileStatusEnum.Clean).ToList())
+                if (await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath)) != item.ScannedHash)
+                    item.Status = FileStatusEnum.Pending;
+        }
+
         /// <summary>
         /// Validates and adds files to the list, respecting the file limit and filtering invalid types.
         /// </summary>
@@ -212,6 +222,12 @@ namespace PackItPro.ViewModels
                             string.Equals(existing.FilePath, p, StringComparison.OrdinalIgnoreCase)))
                     {
                         skipReasons.Add(L.T("Already in list: {0}", Path.GetFileName(p)));
+                        return false;
+                    }
+
+                    if (Directory.Exists(p))
+                    {
+                        skipReasons.Add(L.T("Folders cannot be added, only files: {0}", Path.GetFileName(p)));
                         return false;
                     }
 

@@ -71,13 +71,14 @@ namespace PackItPro.Services
             string apiKey,
             bool onlyScanExecutables = true,
             int minDetectionsToFlag = 1,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            string? hash = null)
         {
             if (onlyScanExecutables && !IsExecutable(filePath))
                 return Skipped(filePath, "Skipped — not an executable");
 
             SetApiKey(apiKey);
-            string hash = await Task.Run(() => FileHasher.ComputeFileHashString(filePath), ct);
+            hash ??= await Task.Run(() => FileHasher.ComputeFileHashString(filePath), ct);
 
             if (_cache.TryGetValue(hash, out var cached) &&
                 DateTime.UtcNow - cached.CachedAt < CacheExpiry)

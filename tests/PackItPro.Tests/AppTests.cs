@@ -44,6 +44,51 @@ public class AppTests
     }
 
     [Fact]
+    public async Task A_file_changed_after_its_scan_is_not_clean_any_more()
+    {
+        var dir = TestHome.NewDir();
+        var list = NewList();
+        list.AddFilesWithValidation([TestHome.File(dir, "same.bat"), TestHome.File(dir, "changed.bat")]);
+        foreach (var item in list.Items)
+            (item.Status, item.ScannedHash) = (FileStatusEnum.Clean, PackItPro.Services.FileHasher.ComputeFileHashString(item.FilePath));
+        TestHome.File(dir, "changed.bat", "@echo other");
+
+        await list.ForgetOutdatedScansAsync();
+        Assert.Equal([FileStatusEnum.Clean, FileStatusEnum.Pending], list.Items.Select(i => i.Status));
+    }
+
+    [Fact]
+    public void A_folder_is_refused_with_its_own_reason()
+    {
+        NewList().AddFilesWithValidation([TestHome.NewDir()], out var result);
+        Assert.Contains("Folders cannot be added", Assert.Single(result.SkipReasons));
+    }
+
+    [Theory]
+    [InlineData(true, "new")]
+    [InlineData(false, "old")] // a failed update starts the old version again
+    public async Task The_updater_replaces_and_restarts_in_any_folder(bool downloaded, string expected)
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(TestHome.NewDir(), "it's [1]")).FullName;
+        string Script(string text) => $"@echo {text}>\"%~dp0ran.txt\"\r\n";
+        var app = TestHome.File(dir, "app.bat", Script("old"));
+        var temp = Path.Combine(dir, "download.bat");
+        if (downloaded) File.WriteAllText(temp, Script("new"));
+        var script = Path.Combine(dir, "update.ps1");
+        File.WriteAllText(script, PackItPro.Services.UpdaterLauncher.BuildScript(0x7FFFFFF0, temp, app, null, null, Path.Combine(dir, "log.txt"), script),
+            new System.Text.UTF8Encoding(true));
+
+        using var ps = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",
+            $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{script}\"") { CreateNoWindow = true })!;
+        await ps.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(60));
+
+        var ran = Path.Combine(dir, "ran.txt");
+        for (int i = 0; i < 100 && !(File.Exists(ran) && new FileInfo(ran).Length > 0); i++) await Task.Delay(100);
+        Assert.Equal(expected, File.ReadAllText(ran).Trim());
+        Assert.False(File.Exists(script));
+    }
+
+    [Fact]
     public async Task Settings_survive_a_restart()
     {
         var path = Path.Combine(TestHome.NewDir(), "settings.json");

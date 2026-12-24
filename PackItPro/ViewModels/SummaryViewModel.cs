@@ -63,6 +63,7 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(TrustedFiles));
             OnPropertyChanged(nameof(TotalSize));
             OnPropertyChanged(nameof(Status));
+            OnPropertyChanged(nameof(StatusKey));
             OnPropertyChanged(nameof(EstimatedPackageSize));
             OnPropertyChanged(nameof(EstimatedTime));
             OnPropertyChanged(nameof(RequiresAdminText));
@@ -104,14 +105,17 @@ namespace PackItPro.ViewModels
         /// </summary>
         public bool AllScanned => Files > 0 && ScannedFiles == Files;
 
-        public string Status
+        public string Status => L.T(StatusKey);
+
+        /// <summary>The English text, whatever the language: it picks the color.</summary>
+        public string StatusKey
         {
             get
             {
-                if (_fileListViewModel.HasInfectedFiles) return L.T("Infected Files");
-                if (_fileListViewModel.FailedCount > 0) return L.T("Scan Errors");
-                if (_fileListViewModel.Count == 0) return L.T("No Files");
-                return L.T("Ready");
+                if (_fileListViewModel.HasInfectedFiles) return "Infected Files";
+                if (_fileListViewModel.FailedCount > 0) return "Scan Errors";
+                if (_fileListViewModel.Count == 0) return "No Files";
+                return "Ready";
             }
         }
 

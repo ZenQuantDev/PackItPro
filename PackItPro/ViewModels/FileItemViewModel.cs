@@ -104,6 +104,9 @@ namespace PackItPro.ViewModels
             set { _totalScans = value; OnPropertyChanged(); }
         }
 
+        /// <summary>SHA-256 of the content that VirusTotal checked.</summary>
+        public string? ScannedHash { get; set; }
+
         public int InstallOrder
         {
             get => _installOrder;

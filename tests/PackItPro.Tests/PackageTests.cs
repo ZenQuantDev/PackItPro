@@ -70,6 +70,13 @@ public class PackageTests
     }
 
     [Fact]
+    public void A_package_that_Windows_cannot_start_is_refused()
+    {
+        Packager.CheckPackageSize(3900L << 20);
+        Assert.Contains("4 GB", Assert.Throws<InvalidOperationException>(() => Packager.CheckPackageSize(4L << 30)).Message);
+    }
+
+    [Fact]
     public async Task Two_files_with_one_name_are_refused()
     {
         string one = TestHome.NewDir(), two = TestHome.NewDir();

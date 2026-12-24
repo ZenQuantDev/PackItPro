@@ -57,27 +57,6 @@ namespace PackItPro.Services
                 progress, log, ct,
                 shortcuts);
 
-        /// <summary>
-        /// Backward-compatible overload for callers that don't have Notes.
-        /// </summary>
-        public static Task<string> CreatePackageAsync(
-            List<string> filePaths,
-            string outputDirectory,
-            string packageName,
-            bool requiresAdmin,
-            int compressionLevel,
-            bool includeWingetUpdateScript,
-            IProgress<(int percentage, string message)>? progress = null,
-            ILogService? log = null,
-            CancellationToken ct = default)
-            => CreatePackageAsync(
-                filePaths,
-                filePaths.Select(p => new ManifestGenerator.FileEntry(p)).ToList(),
-                outputDirectory, packageName, requiresAdmin,
-                compressionLevel, includeWingetUpdateScript,
-                progress, log, ct,
-                shortcuts: null);
-
         // ── Core implementation ───────────────────────────────────────────────
 
         private static async Task<string> CreatePackageAsync(
@@ -162,12 +141,13 @@ namespace PackItPro.Services
                 Report(progress, 20, L.T("Step 2 of 6 — Generating manifest..."));
                 log.Info("STEP 2: Generating manifest...");
 
-                var manifestJson = ManifestGenerator.Generate(
+                // Reads the installers to find their type: seconds for a big one.
+                var manifestJson = await Task.Run(() => ManifestGenerator.Generate(
                     fileEntries,
                     packageName,
                     requiresAdmin,
                     includeWingetUpdateScript,
-                    shortcuts);
+                    shortcuts), ct);
 
                 var manifestPath = Path.Combine(tempDir, "packitmeta.json");
                 await File.WriteAllTextAsync(manifestPath, manifestJson, ct);
@@ -258,6 +238,7 @@ namespace PackItPro.Services
 
                 string stubPath = StubLocator.FindStubInstaller(log);
                 log.Info($"  Stub: {stubPath} ({FormatBytes(new FileInfo(stubPath).Length)})");
+                CheckPackageSize(new FileInfo(stubPath).Length + zipInfo.Length);
 
                 // Write the assembled exe next to its final destination (same drive)
                 // to avoid cross-drive copies that can fail on large packages.
@@ -309,6 +290,13 @@ namespace PackItPro.Services
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
+
+        /// <summary>Windows refuses to start a program of 4 GB or more ("not a valid application").</summary>
+        internal static void CheckPackageSize(long bytes)
+        {
+            if (bytes + ResourceInjector.FOOTER_LENGTH > uint.MaxValue)
+                throw new InvalidOperationException(L.T("The package would be {0}. Windows cannot start programs of 4 GB or more. Split the files into two packages.", L.FormatBytes(bytes)));
+        }
 
         // Embedded winget updater script — no external file dependency.
         private static string WingetUpdaterScript() =>
