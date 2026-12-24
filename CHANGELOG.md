@@ -1,5 +1,70 @@
 ﻿# PackItPro — Changelog
 
+## v0.9.0
+
+Not released yet. StubInstaller: v1.4.0 → v1.5.0
+
+### New
+
+- **PackItPro and StubInstaller moved from WPF to Avalonia and from .NET 8 to .NET 10**, with all
+  NuGet packages updated. Same panels, menus and dialogs, with new colors, fonts and icons.
+  Custom theme packs (`.xaml` color files) still load.
+- **StubInstaller is smaller:** 47 MB instead of 68 MB, so every package shrinks by the same amount.
+- **Fixed on the way:** the shortcut Location list now changes the location; files from Explorer can
+  be dropped on a list that already has files; a row dragged down lands where the line shows; startup
+  no longer runs twice.
+- The updater and the Help menu use the project's current GitHub address. **Documentation** opens the
+  README; the wiki it used to open does not exist. **About** names the real license, MIT.
+- README and changelog moved to the top folder of the repository.
+- **New log files:** one per day in `%LocalAppData%\PackItPro\Logs`, errors also in a file of their own; old ones are deleted. Your
+  VirusTotal key and user folder are taken out. `packitpro.log` and `Logs\crash.log` are no longer used and can be deleted.
+- **Russian**, next to English: **Settings > Language**, applied at once and saved. Without a choice PackItPro uses the language of Windows.
+  The installer window of a package always uses the language of the Windows it runs on. Logs stay English.
+- **Crash report on the Desktop** when PackItPro has to close because of an error. It is not sent anywhere.
+- **Licenses of the bundled components** in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), embedded in PackItPro and in every package, with links
+  in **About**. New: [PRIVACY.md](PRIVACY.md).
+- **Finished packages have the PackItPro icon** instead of the empty Windows one.
+- **Screen readers** get a name for the file list, the output name, the compression level and the progress bars.
+- **For development:** tests that also run before every release, and an MCP server that drives a PackItPro started with `--dev` ([docs/DEV-CONTROL.md](docs/DEV-CONTROL.md)).
+
+### Fixed in the packager
+
+- **VirusTotal results are read correctly.** Before, every file counted as having no detections. A file is uploaded only when VirusTotal
+  does not know it, no longer after a wrong key or a used-up quota. Files up to 650 MB work, and a cancelled scan no longer blocks the next one.
+- **Apps install in the order of the list**, not in alphabetical order.
+- Settings that could not be saved or loaded, and broken color themes, are written to the log. Before, nobody could see it.
+- **Saved settings show up after the start**, and the file limit and the theme are saved.
+- **Errors are shown in a dialog.** An error raised by **Retry** no longer disappears at once.
+- The message about nothing to scan names an option that exists.
+- Two files with the same name are refused; one used to replace the other. Every skipped file is listed with the reason.
+- Overwriting a package that is in use keeps the old one. The output name is no longer cut at its end.
+- Files marked as trusted are no longer written into the package as "clean".
+- `.msp`, `.msix`, `.msixbundle`, `.appx` and `.appxbundle` can be added.
+- The updater needs a matching `SHA256SUMS.txt` in the release and refuses a file that differs.
+
+### Fixed in the installer (StubInstaller)
+
+- **Shortcuts are created**, unless the program they point to is not there.
+- **Cancel is reported as cancelled**, not as a success. Closing the window during an installation stops after the current app
+  instead of deleting its files under it.
+- **`.ps1`, `.vbs`, `.js`, `.reg`, `.jar`, `.msix` and `.msp` files are started with the right program.**
+- **Retry Failed** after a cancelled installation no longer reports "All apps installed" while others were skipped.
+- After the restart as administrator the files are checked again, and a changed one stops the installation.
+- The extracted files are deleted at the end, also after an error or a declined administrator prompt.
+- Exit code 8 counts as "already installed" only where it means that; an Inno Setup installer that needs a restart first is now a failure.
+- The result after a failure points to the log; it used to promise details below that are not there.
+- The log is found on a Desktop moved by OneDrive.
+
+## v0.8.0
+
+09-Apr-2026
+
+- **Light theme** next to the dark one, switchable in the app, and custom color packs from a themes folder.
+- **Shortcuts manager:** define Desktop, Start Menu or Startup shortcuts for a package. They are saved in
+  the package; StubInstaller does not create them yet.
+- The updater also downloads `StubInstaller.exe` when the release has it.
+- Better error handling and logging, smoother drag and drop in the file list, UI polish.
+
 ## v0.7.4
 
 ### StubInstaller: v1.3.5 → v1.4.0
