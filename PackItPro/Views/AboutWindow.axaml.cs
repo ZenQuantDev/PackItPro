@@ -1,4 +1,5 @@
 // PackItPro/Views/AboutWindow.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using PackItPro.Services;
@@ -30,8 +31,8 @@ namespace PackItPro.Views
             }
             catch (Exception ex)
             {
-                await AlertDialog.ShowAsync(this, "Cannot Open Browser",
-                    "Could not open the GitHub page.",
+                await AlertDialog.ShowAsync(this, L.T("Cannot Open Browser"),
+                    L.T("Could not open the GitHub page."),
                     detail: ex.Message, kind: AlertDialog.Kind.Error);
             }
         }

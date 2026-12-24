@@ -1,4 +1,5 @@
 // PackItPro/Converters/ByteToSizeConverter.cs
+using PackItPro.Localization;
 using System;
 using System.Globalization;
 using Avalonia.Data.Converters;
@@ -11,25 +12,8 @@ namespace PackItPro.Converters
     /// </summary>
     public class ByteToSizeConverter : IValueConverter
     {
-        // FIX: Static array — allocated once, reused forever
-        private static readonly string[] Sizes = { "B", "KB", "MB", "GB", "TB" };
-
-        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            if (value is not long bytes)
-                return "0 B";
-
-            double len = bytes;
-            int order = 0;
-
-            while (len >= 1024 && order < Sizes.Length - 1)
-            {
-                order++;
-                len /= 1024;
-            }
-
-            return $"{len:0.##} {Sizes[order]}";
-        }
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            L.FormatBytes(value is long bytes ? bytes : 0);
 
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         {

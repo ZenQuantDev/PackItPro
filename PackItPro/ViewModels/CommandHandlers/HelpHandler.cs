@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/HelpHandler.cs
+using PackItPro.Localization;
 using PackItPro.Services;
 using PackItPro.Views;
 using Avalonia.Threading;
@@ -54,7 +55,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             RaiseCanExecuteChanged();
 
             string prevStatus = _status.Message;
-            _status.Message = "Checking for updates...";
+            _status.Message = L.T("Checking for updates...");
             _log.Info("Checking for updates...");
 
             UpdateCheckResult result;
@@ -77,8 +78,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                 if (userInitiated)
                     await AlertDialog.ShowAsync(
                         Dialogs.Owner,
-                        "Update Check Failed",
-                        result.ErrorMessage ?? "Unknown error.",
+                        L.T("Update Check Failed"),
+                        result.ErrorMessage ?? L.T("Unknown error."),
                         kind: AlertDialog.Kind.Warning);
                 return;
             }
@@ -88,8 +89,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                 if (userInitiated)
                     await AlertDialog.ShowAsync(
                         Dialogs.Owner,
-                        "No Releases",
-                        "No releases have been published for this project yet.",
+                        L.T("No Releases"),
+                        L.T("No releases have been published for this project yet."),
                         kind: AlertDialog.Kind.Info);
                 return;
             }
@@ -99,8 +100,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                 if (userInitiated)
                     await AlertDialog.ShowAsync(
                         Dialogs.Owner,
-                        "Up to Date",
-                        $"PackItPro {result.CurrentVersion} is the latest version.",
+                        L.T("Up to Date"),
+                        L.T("PackItPro {0} is the latest version.", result.CurrentVersion),
                         kind: AlertDialog.Kind.Success);
                 return;
             }

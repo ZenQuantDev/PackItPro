@@ -1,6 +1,7 @@
 ﻿// StubInstaller/ViewModels/InstallerItemViewModel.cs
 // One row in the app selection list.
 // Constructed from a ManifestFile + the size of the extracted file on disk.
+using StubInstaller.Localization;
 using System.IO;
 
 namespace StubInstaller.ViewModels
@@ -46,8 +47,8 @@ namespace StubInstaller.ViewModels
 
         /// <summary>Formatted file size string, e.g. "47.3 MB".</summary>
         public string FileSizeDisplay => FileSizeBytes >= 0
-            ? FormatBytes(FileSizeBytes)
-            : "unknown";
+            ? L.FormatBytes(FileSizeBytes)
+            : L.T("unknown");
 
         /// <summary>
         /// Short badge label for the installer type, e.g. "MSI", "NSIS", "Inno".
@@ -63,7 +64,7 @@ namespace StubInstaller.ViewModels
             "BURN" => "WiX",
             "APPX" => "APPX",
             "MSIX" => "MSIX",
-            "FILE" => "File",
+            "FILE" => L.T("File"),
             _ => "EXE",
         };
 
@@ -77,10 +78,10 @@ namespace StubInstaller.ViewModels
         /// <summary>Human-readable detection source for the tooltip.</summary>
         public string DetectionSourceDisplay => DetectionSource switch
         {
-            "header" => "Header scan",
-            "content" => "Content scan",
-            "manifest" => "User-specified",
-            _ => "Extension only",
+            "header" => L.T("Header scan"),
+            "content" => L.T("Content scan"),
+            "manifest" => L.T("User-specified"),
+            _ => L.T("Extension only"),
         };
 
         /// <summary>
@@ -92,10 +93,14 @@ namespace StubInstaller.ViewModels
         /// <summary>Human-readable VT status for the tooltip.</summary>
         public string VtStatusDisplay => VtStatus switch
         {
-            "Clean" => "Clean (no detections)",
-            "Infected" => "Detections found!",
-            _ => "Not scanned",
+            "Clean" => L.T("Clean (no detections)"),
+            "Infected" => L.T("Detections found!"),
+            _ => L.T("Not scanned"),
         };
+
+        /// <summary>The tooltip under the name.</summary>
+        public string Details => L.T("File: {0}\nType: {1}  Detection: {2}\nSize: {3}\nVT: {4}",
+            FileName, TypeBadge, DetectionSourceDisplay, FileSizeDisplay, VtStatusDisplay);
 
         // ── Mutable UI state ─────────────────────────────────────────────────
 
@@ -144,11 +149,11 @@ namespace StubInstaller.ViewModels
 
         public string StatusText => Status switch
         {
-            InstallItemStatus.Waiting => "Waiting",
-            InstallItemStatus.Installing => "Installing...",
-            InstallItemStatus.Done => "Done",
-            InstallItemStatus.Failed => "Failed",
-            InstallItemStatus.Skipped => "Skipped",
+            InstallItemStatus.Waiting => L.T("Waiting"),
+            InstallItemStatus.Installing => L.T("Installing..."),
+            InstallItemStatus.Done => L.T("Done"),
+            InstallItemStatus.Failed => L.T("Failed"),
+            InstallItemStatus.Skipped => L.T("Skipped"),
             _ => string.Empty,
         };
 
@@ -168,7 +173,7 @@ namespace StubInstaller.ViewModels
         {
             FileName = file.Name;
             DisplayName = file.ResolvedDisplayName;
-            Notes = string.IsNullOrWhiteSpace(file.Notes) ? null : file.Notes;
+            Notes = string.IsNullOrWhiteSpace(file.Notes) ? null : L.T(file.Notes); // the packager writes some of them itself
             InstallType = file.InstallType;
             DetectionSource = file.DetectionSource;
 
@@ -183,18 +188,6 @@ namespace StubInstaller.ViewModels
                 "infected" => "Infected",
                 _ => "Unscanned",
             };
-        }
-
-        // ── Helpers ───────────────────────────────────────────────────────────
-
-        private static string FormatBytes(long bytes)
-        {
-            if (bytes <= 0) return "0 B";
-            string[] units = { "B", "KB", "MB", "GB" };
-            double v = bytes;
-            int i = 0;
-            while (v >= 1024 && i < units.Length - 1) { v /= 1024; i++; }
-            return $"{v:0.#} {units[i]}";
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/SettingsHandler.cs
+using PackItPro.Localization;
 using Avalonia.Threading;
 using PackItPro.Models;
 using PackItPro.Services;
@@ -115,7 +116,7 @@ namespace PackItPro.ViewModels.CommandHandlers
         private async Task ExecuteSetOutputLocationAsync()
         {
             string? folder = await Dialogs.PickFolderAsync(
-                "Select output folder for packages", _settings.OutputLocation);
+                L.T("Select output folder for packages"), _settings.OutputLocation);
             if (string.IsNullOrWhiteSpace(folder)) return;
 
             try
@@ -127,7 +128,7 @@ namespace PackItPro.ViewModels.CommandHandlers
 
                 _settings.OutputLocation = folder;
                 _settings.SaveSettings();
-                _status.Message = $"Output location set to: {folder}";
+                _status.Message = L.T("Output location set to: {0}", folder);
                 _log.Info($"Output location changed to: {folder}");
 
                 await Task.Delay(3000);
@@ -136,12 +137,12 @@ namespace PackItPro.ViewModels.CommandHandlers
             }
             catch (UnauthorizedAccessException)
             {
-                _error.ShowError("Cannot write to selected folder. Please choose a location with write permissions.");
+                _error.ShowError(L.T("Cannot write to selected folder. Please choose a location with write permissions."));
             }
             catch (Exception ex)
             {
                 _log.Error("Output location validation failed", ex);
-                _error.ShowError($"Invalid output location: {ex.Message}");
+                _error.ShowError(L.T("Invalid output location: {0}", ex.Message));
             }
         }
 
@@ -155,15 +156,15 @@ namespace PackItPro.ViewModels.CommandHandlers
             var key = dialog.ApiKey?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(key))
             {
-                _error.ShowError("API key cannot be empty.");
+                _error.ShowError(L.T("API key cannot be empty."));
                 return;
             }
 
             if (key.Length != 64)
             {
                 _error.ShowError(
-                    "VirusTotal API keys must be exactly 64 characters long.\n\n" +
-                    "Get your free key at: https://www.virustotal.com/gui/user-settings/apikey");
+                    L.T("VirusTotal API keys must be exactly 64 characters long.\n\n" +
+                    "Get your free key at: https://www.virustotal.com/gui/user-settings/apikey"));
                 return;
             }
 
@@ -173,9 +174,9 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             await AlertDialog.ShowAsync(
                 Dialogs.Owner,
-                "API Key Saved",
-                "Your VirusTotal API key was saved successfully.\n\n" +
-                "Keys are stored locally and never sent anywhere by PackItPro.",
+                L.T("API Key Saved"),
+                L.T("Your VirusTotal API key was saved successfully.\n\n" +
+                "Keys are stored locally and never sent anywhere by PackItPro."),
                 kind: AlertDialog.Kind.Success);
 
             _log.Info("VirusTotal API key updated.");
@@ -189,19 +190,19 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "No Key Found",
-                    "No VirusTotal API key is currently stored.",
+                    L.T("No Key Found"),
+                    L.T("No VirusTotal API key is currently stored."),
                     kind: AlertDialog.Kind.Info);
                 return;
             }
 
             bool confirmed = await ConfirmDialog.ShowAsync(
                 Dialogs.Owner,
-                "Delete API Key",
-                "Are you sure you want to delete the stored VirusTotal API key?\n\n" +
-                "Scanning will be disabled until a new key is entered.",
-                confirmLabel: "Delete",
-                cancelLabel: "Keep",
+                L.T("Delete API Key"),
+                L.T("Are you sure you want to delete the stored VirusTotal API key?\n\n" +
+                "Scanning will be disabled until a new key is entered."),
+                confirmLabel: L.T("Delete"),
+                cancelLabel: L.T("Keep"),
                 kind: ConfirmDialog.Kind.Danger);
 
             if (!confirmed) return;
@@ -215,8 +216,8 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             await AlertDialog.ShowAsync(
                 Dialogs.Owner,
-                "Key Deleted",
-                "VirusTotal API key deleted successfully.",
+                L.T("Key Deleted"),
+                L.T("VirusTotal API key deleted successfully."),
                 kind: AlertDialog.Kind.Success);
         }
 
@@ -228,16 +229,16 @@ namespace PackItPro.ViewModels.CommandHandlers
             if (File.Exists(_cacheFilePath))
             {
                 var size = new FileInfo(_cacheFilePath).Length;
-                detail = $"Cache file: {FormatBytes(size)}";
+                detail = L.T("Cache file: {0}", L.FormatBytes(size));
             }
 
             bool confirmed = await ConfirmDialog.ShowAsync(
                 Dialogs.Owner,
-                "Clear Scan Cache",
-                "All cached VirusTotal scan results will be deleted.\n\n" +
-                "The next scan will re-submit every file to VirusTotal.",
-                confirmLabel: "Clear",
-                cancelLabel: "Cancel",
+                L.T("Clear Scan Cache"),
+                L.T("All cached VirusTotal scan results will be deleted.\n\n" +
+                "The next scan will re-submit every file to VirusTotal."),
+                confirmLabel: L.T("Clear"),
+                cancelLabel: L.T("Cancel"),
                 kind: ConfirmDialog.Kind.Warning);
 
             if (!confirmed) return;
@@ -252,14 +253,14 @@ namespace PackItPro.ViewModels.CommandHandlers
 
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Cache Cleared",
-                    "Scan cache cleared successfully.",
+                    L.T("Cache Cleared"),
+                    L.T("Scan cache cleared successfully."),
                     kind: AlertDialog.Kind.Success);
             }
             catch (Exception ex)
             {
                 _log.Error("Cache clear failed", ex);
-                _error.ShowError($"Failed to clear cache: {ex.Message}");
+                _error.ShowError(L.T("Failed to clear cache: {0}", ex.Message));
             }
         }
 
@@ -272,21 +273,21 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "No Logs Found",
-                    "No log file has been created yet.",
-                    detail: $"Looked in:\n{LogConfig.LogDir}",
+                    L.T("No Logs Found"),
+                    L.T("No log file has been created yet."),
+                    detail: L.T("Looked in:\n{0}", LogConfig.LogDir),
                     kind: AlertDialog.Kind.Info);
                 return;
             }
 
             string? target = await Dialogs.SaveFileAsync(
-                "Export Logs",
+                L.T("Export Logs"),
                 $"PackItPro_Log_{DateTime.Now:yyyyMMdd_HHmmss}.log",
                 "log",
                 Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                Dialogs.FileType("Log Files", "*.log"),
-                Dialogs.FileType("Text Files", "*.txt"),
-                Dialogs.FileType("All Files", "*.*"));
+                Dialogs.FileType(L.T("Log Files"), "*.log"),
+                Dialogs.FileType(L.T("Text Files"), "*.txt"),
+                Dialogs.FileType(L.T("All Files"), "*.*"));
             if (target == null) return;
 
             try
@@ -296,15 +297,15 @@ namespace PackItPro.ViewModels.CommandHandlers
 
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Export Successful",
-                    "Log file exported successfully.",
+                    L.T("Export Successful"),
+                    L.T("Log file exported successfully."),
                     detail: target,
                     kind: AlertDialog.Kind.Success);
             }
             catch (Exception ex)
             {
                 _log.Error("Log export failed", ex);
-                _error.ShowError($"Failed to export log: {ex.Message}");
+                _error.ShowError(L.T("Failed to export log: {0}", ex.Message));
             }
         }
 
@@ -335,9 +336,9 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Cache Empty",
-                    "No scan cache exists yet.\n\n" +
-                    "The cache is created automatically after your first VirusTotal scan.",
+                    L.T("Cache Empty"),
+                    L.T("No scan cache exists yet.\n\n" +
+                    "The cache is created automatically after your first VirusTotal scan."),
                     kind: AlertDialog.Kind.Info);
                 return;
             }
@@ -359,17 +360,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             catch (Exception ex)
             {
                 _log.Error("View cache failed", ex);
-                _error.ShowError($"Failed to read cache: {ex.Message}");
+                _error.ShowError(L.T("Failed to read cache: {0}", ex.Message));
             }
-        }
-
-        // ── Helpers ───────────────────────────────────────────────────────────
-
-        private static string FormatBytes(long bytes)
-        {
-            if (bytes >= 1_048_576) return $"{bytes / 1_048_576.0:0.##} MB";
-            if (bytes >= 1024) return $"{bytes / 1024.0:0.##} KB";
-            return $"{bytes} B";
         }
     }
 }

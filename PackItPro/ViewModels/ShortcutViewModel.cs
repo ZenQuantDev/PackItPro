@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/ShortcutViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -83,14 +84,17 @@ namespace PackItPro.ViewModels
                 if (!hasAnyContent) return ""; // Row is empty — that's ok
                 
                 if (string.IsNullOrWhiteSpace(Name))
-                    return "Name is required";
+                    return L.T("Name is required");
                 
                 if (string.IsNullOrWhiteSpace(TargetPath))
-                    return "Target path is required";
+                    return L.T("Target path is required");
                 
                 return ""; // All required fields filled
             }
         }
+
+        /// <summary>After a change of the language.</summary>
+        public void RefreshTexts() => OnPropertyChanged(nameof(ValidationError));
 
         /// <summary>Converts this view-model back to its serializable model.</summary>
         public ShortcutEntry ToModel() => new()

@@ -1,6 +1,7 @@
 <!-- PackItPro/Views/StatusPanel.axaml -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PackItPro.Localization"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:vm="using:PackItPro.ViewModels"
              x:Class="PackItPro.Views.StatusPanel"
@@ -15,10 +16,10 @@
       </Style.Animations>
     </Style>
     <Style Selector="Button#PackButton">
-      <Setter Property="ToolTip.Tip" Value="Create installer package (Ctrl+K)"/>
+      <Setter Property="ToolTip.Tip" Value="{loc:Loc 'Create installer package (Ctrl+K)'}"/>
     </Style>
     <Style Selector="Button#PackButton:disabled">
-      <Setter Property="ToolTip.Tip" Value="Add files to the list first (Ctrl+O)"/>
+      <Setter Property="ToolTip.Tip" Value="{loc:Loc 'Add files to the list first (Ctrl+O)'}"/>
     </Style>
   </UserControl.Styles>
 
@@ -44,7 +45,7 @@
       <TextBlock Text="{Binding Status.Message}" FontWeight="Medium" TextTrimming="CharacterEllipsis"
                  AutomationProperties.LiveSetting="Polite"/>
       <ProgressBar Height="4" Maximum="100" Value="{Binding Status.ProgressPercentage, Mode=OneWay}"
-                   IsVisible="{Binding Status.IsBusy}" AutomationProperties.Name="Progress"/>
+                   IsVisible="{Binding Status.IsBusy}" AutomationProperties.Name="{loc:Loc 'Progress'}"/>
     </StackPanel>
 
     <TextBlock Grid.Column="2" Classes="muted mono" VerticalAlignment="Center" Margin="12,0"
@@ -53,7 +54,7 @@
     <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="12,0,0,0" Spacing="8">
       <!-- Shown while files are in the list and none is marked clean or infected -->
       <Border Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center" Background="{DynamicResource AppStatusWarningColor}"
-              ToolTip.Tip="Consider scanning files with VirusTotal before packaging (Ctrl+S)">
+              ToolTip.Tip="{loc:Loc 'Consider scanning files with VirusTotal before packaging (Ctrl+S)'}">
         <Border.IsVisible>
           <MultiBinding Converter="{x:Static BoolConverters.And}">
             <Binding Path="FileList.HasFiles"/>
@@ -62,9 +63,9 @@
           </MultiBinding>
         </Border.IsVisible>
       </Border>
-      <Button x:Name="PackButton" Classes="primary" Content="Pack Now" Command="{Binding PackCommand}"
+      <Button x:Name="PackButton" Classes="primary" Content="{loc:Loc 'Pack Now'}" Command="{Binding PackCommand}"
               IsEnabled="{Binding FileList.HasFiles}" MinWidth="120" MinHeight="40" ToolTip.ShowOnDisabled="True"
-              AutomationProperties.HelpText="Create the installer package from the files in the list"/>
+              AutomationProperties.HelpText="{loc:Loc 'Create the installer package from the files in the list'}"/>
     </StackPanel>
   </Grid>
 </UserControl>

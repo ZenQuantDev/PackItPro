@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/ShortcutListViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.Views;
@@ -87,10 +88,10 @@ namespace PackItPro.ViewModels
                     // User filled in data — show confirmation before deleting
                     bool confirmed = await ConfirmDialog.ShowAsync(
                         Dialogs.Owner,
-                        title: "Delete Shortcut",
-                        message: $"Remove '{vm.Name.Trim()}' from the list?",
-                        confirmLabel: "Delete",
-                        cancelLabel: "Cancel",
+                        title: L.T("Delete Shortcut"),
+                        message: L.T("Remove '{0}' from the list?", vm.Name.Trim()),
+                        confirmLabel: L.T("Delete"),
+                        cancelLabel: L.T("Cancel"),
                         kind: ConfirmDialog.Kind.Warning);
                     
                     if (!confirmed) return; // User cancelled

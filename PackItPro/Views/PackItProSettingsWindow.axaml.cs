@@ -1,4 +1,5 @@
 ﻿// PackItPro/Views/PackItProSettingsWindow.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using PackItPro.Models;
@@ -68,11 +69,11 @@ namespace PackItPro.Views
 
             bool confirmed = await ConfirmDialog.ShowAsync(
                 this,
-                "Remove Trusted Hash",
-                $"Remove \"{row.FileName}\" from the trusted list?\n\n" +
-                "The next scan will evaluate this file normally again.",
-                confirmLabel: "Remove",
-                cancelLabel: "Keep",
+                L.T("Remove Trusted Hash"),
+                L.T("Remove \"{0}\" from the trusted list?\n\n" +
+                "The next scan will evaluate this file normally again.", row.FileName),
+                confirmLabel: L.T("Remove"),
+                cancelLabel: L.T("Keep"),
                 kind: ConfirmDialog.Kind.Warning);
 
             if (!confirmed) return;
@@ -86,8 +87,8 @@ namespace PackItPro.Views
         {
             if (!int.TryParse(MinDetectionsBox.Text?.Trim(), out int minDet) || minDet < 1 || minDet > 72)
             {
-                await AlertDialog.ShowAsync(this, "Invalid Value",
-                    "Min detections to flag must be a number between 1 and 72.",
+                await AlertDialog.ShowAsync(this, L.T("Invalid Value"),
+                    L.T("Min detections to flag must be a number between 1 and 72."),
                     kind: AlertDialog.Kind.Warning);
                 MinDetectionsBox.Focus();
                 return;
@@ -95,8 +96,8 @@ namespace PackItPro.Views
 
             if (!int.TryParse(MaxFilesBox.Text?.Trim(), out int maxFiles) || maxFiles < 1 || maxFiles > 50)
             {
-                await AlertDialog.ShowAsync(this, "Invalid Value",
-                    "Max files in list must be a number between 1 and 50.",
+                await AlertDialog.ShowAsync(this, L.T("Invalid Value"),
+                    L.T("Max files in list must be a number between 1 and 50."),
                     kind: AlertDialog.Kind.Warning);
                 MaxFilesBox.Focus();
                 return;
@@ -131,8 +132,8 @@ namespace PackItPro.Views
             }
             catch (Exception ex)
             {
-                await AlertDialog.ShowAsync(this, "Cannot Open File",
-                    $"Could not open Notepad.\n\nFile is at:\n{_settingsFilePath}",
+                await AlertDialog.ShowAsync(this, L.T("Cannot Open File"),
+                    L.T("Could not open Notepad.\n\nFile is at:\n{0}", _settingsFilePath),
                     detail: ex.Message, kind: AlertDialog.Kind.Error);
             }
         }

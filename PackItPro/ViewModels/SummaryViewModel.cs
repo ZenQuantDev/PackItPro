@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/SummaryViewModel.cs
+using PackItPro.Localization;
 using System;
 using System.ComponentModel;
 using System.IO;
@@ -49,6 +50,9 @@ namespace PackItPro.ViewModels
             }
         }
 
+        /// <summary>After a change of the language.</summary>
+        public void RefreshTexts() => OnPropertyChanged("");
+
         private void NotifySummaryChanged()
         {
             OnPropertyChanged(nameof(Files));
@@ -64,6 +68,7 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(RequiresAdminText));
             OnPropertyChanged(nameof(FilesLabel));
             OnPropertyChanged(nameof(MaxFiles));
+            OnPropertyChanged(nameof(MaxFilesText));
             OnPropertyChanged(nameof(ScannedFiles));
             OnPropertyChanged(nameof(AllScanned));
         }
@@ -77,10 +82,12 @@ namespace PackItPro.ViewModels
         public int FailedScans => _fileListViewModel.FailedCount;
         public int SkippedFiles => _fileListViewModel.SkippedCount;
         public int TrustedFiles => _fileListViewModel.TrustedCount;
-        public string RequiresAdminText => _settingsViewModel.RequiresAdmin ? "Yes" : "No";
+        public string RequiresAdminText => _settingsViewModel.RequiresAdmin ? L.T("Yes") : L.T("No");
 
         /// <summary>Maximum files allowed, sourced from settings.</summary>
         public int MaxFiles => _settingsViewModel.SettingsModel.MaxFilesInList;
+
+        public string MaxFilesText => L.T("Maximum {0} files per package", MaxFiles);
 
         /// <summary>"X / Y" label shown in the Total Files card.</summary>
         public string FilesLabel => $"{Files} / {MaxFiles}";
@@ -101,10 +108,10 @@ namespace PackItPro.ViewModels
         {
             get
             {
-                if (_fileListViewModel.HasInfectedFiles) return "Infected Files";
-                if (_fileListViewModel.FailedCount > 0) return "Scan Errors";
-                if (_fileListViewModel.Count == 0) return "No Files";
-                return "Ready";
+                if (_fileListViewModel.HasInfectedFiles) return L.T("Infected Files");
+                if (_fileListViewModel.FailedCount > 0) return L.T("Scan Errors");
+                if (_fileListViewModel.Count == 0) return L.T("No Files");
+                return L.T("Ready");
             }
         }
 
@@ -120,7 +127,7 @@ namespace PackItPro.ViewModels
         {
             get
             {
-                if (TotalSize == 0) return "Add files to see estimate";
+                if (TotalSize == 0) return L.T("Add files to see estimate");
 
                 long stubBytes = GetStubSize();
                 long payloadBytes = TotalSize;
@@ -128,22 +135,22 @@ namespace PackItPro.ViewModels
 
                 string compressionNote = _settingsViewModel.CompressionLevel switch
                 {
-                    0 => " (no compression)",
-                    1 => " (may compress text/source files)",
-                    2 => " (may compress text/source files further)",
-                    3 => " (maximum — may compress text/source files further)",
+                    0 => L.T(" (no compression)"),
+                    1 => L.T(" (may compress text/source files)"),
+                    2 => L.T(" (may compress text/source files further)"),
+                    3 => L.T(" (maximum — may compress text/source files further)"),
                     _ => ""
                 };
 
                 if (stubBytes > 0)
                 {
-                    return $"~{FormatBytes(totalBytes)} total" +
-                           $"\n{FormatBytes(payloadBytes)} payload  +  {FormatBytes(stubBytes)} stub" +
+                    return L.T("~{0} total" +
+                           "\n{1} payload  +  {2} stub", L.FormatBytes(totalBytes), L.FormatBytes(payloadBytes), L.FormatBytes(stubBytes)) +
                            compressionNote;
                 }
 
                 // Stub not found — show payload-only estimate
-                return $"~{FormatBytes(payloadBytes)} payload{compressionNote}";
+                return L.T("~{0} payload{1}", L.FormatBytes(payloadBytes), compressionNote);
             }
         }
 
@@ -170,11 +177,11 @@ namespace PackItPro.ViewModels
                 long estimatedSeconds = Math.Max(2, (long)(mb / mbPerSecond) + 3);
 
                 if (estimatedSeconds < 60)
-                    return $"~{estimatedSeconds} sec";
+                    return L.T("~{0} sec", estimatedSeconds);
 
                 long minutes = estimatedSeconds / 60;
                 long seconds = estimatedSeconds % 60;
-                return seconds > 0 ? $"~{minutes}m {seconds}s" : $"~{minutes} min";
+                return seconds > 0 ? L.T("~{0}m {1}s", minutes, seconds) : L.T("~{0} min", minutes);
             }
         }
 
@@ -200,16 +207,6 @@ namespace PackItPro.ViewModels
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
-
-        private static string FormatBytes(long bytes)
-        {
-            if (bytes <= 0) return "0 B";
-            string[] suffixes = { "B", "KB", "MB", "GB" };
-            int i = 0;
-            double size = bytes;
-            while (size >= 1024 && i < suffixes.Length - 1) { size /= 1024; i++; }
-            return $"{size:0.##} {suffixes[i]}";
-        }
 
         // ── Disposal ──────────────────────────────────────────────────────────
 

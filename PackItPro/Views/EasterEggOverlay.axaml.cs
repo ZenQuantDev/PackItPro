@@ -1,4 +1,5 @@
 // PackItPro/Views/EasterEggOverlay.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using System;
 using System.Runtime.InteropServices;
@@ -30,7 +31,7 @@ namespace PackItPro.Views
 
         public async void Play()
         {
-            QuoteText.Text = Quotes[Random.Shared.Next(Quotes.Length)];
+            QuoteText.Text = L.T(Quotes[Random.Shared.Next(Quotes.Length)]);
             IsVisible = true;
             Root.Classes.Add("playing");
             MessageBeep(0x40); // the system "Asterisk" sound

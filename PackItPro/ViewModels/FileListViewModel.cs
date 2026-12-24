@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/FileListViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using System;
 using System.Collections.Generic;
@@ -114,6 +115,16 @@ namespace PackItPro.ViewModels
             NotifyListChanged();
         }
 
+        /// <summary>After a change of the language.</summary>
+        public void RefreshTexts()
+        {
+            foreach (var item in _items)
+            {
+                item.Size = L.FormatBytes(FileLength(item.FilePath));
+                item.RefreshTexts();
+            }
+        }
+
         public void ClearAll() => _items.Clear();
 
         private string _sortColumn = "";
@@ -182,7 +193,7 @@ namespace PackItPro.ViewModels
             if (_items.Count >= _settings.MaxFilesInList)
             {
                 result.SkippedCount = paths.Length;
-                result.SkipReasons.Add($"File limit reached ({_settings.MaxFilesInList} files maximum)");
+                result.SkipReasons.Add(L.T("File limit reached ({0} files maximum)", _settings.MaxFilesInList));
                 return;
             }
 
@@ -200,13 +211,13 @@ namespace PackItPro.ViewModels
                     if (_items.Any(existing =>
                             string.Equals(existing.FilePath, p, StringComparison.OrdinalIgnoreCase)))
                     {
-                        skipReasons.Add($"Already in list: {Path.GetFileName(p)}");
+                        skipReasons.Add(L.T("Already in list: {0}", Path.GetFileName(p)));
                         return false;
                     }
 
                     if (!File.Exists(p))
                     {
-                        skipReasons.Add($"File not found: {Path.GetFileName(p)}");
+                        skipReasons.Add(L.T("File not found: {0}", Path.GetFileName(p)));
                         return false;
                     }
                     return true;
@@ -216,7 +227,7 @@ namespace PackItPro.ViewModels
                     try { return new FileInfo(p); }
                     catch (Exception ex)
                     {
-                        skipReasons.Add($"Cannot access: {Path.GetFileName(p)} ({ex.Message})");
+                        skipReasons.Add(L.T("Cannot access: {0} ({1})", Path.GetFileName(p), ex.Message));
                         return null;
                     }
                 })
@@ -225,7 +236,7 @@ namespace PackItPro.ViewModels
                 {
                     if (fi!.Length == 0)
                     {
-                        skipReasons.Add($"Zero-byte file: {fi.Name}");
+                        skipReasons.Add(L.T("Zero-byte file: {0}", fi.Name));
                         return false;
                     }
                     return true;
@@ -239,14 +250,14 @@ namespace PackItPro.ViewModels
                     if (_executableExtensions.Contains(ext))
                         return true;
 
-                    skipReasons.Add($"Unsupported file type: {fi.Name} ({ext})\n  PackItPro packages installer files (.exe, .msi, .msix, .bat, etc.)");
+                    skipReasons.Add(L.T("Unsupported file type: {0} ({1})\n  PackItPro packages installer files (.exe, .msi, .msix, .bat, etc.)", fi.Name, ext));
                     return false;
                 })
                 // A package is one flat folder: two files with one name would overwrite each other.
                 .Where(fi =>
                 {
                     if (names.Add(fi!.Name)) return true;
-                    skipReasons.Add($"Another file with this name is in the list: {fi.Name}");
+                    skipReasons.Add(L.T("Another file with this name is in the list: {0}", fi.Name));
                     return false;
                 })
                 .Select(fi => fi!.FullName)
@@ -254,7 +265,7 @@ namespace PackItPro.ViewModels
 
             int room = _settings.MaxFilesInList - _items.Count;
             foreach (var extra in validFiles.Skip(room))
-                skipReasons.Add($"File limit reached ({_settings.MaxFilesInList} files maximum): {Path.GetFileName(extra)}");
+                skipReasons.Add(L.T("File limit reached ({0} files maximum): {1}", _settings.MaxFilesInList, Path.GetFileName(extra)));
             validFiles = validFiles.Take(room).ToList();
 
             foreach (var file in validFiles)
@@ -264,7 +275,7 @@ namespace PackItPro.ViewModels
                 {
                     FileName = Path.GetFileName(file),
                     FilePath = file,
-                    Size = FormatBytes(fileInfo.Length),
+                    Size = L.FormatBytes(fileInfo.Length),
                     Status = FileStatusEnum.Pending,
                     Positives = 0,
                     TotalScans = 0,
@@ -319,15 +330,6 @@ namespace PackItPro.ViewModels
         }
 
         private static long FileLength(string path) => new FileInfo(path) is { Exists: true } file ? file.Length : 0;
-
-        private static string FormatBytes(long bytes)
-        {
-            string[] suffixes = { "B", "KB", "MB", "GB" };
-            int i = 0;
-            double size = bytes;
-            while (size >= 1024 && i < suffixes.Length - 1) { size /= 1024; i++; }
-            return $"{size:0.##} {suffixes[i]}";
-        }
 
         protected virtual void Dispose(bool disposing)
         {

@@ -1,5 +1,6 @@
 ﻿// StubInstaller/Program.Manifest.cs
 // Manifest loading and log migration helpers.
+using StubInstaller.Localization;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
 using System;
@@ -24,8 +25,8 @@ namespace StubInstaller
             {
                 StubLogger.LogError($"Manifest not found: {manifestPath}", null);
                 ShowError(
-                    $"Package manifest ({Constants.ManifestFileName}) not found.\n\nThis package may be corrupted.",
-                    "Invalid Package");
+                    L.T("Package manifest ({0}) not found.\n\nThis package may be corrupted.", Constants.ManifestFileName),
+                    L.T("Invalid Package"));
                 return null;
             }
 
@@ -64,7 +65,7 @@ namespace StubInstaller
             catch (Exception ex)
             {
                 StubLogger.LogError("FATAL: Failed to parse manifest", ex);
-                ShowError($"Could not read the package manifest.\n\nError: {ex.Message}", "Invalid Manifest");
+                ShowError(L.T("Could not read the package manifest.\n\nError: {0}", ex.Message), L.T("Invalid Manifest"));
                 return null;
             }
         }

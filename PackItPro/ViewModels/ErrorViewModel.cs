@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/ErrorViewModel.cs
+using PackItPro.Localization;
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -75,7 +76,7 @@ namespace PackItPro.ViewModels
             catch (Exception ex)
             {
                 // If retry fails, show the new error
-                ShowError($"Retry failed: {ex.Message}");
+                ShowError(L.T("Retry failed: {0}", ex.Message));
             }
         }
 

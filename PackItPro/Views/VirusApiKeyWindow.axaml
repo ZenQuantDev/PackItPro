@@ -1,17 +1,18 @@
 <!-- PackItPro/Views/VirusApiKeyWindow.axaml -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         x:Class="PackItPro.Views.VirusApiKeyWindow"
-        Title="VirusTotal API Key" Width="420" SizeToContent="Height"
+        Title="{loc:Loc 'VirusTotal API Key'}" Width="420" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
   <Border Classes="panel" Margin="12" Padding="18">
     <StackPanel Spacing="14">
-      <TextBlock Classes="title" Text="Enter your VirusTotal API Key"/>
-      <TextBox x:Name="ApiKeyBox" AutomationProperties.Name="VirusTotal API Key"/>
+      <TextBlock Classes="title" Text="{loc:Loc 'Enter your VirusTotal API Key'}"/>
+      <TextBox x:Name="ApiKeyBox" AutomationProperties.Name="{loc:Loc 'VirusTotal API Key'}"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Classes="secondary" Content="Cancel" IsCancel="True" Click="Cancel_Click"/>
-        <Button Classes="primary" Content="Save" IsDefault="True" Click="Save_Click"/>
+        <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
+        <Button Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="Save_Click"/>
       </StackPanel>
     </StackPanel>
   </Border>

@@ -8,6 +8,7 @@
 //     the bindings pick up automatically via INotifyPropertyChanged.
 //   - All InstallerRunner calls happen on Task.Run; all ViewModel mutations
 //     are marshalled back to the UI thread via _dispatcher.
+using StubInstaller.Localization;
 using Avalonia.Threading;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
@@ -98,7 +99,7 @@ namespace StubInstaller.ViewModels
             private set => SetField(ref _overallPercent, value);
         }
 
-        private string _statusMessage = "Please review and accept the terms below.";
+        private string _statusMessage = L.T("Please review and accept the terms below.");
         public string StatusMessage
         {
             get => _statusMessage;
@@ -124,7 +125,8 @@ namespace StubInstaller.ViewModels
             get
             {
                 long bytes = Items.Where(i => i.FileSizeBytes > 0).Sum(i => i.FileSizeBytes);
-                return bytes > 0 ? $"{TotalAppCount} app{(TotalAppCount != 1 ? "s" : "")} · {FormatBytes(bytes)}" : $"{TotalAppCount} app{(TotalAppCount != 1 ? "s" : "")}";
+                string apps = L.T(TotalAppCount == 1 ? "1 app" : "{0} apps", TotalAppCount);
+                return bytes > 0 ? $"{apps} · {L.FormatBytes(bytes)}" : apps;
             }
         }
 
@@ -144,7 +146,7 @@ namespace StubInstaller.ViewModels
             }
         }
 
-        public string SelectionSummary => $"{SelectedCount} of {TotalAppCount} selected";
+        public string SelectionSummary => L.T("{0} of {1} selected", SelectedCount, TotalAppCount);
 
         public string SelectedSizeDisplay
         {
@@ -153,7 +155,7 @@ namespace StubInstaller.ViewModels
                 long bytes = Items
                     .Where(i => i.IsSelected && i.FileSizeBytes > 0)
                     .Sum(i => i.FileSizeBytes);
-                return bytes > 0 ? $" · {FormatBytes(bytes)}" : string.Empty;
+                return bytes > 0 ? $" · {L.FormatBytes(bytes)}" : string.Empty;
             }
         }
 
@@ -165,7 +167,7 @@ namespace StubInstaller.ViewModels
                 long bytes = Items
                     .Where(i => i.IsSelected && i.FileSizeBytes > 0)
                     .Sum(i => i.FileSizeBytes);
-                return bytes > 0 ? $"Install  ({FormatBytes(bytes)})" : "Install";
+                return bytes > 0 ? L.T("Install  ({0})", L.FormatBytes(bytes)) : L.T("Install");
             }
         }
 
@@ -202,14 +204,14 @@ namespace StubInstaller.ViewModels
             RecalculateTotals();
 
             AcceptDisclaimerCommand = new RelayCommand(
-                _ => { Phase = InstallPhase.Selection; StatusMessage = "Choose the apps to install."; },
+                _ => { Phase = InstallPhase.Selection; StatusMessage = L.T("Choose the apps to install."); },
                 _ => DisclaimerAccepted);
             InstallCommand = new RelayCommand(_ => _ = BeginInstallAsync(),
                                                   _ => Phase == InstallPhase.Selection && SelectedCount > 0);
             CancelCommand = new RelayCommand(_ =>
                                                   {
                                                       _cts?.Cancel();
-                                                      StatusMessage = "Cancelling after the current app...";
+                                                      StatusMessage = L.T("Cancelling after the current app...");
                                                   },
                                                   _ => Phase == InstallPhase.Installing);
             SelectAllCommand = new RelayCommand(_ => SetAllSelected(true),
@@ -238,7 +240,7 @@ namespace StubInstaller.ViewModels
             if (Phase != InstallPhase.Selection) return;
 
             Phase = InstallPhase.Installing;
-            StatusMessage = "Installing...";
+            StatusMessage = L.T("Installing...");
             _cts = new CancellationTokenSource();
             var ct = _cts.Token;
 
@@ -255,7 +257,7 @@ namespace StubInstaller.ViewModels
                     Dispatch(() =>
                     {
                         item.Status = InstallItemStatus.Installing;
-                        StatusMessage = $"Installing {item.DisplayName}... ({done + 1}/{toRun.Count})";
+                        StatusMessage = L.T("Installing {0}... ({1}/{2})", item.DisplayName, done + 1, toRun.Count);
                         OverallPercent = done * 100 / toRun.Count;
                     });
 
@@ -312,14 +314,14 @@ namespace StubInstaller.ViewModels
                     OverallPercent = 100;
                     Phase = InstallPhase.Complete;
                     StatusMessage = cancelled
-                        ? $"Installation cancelled. {done} of {toRun.Count} apps were processed."
+                        ? L.T("Installation cancelled. {0} of {1} apps were processed.", done, toRun.Count)
                         : anyFailed
-                        ? "Completed with errors — see details below."
+                        ? L.T("Completed with errors — see the log for details.")
                         : skipped > 0
-                        ? $"The other apps are installed, {skipped} skipped."
+                        ? L.T("The other apps are installed, {0} skipped.", skipped)
                         : RebootRequired
-                            ? "All apps installed. A restart is required to complete setup."
-                            : "All apps installed successfully.";
+                            ? L.T("All apps installed. A restart is required to complete setup.")
+                            : L.T("All apps installed successfully.");
                 });
             }
         }
@@ -360,15 +362,6 @@ namespace StubInstaller.ViewModels
                 action();
             else
                 _dispatcher.Invoke(action);
-        }
-
-        private static string FormatBytes(long bytes)
-        {
-            if (bytes <= 0) return "0 B";
-            string[] u = { "B", "KB", "MB", "GB" };
-            double v = bytes; int i = 0;
-            while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
-            return $"{v:0.#} {u[i]}";
         }
     }
 

@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/SettingsViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.Services.Logging;
@@ -144,6 +145,18 @@ namespace PackItPro.ViewModels
             }
         }
 
+        public string Language
+        {
+            get => SettingsModel.Language;
+            set
+            {
+                SettingsModel.Language = value;
+                OnPropertyChanged();
+                L.Use(value);
+                SaveSettings();
+            }
+        }
+
         public string ThemeName
         {
             get => SettingsModel.ThemeName;
@@ -188,6 +201,7 @@ namespace PackItPro.ViewModels
                             AppConstants.MinFilesInList, AppConstants.MaxFilesInList);
                         SettingsModel.UseLightTheme = loadedSettings.UseLightTheme;
                         SettingsModel.ThemeName = loadedSettings.ThemeName;
+                        SettingsModel.Language = loadedSettings.Language;
 
                         if (loadedSettings.TrustedEngines?.Count > 0)
                             SettingsModel.TrustedEngines = loadedSettings.TrustedEngines;
@@ -260,13 +274,13 @@ namespace PackItPro.ViewModels
 
             if (string.IsNullOrWhiteSpace(OutputLocation))
             {
-                errorMessage = "Output location not set.";
+                errorMessage = L.T("Output location not set.");
                 return false;
             }
 
             if (!Directory.Exists(OutputLocation))
             {
-                errorMessage = $"Output location does not exist: {OutputLocation}";
+                errorMessage = L.T("Output location does not exist: {0}", OutputLocation);
                 return false;
             }
 

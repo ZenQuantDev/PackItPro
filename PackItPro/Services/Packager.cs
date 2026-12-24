@@ -1,4 +1,5 @@
 ﻿// PackItPro/Services/Packager.cs
+using PackItPro.Localization;
 using ICSharpCode.SharpZipLib.Zip;
 using PackItPro.Models;
 using System;
@@ -108,14 +109,14 @@ namespace PackItPro.Services
             try
             {
                 Directory.CreateDirectory(tempDir);
-                Report(progress, 5, "Step 1 of 6 — Preparing files...");
+                Report(progress, 5, L.T("Step 1 of 6 — Preparing files..."));
                 log.Info("========== PACKAGE CREATION START ==========");
                 log.Info($"Package: '{packageName}' | Files: {filePaths.Count} | Admin: {requiresAdmin} | Compression: {compressionLevel} | Winget: {includeWingetUpdateScript} | Shortcuts: {shortcuts?.Count ?? 0}");
 
                 // ── STEP 1: VERIFY FILES ARE READABLE ─────────────────────────
                 // Files are NOT copied to temp — they are zipped directly from
                 // their source paths to eliminate a full payload copy from %TEMP%.
-                Report(progress, 8, "Step 1 of 6 — Verifying files...");
+                Report(progress, 8, L.T("Step 1 of 6 — Verifying files..."));
                 log.Info($"STEP 1: Verifying {filePaths.Count} file(s)...");
 
                 for (int i = 0; i < filePaths.Count; i++)
@@ -127,19 +128,19 @@ namespace PackItPro.Services
                         using (File.Open(src, FileMode.Open, FileAccess.Read, FileShare.Read)) { }
                         log.Info($"  [{i + 1}/{filePaths.Count}] {Path.GetFileName(src)} ({FormatBytes(new FileInfo(src).Length)})");
                         Report(progress, 8 + (int)((i + 1.0) / filePaths.Count * 12),
-                            $"Step 1 of 6 — Verifying files ({i + 1}/{filePaths.Count})...");
+                            L.T("Step 1 of 6 — Verifying files ({0}/{1})...", i + 1, filePaths.Count));
                     }
                     catch (UnauthorizedAccessException ex)
                     {
                         throw new UnauthorizedAccessException(
-                            $"Access denied to '{Path.GetFileName(src)}'. " +
-                            "Check file permissions or run PackItPro as Administrator.", ex);
+                            L.T("Access denied to '{0}'. " +
+                            "Check file permissions or run PackItPro as Administrator.", Path.GetFileName(src)), ex);
                     }
                     catch (IOException ex)
                     {
                         throw new IOException(
-                            $"Cannot read '{Path.GetFileName(src)}': {ex.Message}\n" +
-                            "Ensure the file is not locked by another program.", ex);
+                            L.T("Cannot read '{0}': {1}\n" +
+                            "Ensure the file is not locked by another program.", Path.GetFileName(src), ex.Message), ex);
                     }
                 }
 
@@ -155,10 +156,10 @@ namespace PackItPro.Services
 
                 // The payload is one flat folder, so a second file with the same name would replace the first.
                 if (allFiles.GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } same)
-                    throw new InvalidOperationException($"Two files are called '{same.Key}'. Rename one of them and try again.");
+                    throw new InvalidOperationException(L.T("Two files are called '{0}'. Rename one of them and try again.", same.Key));
 
                 // ── STEP 2: GENERATE MANIFEST (no checksum yet) ───────────────
-                Report(progress, 20, "Step 2 of 6 — Generating manifest...");
+                Report(progress, 20, L.T("Step 2 of 6 — Generating manifest..."));
                 log.Info("STEP 2: Generating manifest...");
 
                 var manifestJson = ManifestGenerator.Generate(
@@ -177,7 +178,7 @@ namespace PackItPro.Services
 
                 // ── STEP 3: HASH INSTALLER FILES ──────────────────────────────
                 // SHA256 over large files is CPU-bound — run on the thread pool.
-                Report(progress, 25, "Step 3 of 6 — Computing integrity hash...");
+                Report(progress, 25, L.T("Step 3 of 6 — Computing integrity hash..."));
                 log.Info("STEP 3: Hashing installer files...");
 
                 string dirHash = await Task.Run(
@@ -194,7 +195,7 @@ namespace PackItPro.Services
                 // ── STEP 4: CREATE ZIP ARCHIVE ────────────────────────────────
                 // SharpZipLib is synchronous — we push all compression work onto
                 // a background thread to avoid blocking the UI thread pool.
-                Report(progress, 30, "Step 4 of 6 — Compressing payload (will take a moment)...");
+                Report(progress, 30, L.T("Step 4 of 6 — Compressing payload (will take a moment)..."));
                 log.Info("STEP 4: Compressing payload...");
 
                 zipPath = Path.Combine(Path.GetTempPath(), $"payload_{Guid.NewGuid()}.zip");
@@ -239,7 +240,7 @@ namespace PackItPro.Services
                         processedBytes += fileSize;
                         int pct = 30 + (int)(processedBytes / (double)totalBytes * 35);
                         Report(progress, Math.Min(pct, 65),
-                            $"Step 4 of 6 — Compressing {Path.GetFileName(filePath)} ({i + 1}/{installers.Count})...");
+                            L.T("Step 4 of 6 — Compressing {0} ({1}/{2})...", Path.GetFileName(filePath), i + 1, installers.Count));
                     }
 
                     zip.Finish();
@@ -252,7 +253,7 @@ namespace PackItPro.Services
                 log.Info($"  ZIP: {FormatBytes(zipInfo.Length)} ({zipInfo.Length * 100.0 / Math.Max(totalBytes, 1):F1}% of original)");
 
                 // ── STEP 5: INJECT PAYLOAD INTO STUB ─────────────────────────
-                Report(progress, 68, "Step 5 of 6 — Injecting payload into stub...");
+                Report(progress, 68, L.T("Step 5 of 6 — Injecting payload into stub..."));
                 log.Info("STEP 5: Injecting payload...");
 
                 string stubPath = StubLocator.FindStubInstaller(log);
@@ -270,7 +271,7 @@ namespace PackItPro.Services
                 log.Info("  Injection verified ✓");
 
                 // ── STEP 6: MOVE TO FINAL LOCATION ────────────────────────────
-                Report(progress, 92, "Step 6 of 6 — Finalizing...");
+                Report(progress, 92, L.T("Step 6 of 6 — Finalizing..."));
                 log.Info("STEP 6: Writing output...");
 
                 string outputPath = Path.Combine(outputDirectory, $"{packageName}.exe");
@@ -279,12 +280,12 @@ namespace PackItPro.Services
                 catch (Exception ex) when (File.Exists(outputPath) && ex is IOException or UnauthorizedAccessException)
                 {
                     throw new InvalidOperationException(
-                        $"Cannot overwrite '{outputPath}'. It may be open in another program.", ex);
+                        L.T("Cannot overwrite '{0}'. It may be open in another program.", outputPath), ex);
                 }
                 finalTemp = null; // consumed — don't delete in finally
 
                 log.Info($"  Output: {outputPath} ({FormatBytes(new FileInfo(outputPath).Length)})");
-                Report(progress, 100, "Package created successfully!");
+                Report(progress, 100, L.T("Package created successfully!"));
                 log.Info("========== PACKAGE CREATION SUCCESS ==========");
 
                 return outputPath;

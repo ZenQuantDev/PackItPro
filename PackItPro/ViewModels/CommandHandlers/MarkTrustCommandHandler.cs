@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/MarkTrustCommandHandler.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.Views;
@@ -45,9 +46,9 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Cannot Mark as Trusted",
-                    $"This file was flagged by a trusted security engine ({item.TrustedEngineName}).\n\n" +
-                    "Trusted-engine detections cannot be overridden as a false positive.",
+                    L.T("Cannot Mark as Trusted"),
+                    L.T("This file was flagged by a trusted security engine ({0}).\n\n" +
+                    "Trusted-engine detections cannot be overridden as a false positive.", item.TrustedEngineName),
                     kind: AlertDialog.Kind.Warning);
                 return;
             }

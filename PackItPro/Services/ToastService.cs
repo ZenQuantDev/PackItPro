@@ -1,4 +1,5 @@
 ﻿// PackItPro/Services/ToastService.cs
+using PackItPro.Localization;
 using Microsoft.Toolkit.Uwp.Notifications;
 using System;
 using System.Xml.Linq;
@@ -79,74 +80,72 @@ namespace PackItPro.Services
         /// <param name="outputPath">Full path (shown in body). Optional.</param>
         public static void NotifyPackageCreated(string? fileName = null, string? outputPath = null)
         {
-            var title = fileName != null ? $"✅ Package Created — {fileName}" : "✅ Package Created";
-            var body = outputPath != null ? $"Saved to: {outputPath}" : "Your .exe package is ready.";
+            var title = fileName != null ? L.T("✅ Package Created — {0}", fileName) : L.T("✅ Package Created");
+            var body = outputPath != null ? L.T("Saved to: {0}", outputPath) : L.T("Your .exe package is ready.");
             Send(title, body, audioSrc: "ms-winsoundevent:Notification.Mail");
         }
 
         /// <summary>VirusTotal scan has started (background, no focus steal).</summary>
         public static void NotifyScanStarted(int fileCount)
         {
-            Send("🔍 Scan Started",
-                 $"Checking {fileCount} file{(fileCount != 1 ? "s" : "")} with VirusTotal…",
+            Send(L.T("🔍 Scan Started"),
+                 L.T(fileCount == 1 ? "Checking 1 file with VirusTotal…" : "Checking {0} files with VirusTotal…", fileCount),
                  audioSilent: true); // background op — no sound
         }
 
         /// <summary>All files came back clean.</summary>
         public static void NotifyScanClean(int fileCount)
         {
-            Send("🛡️ All Files Clean",
-                 $"{fileCount} file{(fileCount != 1 ? "s" : "")} passed VirusTotal scanning.",
+            Send(L.T("🛡️ All Files Clean"),
+                 L.T(fileCount == 1 ? "1 file passed VirusTotal scanning." : "{0} files passed VirusTotal scanning.", fileCount),
                  audioSrc: "ms-winsoundevent:Notification.Default");
         }
 
         /// <summary>Scan detected threats.</summary>
         /// <param name="threatCount">Number of infected files.</param>
-        /// <param name="totalFiles">Total files scanned (used in body text). Optional.</param>
-        public static void NotifyScanThreatsFound(int threatCount, int totalFiles = 0)
+        /// <param name="totalFiles">Total files scanned (used in body text).</param>
+        public static void NotifyScanThreatsFound(int threatCount, int totalFiles)
         {
-            var context = totalFiles > 0 ? $" out of {totalFiles}" : "";
-            Send("⚠️ Threats Detected",
-                 $"{threatCount} file{(threatCount != 1 ? "s" : "")}{context} flagged by VirusTotal. Check the file list.",
+            Send(L.T("⚠️ Threats Detected"),
+                 L.T("Files flagged by VirusTotal: {0} of {1}. Check the file list.", threatCount, totalFiles),
                  audioSrc: "ms-winsoundevent:Notification.Default");
         }
 
         /// <summary>Update available.</summary>
         public static void NotifyUpdateAvailable(string? currentVersion, string? latestVersion, string? releaseUrl)
         {
-            var body = $"Version {latestVersion ?? "unknown"} is available" +
-                       (currentVersion != null ? $" (current: {currentVersion})" : "") + ".";
-            Send("🚀 Update Available", body,
+            var body = L.T("Version {0} is available (current: {1}).", latestVersion ?? L.T("unknown"), currentVersion ?? L.T("unknown"));
+            Send(L.T("🚀 Update Available"), body,
                  audioSrc: "ms-winsoundevent:Notification.Default");
         }
 
         /// <summary>A file was marked as trusted (false positive).</summary>
         public static void NotifyFileTrusted(string? fileName)
         {
-            Send("🔒 File Trusted",
-                 $"{fileName ?? "File"} has been marked as a false positive and will not be flagged again.",
+            Send(L.T("🔒 File Trusted"),
+                 L.T("{0} has been marked as a false positive and will not be flagged again.", fileName ?? L.T("File")),
                  audioSilent: true);
         }
 
         /// <summary>Trust was removed from a file.</summary>
         public static void NotifyTrustRemoved(string? fileName)
         {
-            Send("🔓 Trust Removed",
-                 $"{fileName ?? "File"} is no longer marked as trusted.",
+            Send(L.T("🔓 Trust Removed"),
+                 L.T("{0} is no longer marked as trusted.", fileName ?? L.T("File")),
                  audioSilent: true);
         }
 
         /// <summary>Non-fatal error the user should be aware of.</summary>
         public static void NotifyError(string message)
         {
-            Send("❌ PackItPro Error", message,
+            Send(L.T("❌ PackItPro Error"), message,
                  audioSrc: "ms-winsoundevent:Notification.Default");
         }
 
         /// <summary>Packaging failed.</summary>
         public static void NotifyPackageFailed(string reason)
         {
-            Send("❌ Packaging Failed", reason,
+            Send(L.T("❌ Packaging Failed"), reason,
                  audioSrc: "ms-winsoundevent:Notification.Default");
         }
     }

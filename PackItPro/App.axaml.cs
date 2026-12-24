@@ -4,6 +4,7 @@
 //   · Dispatcher.UnhandledException — UI-thread errors: report, stay open
 //   · AppDomain.UnhandledException  — fatal background crashes: log and crash report, the runtime then ends the process
 //   · TaskScheduler.UnobservedTaskException — fire-and-forget Task errors: log only
+using PackItPro.Localization;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -31,6 +32,7 @@ namespace PackItPro
         {
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
+                L.Use(null); // until the settings are loaded
                 var appDataDir = AppPaths.DataDir;
                 Directory.CreateDirectory(Path.Combine(appDataDir, AppConstants.CacheSubDir));
                 Directory.CreateDirectory(Path.Combine(appDataDir, AppConstants.LogsSubDir));
@@ -70,17 +72,17 @@ namespace PackItPro
                     if (Dialogs.MainWindow?.DataContext is ViewModels.MainViewModel mainVm)
                     {
                         mainVm.Error.ShowError(
-                            $"An unexpected error occurred: {e.Exception.Message}\n" +
-                            $"The app is still running. Check the log for details.");
+                            L.T("An unexpected error occurred: {0}\n" +
+                            "The app is still running. Check the log for details.", e.Exception.Message));
                     }
                     else
                     {
                         // Early startup: no main window yet.
                         NativeDialogs.ShowWarning(
-                            $"An unexpected error occurred but the application is still running.\n\n" +
-                            $"Error: {e.Exception.Message}\n\n" +
-                            $"Log: {LogConfig.LogDir}",
-                            "Unexpected Error");
+                            L.T("An unexpected error occurred but the application is still running.\n\n" +
+                            "Error: {0}\n\n" +
+                            "Log: {1}", e.Exception.Message, LogConfig.LogDir),
+                            L.T("Unexpected Error"));
                     }
                 }
                 catch { /* already logged and handled */ }

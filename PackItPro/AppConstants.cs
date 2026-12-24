@@ -44,19 +44,5 @@ namespace PackItPro
                 ".vb", ".vbe", ".jse", ".ws", ".wsf", ".wsc", ".wsh",
                 ".lnk", ".inf", ".scf",
             };
-
-
-        // ── Formatting helpers ────────────────────────────────────────────────────
-        // Single implementation — reference this instead of duplicating in every class.
-        // StubInstaller uses Util.FormatBytes (its own equivalent in the stub project).
-        public static string FormatBytes(long bytes)
-        {
-            if (bytes <= 0) return "0 B";
-            string[] suffixes = { "B", "KB", "MB", "GB", "TB" };
-            int i = 0;
-            double size = bytes;
-            while (size >= 1024 && i < suffixes.Length - 1) { size /= 1024; i++; }
-            return $"{size:0.##} {suffixes[i]}";
-        }
     }
 }

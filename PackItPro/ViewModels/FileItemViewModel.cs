@@ -3,6 +3,7 @@
 // The "Notes" field was informational only. CustomArgs lets the user override
 // the auto-detected silent arguments per file. The stub uses these in preference
 // to the auto-detected ones when present.
+using PackItPro.Localization;
 using Material.Icons;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -161,9 +162,9 @@ namespace PackItPro.ViewModels
         {
             get
             {
-                if (FlaggedByTrustedEngine) return $"MALWARE ({TrustedEngineName})";
-                if (IsTrustedFalsePositive) return "Trusted (FP)";
-                return Status.ToString();
+                if (FlaggedByTrustedEngine) return L.T("MALWARE ({0})", TrustedEngineName);
+                if (IsTrustedFalsePositive) return L.T("Trusted (FP)");
+                return L.T(Status.ToString());
             }
         }
 
@@ -172,11 +173,18 @@ namespace PackItPro.ViewModels
             get
             {
                 if (FlaggedByTrustedEngine)
-                    return $"Flagged by {TrustedEngineName} — considered real malware. Cannot be overridden.";
+                    return L.T("Flagged by {0} — considered real malware. Cannot be overridden.", TrustedEngineName);
                 if (IsTrustedFalsePositive)
-                    return "Marked as trusted false positive. Will be included in package.";
+                    return L.T("Marked as trusted false positive. Will be included in package.");
                 return "";
             }
+        }
+
+        /// <summary>After a change of the language.</summary>
+        public void RefreshTexts()
+        {
+            OnPropertyChanged(nameof(StatusDisplay));
+            OnPropertyChanged(nameof(TrustTooltip));
         }
 
         public MaterialIconKind FileTypeIcon =>

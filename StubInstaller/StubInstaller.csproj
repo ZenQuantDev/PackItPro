@@ -5,6 +5,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);STUB</DefineConstants>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 
     <!-- Windows take their view model in the constructor and are never loaded by name -->
@@ -39,6 +40,11 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+  </ItemGroup>
+
+  <!-- The same texts and languages as PackItPro -->
+  <ItemGroup>
+    <Compile Include="..\PackItPro\Localization\*.cs" LinkBase="Localization" />
   </ItemGroup>
 
   <!-- Same look as PackItPro, compiled into the stub -->

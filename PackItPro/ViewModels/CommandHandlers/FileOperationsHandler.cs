@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/FileOperationsHandler.cs
+using PackItPro.Localization;
 using PackItPro.Services;
 using PackItPro.Views;
 using System;
@@ -49,10 +50,10 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         private async Task ExecuteBrowseFilesAsync(object? parameter)
         {
-            var files = await Dialogs.OpenFilesAsync("Add Files to Package", multiple: true, startFolder: null,
-                Dialogs.FileType("All Files", "*.*"),
-                Dialogs.FileType("Installers", "*.exe", "*.msi", "*.msp", "*.msix", "*.msixbundle", "*.appx", "*.appxbundle"),
-                Dialogs.FileType("Scripts", "*.bat", "*.cmd", "*.ps1"));
+            var files = await Dialogs.OpenFilesAsync(L.T("Add Files to Package"), multiple: true, startFolder: null,
+                Dialogs.FileType(L.T("All Files"), "*.*"),
+                Dialogs.FileType(L.T("Installers"), "*.exe", "*.msi", "*.msp", "*.msix", "*.msixbundle", "*.appx", "*.appxbundle"),
+                Dialogs.FileType(L.T("Scripts"), "*.bat", "*.cmd", "*.ps1"));
             if (files.Length == 0) return;
 
             _fileList.AddFilesWithValidation(files, out var result);
@@ -75,10 +76,10 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             bool confirmed = await ConfirmDialog.ShowAsync(
                 Dialogs.Owner,
-                "Clear File List",
-                $"Remove all {_fileList.Count} file(s) from the list?",
-                confirmLabel: "Clear All",
-                cancelLabel: "Cancel",
+                L.T("Clear File List"),
+                L.T("Remove all {0} file(s) from the list?", _fileList.Count),
+                confirmLabel: L.T("Clear All"),
+                cancelLabel: L.T("Cancel"),
                 kind: ConfirmDialog.Kind.Danger);
 
             if (confirmed)
@@ -93,19 +94,19 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Nothing to Export",
-                    "No files in the list to export.",
+                    L.T("Nothing to Export"),
+                    L.T("No files in the list to export."),
                     kind: AlertDialog.Kind.Info);
                 return;
             }
 
             string? path = await Dialogs.SaveFileAsync(
-                "Export File List",
+                L.T("Export File List"),
                 $"PackItPro_FileList_{DateTime.Now:yyyyMMdd_HHmmss}",
                 "csv",
                 Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                Dialogs.FileType("CSV File", "*.csv"),
-                Dialogs.FileType("Text File", "*.txt"));
+                Dialogs.FileType(L.T("CSV File"), "*.csv"),
+                Dialogs.FileType(L.T("Text File"), "*.txt"));
             if (path == null) return;
 
             try
@@ -118,8 +119,8 @@ namespace PackItPro.ViewModels.CommandHandlers
 
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Export Complete",
-                    $"File list exported — {_fileList.Count} file(s) listed.",
+                    L.T("Export Complete"),
+                    L.T("File list exported — {0} file(s) listed.", _fileList.Count),
                     detail: path,
                     kind: AlertDialog.Kind.Success);
             }
@@ -127,8 +128,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Export Failed",
-                    $"Failed to export file list:\n{ex.Message}",
+                    L.T("Export Failed"),
+                    L.T("Failed to export file list:\n{0}", ex.Message),
                     kind: AlertDialog.Kind.Error);
             }
         }

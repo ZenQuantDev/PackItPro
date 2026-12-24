@@ -36,7 +36,8 @@ internal sealed partial class DevControlCommands(MainViewModel? vm, Func<bool>? 
     public const string ScratchRefusal = "refused: this deletes something and needs a scratch " + AppPaths.HomeVariable;
 
     // Names of commands and buttons that delete or replace data.
-    private static readonly string[] DestructiveWords = ["Delete", "Remove", "Clear", "Reset", "Install Update", "Download"];
+    private static readonly string[] DestructiveWords = ["Delete", "Remove", "Clear", "Reset", "Install Update", "Download",
+        "Удал", "Убрать", "Очист", "Скачать"];
 
     private readonly Func<bool> _isScratchHome = isScratchHome ?? (() => AppPaths.IsScratch);
 

@@ -1,4 +1,5 @@
 ﻿// PackItPro/Services/UpdateService.cs
+using PackItPro.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -117,11 +118,11 @@ namespace PackItPro.Services
             catch (HttpRequestException ex)
             {
                 return UpdateCheckResult.Error(
-                    $"Could not reach GitHub: {ex.Message}\n\nCheck your internet connection.");
+                    L.T("Could not reach GitHub: {0}\n\nCheck your internet connection.", ex.Message));
             }
             catch (Exception ex)
             {
-                return UpdateCheckResult.Error($"Unexpected error: {ex.Message}");
+                return UpdateCheckResult.Error(L.T("Unexpected error: {0}", ex.Message));
             }
         }
 
@@ -148,14 +149,14 @@ namespace PackItPro.Services
         {
             if (string.IsNullOrWhiteSpace(result.DownloadUrl))
                 return DualDownloadResult.Fail(
-                    "No download URL is available for this release.\n\n" +
+                    L.T("No download URL is available for this release.\n\n" +
                     "The release may not have a PackItPro.exe asset attached.\n" +
-                    "You can download it manually from the GitHub Releases page.");
+                    "You can download it manually from the GitHub Releases page."));
 
             if (string.IsNullOrWhiteSpace(result.ChecksumsUrl))
                 return DualDownloadResult.Fail(
-                    $"This release has no {ChecksumsName}, so the download cannot be checked.\n\n" +
-                    "You can download it manually from the GitHub Releases page.");
+                    L.T("This release has no {0}, so the download cannot be checked.\n\n" +
+                    "You can download it manually from the GitHub Releases page.", ChecksumsName));
 
             // The stub is inside PackItPro.exe. A separate copy is only updated where one exists.
             string? stubUrl = UpdaterLauncher.GetCurrentStubPath() != null ? result.StubDownloadUrl : null;
@@ -219,7 +220,7 @@ namespace PackItPro.Services
             {
                 TryDelete(mainTemp);
                 TryDelete(stubTemp);
-                return DualDownloadResult.Fail($"Download failed: {ex.Message}");
+                return DualDownloadResult.Fail(L.T("Download failed: {0}", ex.Message));
             }
         }
 
@@ -234,7 +235,7 @@ namespace PackItPro.Services
             await using var file = File.OpenRead(path);
             string actual = Convert.ToHexString(await SHA256.HashDataAsync(file, ct));
             if (!string.Equals(FindChecksum(checksums, name), actual, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException($"{name} does not match the checksum published with the release. Nothing was installed.");
+                throw new InvalidDataException(L.T("{0} does not match the checksum published with the release. Nothing was installed.", name));
         }
 
         /// <summary>The hash of one file in sha256sum format: "hash  name" or "hash *name" per line.</summary>

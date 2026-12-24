@@ -1,4 +1,5 @@
 // PackItPro/MainWindow.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -52,8 +53,8 @@ namespace PackItPro
             }
             catch (Exception ex)
             {
-                await AlertDialog.ShowAsync(this, "Initialization Error",
-                    "Failed to initialize application. The application will now close.",
+                await AlertDialog.ShowAsync(this, L.T("Initialization Error"),
+                    L.T("Failed to initialize application. The application will now close."),
                     detail: ex.Message, kind: AlertDialog.Kind.Error);
                 Dialogs.Shutdown(1);
             }
@@ -78,10 +79,10 @@ namespace PackItPro
             try
             {
                 if (error.CanRetry)
-                    retry = await ConfirmDialog.ShowAsync(null, "Something went wrong", error.ErrorMessage,
-                        confirmLabel: "Retry", cancelLabel: "Close", kind: ConfirmDialog.Kind.Danger);
+                    retry = await ConfirmDialog.ShowAsync(null, L.T("Something went wrong"), error.ErrorMessage,
+                        confirmLabel: L.T("Retry"), cancelLabel: L.T("Close"), kind: ConfirmDialog.Kind.Danger);
                 else
-                    await AlertDialog.ShowAsync(null, "Something went wrong", error.ErrorMessage, kind: AlertDialog.Kind.Error);
+                    await AlertDialog.ShowAsync(null, L.T("Something went wrong"), error.ErrorMessage, kind: AlertDialog.Kind.Error);
             }
             finally { _errorDialogOpen = false; }
             (retry ? error.RetryCommand : error.DismissErrorCommand).Execute(null);

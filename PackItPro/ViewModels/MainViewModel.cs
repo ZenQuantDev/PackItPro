@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/MainViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Services;
 using PackItPro.ViewModels.CommandHandlers;
 using System;
@@ -113,6 +114,8 @@ namespace PackItPro.ViewModels
         public ICommand SetThemeDarkCommand { get; }
         public ICommand SetThemeLightCommand { get; }
         public ICommand OpenThemesFolderCommand { get; }
+        /// <summary>Parameter: the language code, empty for the language of Windows.</summary>
+        public ICommand SetLanguageCommand { get; }
 
         // Shortcuts
         public ICommand AddShortcutCommand { get; }
@@ -145,6 +148,8 @@ namespace PackItPro.ViewModels
             ToggleThemeCommand = new RelayCommand(_ => Settings.ThemeName = ThemeService.IsDark ? "Light" : "Dark");
             SetThemeDarkCommand = new RelayCommand(_ => Settings.ThemeName = "Dark");
             SetThemeLightCommand = new RelayCommand(_ => Settings.ThemeName = "Light");
+            SetLanguageCommand = new RelayCommand(code => Settings.Language = code as string ?? "");
+            L.Live.PropertyChanged += OnLanguageChanged;
             OpenThemesFolderCommand = new RelayCommand(_ => ThemeService.OpenThemesFolder());
 
             // Initialize shortcut commands
@@ -152,6 +157,15 @@ namespace PackItPro.ViewModels
             ManageShortcutsCommand = new AsyncRelayCommand(_ => ShowShortcutsWindowAsync());
 
             _logService.Info("MainViewModel constructed");
+        }
+
+        /// <summary>The texts that view models put together; those in the windows follow by themselves.</summary>
+        private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            FileList.RefreshTexts();
+            Summary.RefreshTexts();
+            foreach (var shortcut in Shortcuts.Items) shortcut.RefreshTexts();
+            if (!Status.IsBusy && !Status.IsSuccess) Status.SetStatusReady();
         }
 
         private void EnsureAppDataDirectoryExists()
@@ -172,6 +186,8 @@ namespace PackItPro.ViewModels
 
                 await Settings.LoadSettingsAsync();
                 _logService.Info("Settings loaded");
+
+                L.Use(Settings.Language);
 
                 // Apply the saved theme preference
                 ThemeService.ApplyFromSettings(Settings.ThemeName);
@@ -199,8 +215,8 @@ namespace PackItPro.ViewModels
             catch (Exception ex)
             {
                 _logService.Error("Initialization failed", ex);
-                Status.Message = "Failed to initialize";
-                Error.ShowErrorAsync("App failed to initialize. See logs.", retryActionAsync: InitializeAsync);
+                Status.Message = L.T("Failed to initialize");
+                Error.ShowErrorAsync(L.T("App failed to initialize. See logs."), retryActionAsync: InitializeAsync);
             }
         }
 
@@ -232,7 +248,7 @@ namespace PackItPro.ViewModels
             catch (Exception ex)
             {
                 _logService.Error("Failed to open shortcuts manager", ex);
-                Error.ShowError("Could not open Shortcuts Manager. See logs for details.");
+                Error.ShowError(L.T("Could not open Shortcuts Manager. See logs for details."));
             }
         }
 
@@ -275,6 +291,7 @@ namespace PackItPro.ViewModels
             if (disposing)
             {
                 _logService.Info("Disposing MainViewModel...");
+                L.Live.PropertyChanged -= OnLanguageChanged;
                 _packagingHandler?.Dispose();
                 _virusTotalHandler?.Dispose();
                 _fileOperationsHandler?.Dispose();

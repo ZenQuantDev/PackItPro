@@ -1,9 +1,10 @@
 <!-- PackItPro/Views/UpdateAvailableWindow.axaml -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         x:Class="PackItPro.Views.UpdateAvailableWindow"
-        Title="Update Available" Width="480" Height="480"
+        Title="{loc:Loc 'Update Available'}" Width="480" Height="480"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
   <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto,Auto">
     <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,14">
@@ -11,7 +12,7 @@
         <mi:MaterialIcon Kind="ArrowUp"/>
       </Border>
       <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-        <TextBlock Classes="title" Text="Update Available"/>
+        <TextBlock Classes="title" Text="{loc:Loc 'Update Available'}"/>
         <TextBlock x:Name="SubtitleText" Classes="muted"/>
       </StackPanel>
     </Grid>
@@ -19,13 +20,13 @@
     <Border Grid.Row="1" Classes="card" Margin="0,0,0,12">
       <Grid ColumnDefinitions="*,Auto,*">
         <StackPanel HorizontalAlignment="Center" Spacing="3">
-          <TextBlock Classes="label" Text="CURRENT" HorizontalAlignment="Center"/>
+          <TextBlock Classes="label" Text="{loc:Loc 'CURRENT'}" HorizontalAlignment="Center"/>
           <TextBlock x:Name="CurrentVersionText" Classes="heading mono secondary" FontSize="15" HorizontalAlignment="Center"/>
         </StackPanel>
         <mi:MaterialIcon Grid.Column="1" Kind="ArrowRight" Width="20" Height="20" Margin="16,0"
                          Foreground="{DynamicResource AppStatusCleanColor}"/>
         <StackPanel Grid.Column="2" HorizontalAlignment="Center" Spacing="3">
-          <TextBlock Classes="label" Text="NEW" HorizontalAlignment="Center"/>
+          <TextBlock Classes="label" Text="{loc:Loc 'NEW'}" HorizontalAlignment="Center"/>
           <TextBlock x:Name="NewVersionText" Classes="heading mono clean" FontSize="15" HorizontalAlignment="Center"/>
         </StackPanel>
       </Grid>
@@ -33,7 +34,7 @@
 
     <Border Grid.Row="2" Classes="card" Margin="0,0,0,12">
       <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Classes="label" Text="RELEASE NOTES" Margin="0,0,0,6"/>
+        <TextBlock DockPanel.Dock="Top" Classes="label" Text="{loc:Loc 'RELEASE NOTES'}" Margin="0,0,0,6"/>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <TextBlock x:Name="ReleaseNotesText" Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"/>
         </ScrollViewer>
@@ -43,16 +44,16 @@
     <!-- Hidden until the download starts -->
     <StackPanel x:Name="ProgressArea" Grid.Row="3" Margin="0,0,0,12" Spacing="5" IsVisible="False">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock x:Name="ProgressLabel" Classes="secondary" FontSize="12" Text="Downloading..."/>
+        <TextBlock x:Name="ProgressLabel" Classes="secondary" FontSize="12" Text="{loc:Loc 'Downloading...'}"/>
         <TextBlock x:Name="ProgressBytes" Grid.Column="1" Classes="muted mono"/>
       </Grid>
-      <ProgressBar x:Name="DownloadBar" AutomationProperties.Name="Download progress" Height="6" Maximum="100" Foreground="{DynamicResource AppStatusCleanColor}"/>
+      <ProgressBar x:Name="DownloadBar" AutomationProperties.Name="{loc:Loc 'Download progress'}" Height="6" Maximum="100" Foreground="{DynamicResource AppStatusCleanColor}"/>
     </StackPanel>
 
     <Grid Grid.Row="4" ColumnDefinitions="*,Auto,8,Auto">
-      <Button Classes="link" Content="View on GitHub" Click="OpenBrowser_Click"/>
-      <Button x:Name="LaterButton" Grid.Column="1" Classes="secondary" Content="Later" IsCancel="True" Click="Later_Click"/>
-      <Button x:Name="InstallButton" Grid.Column="3" Classes="primary" Content="Download &amp; Install" IsDefault="True"
+      <Button Classes="link" Content="{loc:Loc 'View on GitHub'}" Click="OpenBrowser_Click"/>
+      <Button x:Name="LaterButton" Grid.Column="1" Classes="secondary" Content="{loc:Loc 'Later'}" IsCancel="True" Click="Later_Click"/>
+      <Button x:Name="InstallButton" Grid.Column="3" Classes="primary" Content="{loc:Loc 'Download &amp; Install'}" IsDefault="True"
               ToolTip.ShowOnDisabled="True" Click="Install_Click"/>
     </Grid>
   </Grid>

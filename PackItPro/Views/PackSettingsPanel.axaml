@@ -1,6 +1,7 @@
 <!-- PackItPro/Views/PackSettingsPanel.axaml -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PackItPro.Localization"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:vm="using:PackItPro.ViewModels"
              x:Class="PackItPro.Views.PackSettingsPanel"
@@ -9,70 +10,70 @@
     <StackPanel Spacing="8">
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
         <mi:MaterialIcon Classes="accent" Kind="CogOutline" Width="20" Height="20"/>
-        <TextBlock Classes="title" Text="Package Settings"/>
+        <TextBlock Classes="title" Text="{loc:Loc 'Package Settings'}"/>
       </StackPanel>
 
-      <TextBlock Classes="secondary" FontSize="12" Text="Output File Name"/>
-      <TextBox Text="{Binding Settings.OutputFileName, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Output File Name"/>
+      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Output File Name'}"/>
+      <TextBox Text="{Binding Settings.OutputFileName, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{loc:Loc 'Output File Name'}"/>
       <TextBlock Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Settings.OutputPreview}">
-        <Run Text="Will create: "/><Run Text="{Binding Settings.OutputPreview, Mode=OneWay}" FontFamily="{DynamicResource FontFamilyMono}"/>
+        <Run Text="{loc:Loc 'Will create: '}"/><Run Text="{Binding Settings.OutputPreview, Mode=OneWay}" FontFamily="{DynamicResource FontFamilyMono}"/>
       </TextBlock>
 
       <Border Classes="divider" Margin="0,8"/>
 
-      <TextBlock Classes="heading" Text="Security Options"/>
+      <TextBlock Classes="heading" Text="{loc:Loc 'Security Options'}"/>
       <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="Scan with VirusTotal" IsChecked="{Binding Settings.ScanWithVirusTotal}"
-                  ToolTip.Tip="Checks files against VirusTotal database for malware"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
-                ToolTip.Tip="Files will be checked against VirusTotal's database to ensure safety. If scanning fails, packaging continues with a warning.">
+        <CheckBox Content="{loc:Loc 'Scan with VirusTotal'}" IsChecked="{Binding Settings.ScanWithVirusTotal}"
+                  ToolTip.Tip="{loc:Loc 'Checks files against VirusTotal database for malware'}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
+                ToolTip.Tip="{loc:Loc 'Files will be checked against VirusTotal\'s database to ensure safety. If scanning fails, packaging continues with a warning.'}">
           <mi:MaterialIcon Kind="InformationOutline"/>
         </Button>
       </Grid>
       <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="Only scan executable files" IsChecked="{Binding Settings.OnlyScanExecutables}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
-                ToolTip.Tip="Only perform VirusTotal scan on files with extensions like .exe, .msi, .dll, etc. Skips other file types.">
+        <CheckBox Content="{loc:Loc 'Only scan executable files'}" IsChecked="{Binding Settings.OnlyScanExecutables}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
+                ToolTip.Tip="{loc:Loc 'Only perform VirusTotal scan on files with extensions like .exe, .msi, .dll, etc. Skips other file types.'}">
           <mi:MaterialIcon Kind="InformationOutline"/>
         </Button>
       </Grid>
       <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="Auto remove infected files" IsChecked="{Binding Settings.AutoRemoveInfectedFiles}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
-                ToolTip.Tip="Automatically removes files from the list if they are detected as infected by VirusTotal during scanning.">
+        <CheckBox Content="{loc:Loc 'Auto remove infected files'}" IsChecked="{Binding Settings.AutoRemoveInfectedFiles}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
+                ToolTip.Tip="{loc:Loc 'Automatically removes files from the list if they are detected as infected by VirusTotal during scanning.'}">
           <mi:MaterialIcon Kind="InformationOutline"/>
         </Button>
       </Grid>
 
       <Border Classes="divider" Margin="0,8"/>
 
-      <TextBlock Classes="heading" Text="Package Options"/>
+      <TextBlock Classes="heading" Text="{loc:Loc 'Package Options'}"/>
       <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="Include Winget Updater" IsChecked="{Binding Settings.IncludeWingetUpdateScript}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
-                ToolTip.Tip="Adds update_all.bat script for automatic app updates via Windows Package Manager (Winget) after installation completes.">
+        <CheckBox Content="{loc:Loc 'Include Winget Updater'}" IsChecked="{Binding Settings.IncludeWingetUpdateScript}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
+                ToolTip.Tip="{loc:Loc 'Adds update_all.bat script for automatic app updates via Windows Package Manager (Winget) after installation completes.'}">
           <mi:MaterialIcon Kind="InformationOutline"/>
         </Button>
       </Grid>
 
-      <TextBlock Classes="secondary" FontSize="12" Text="Compression Level" Margin="0,4,0,0"/>
+      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Compression Level'}" Margin="0,4,0,0"/>
       <!-- Item order matches the CompressionLevel values 0 to 3 -->
-      <ComboBox SelectedIndex="{Binding Settings.CompressionLevel}" HorizontalAlignment="Stretch" AutomationProperties.Name="Compression Level"
-                ToolTip.Tip="Choose compression method for the final .exe package">
-        <ComboBoxItem Content="None (Fastest)"
-                      ToolTip.Tip="No compression. Fastest packing, largest output. Use when packaging already-compressed files (video, installers)."/>
-        <ComboBoxItem Content="Fast (Recommended)"
-                      ToolTip.Tip="Standard DEFLATE compression (level 6). Good balance between speed and output size. Recommended for most packages."/>
-        <ComboBoxItem Content="Normal"
-                      ToolTip.Tip="DEFLATE compression (level 7). Slightly slower than Fast, somewhat smaller output."/>
-        <ComboBoxItem Content="Maximum (Smallest)"
-                      ToolTip.Tip="Maximum DEFLATE compression (level 9). Slowest packing but best compression, especially for text/source files."/>
+      <ComboBox x:Name="CompressionBox" SelectedIndex="{Binding Settings.CompressionLevel}" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc 'Compression Level'}"
+                ToolTip.Tip="{loc:Loc 'Choose compression method for the final .exe package'}">
+        <ComboBoxItem Content="{loc:Loc 'None (Fastest)'}"
+                      ToolTip.Tip="{loc:Loc 'No compression. Fastest packing, largest output. Use when packaging already-compressed files (video, installers).'}"/>
+        <ComboBoxItem Content="{loc:Loc 'Fast (Recommended)'}"
+                      ToolTip.Tip="{loc:Loc 'Standard DEFLATE compression (level 6). Good balance between speed and output size. Recommended for most packages.'}"/>
+        <ComboBoxItem Content="{loc:Loc 'Normal'}"
+                      ToolTip.Tip="{loc:Loc 'DEFLATE compression (level 7). Slightly slower than Fast, somewhat smaller output.'}"/>
+        <ComboBoxItem Content="{loc:Loc 'Maximum (Smallest)'}"
+                      ToolTip.Tip="{loc:Loc 'Maximum DEFLATE compression (level 9). Slowest packing but best compression, especially for text/source files.'}"/>
       </ComboBox>
 
       <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="Require administrator rights" IsChecked="{Binding Settings.RequiresAdmin}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More information"
-                ToolTip.Tip="Requests administrator privileges for the entire installation process. May be required by some bundled installers.">
+        <CheckBox Content="{loc:Loc 'Require administrator rights'}" IsChecked="{Binding Settings.RequiresAdmin}"/>
+        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
+                ToolTip.Tip="{loc:Loc 'Requests administrator privileges for the entire installation process. May be required by some bundled installers.'}">
           <mi:MaterialIcon Kind="InformationOutline"/>
         </Button>
       </Grid>
@@ -81,7 +82,7 @@
         <Grid ColumnDefinitions="Auto,*">
           <mi:MaterialIcon Kind="AlertOutline" Foreground="{DynamicResource AppStatusWarningColor}" VerticalAlignment="Top" Margin="0,0,8,0"/>
           <TextBlock Grid.Column="1" Classes="warning" FontSize="12" TextWrapping="Wrap">
-            <Run Text="StubInstaller will request" FontWeight="SemiBold"/><Run Text=" UAC elevation on the end-user's machine. Only enable if the bundled installers genuinely require administrator privileges."/>
+            <Run Text="{loc:Loc 'StubInstaller will request'}" FontWeight="SemiBold"/><Run Text="{loc:Loc ' UAC elevation on the end-user\'s machine. Only enable if the bundled installers genuinely require administrator privileges.'}"/>
           </TextBlock>
         </Grid>
       </Border>

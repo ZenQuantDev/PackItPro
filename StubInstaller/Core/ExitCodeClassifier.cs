@@ -1,6 +1,8 @@
 ﻿// StubInstaller/ExitCodeClassifier.cs
 // Maps installer exit codes to well-known outcomes.
 // MSI reference: https://learn.microsoft.com/en-us/windows/win32/msi/error-codes
+using StubInstaller.Localization;
+
 namespace StubInstaller.Core
 {
     internal enum ExitCodeResult
@@ -44,15 +46,15 @@ namespace StubInstaller.Core
 
         internal static string Describe(int code, string installType) => Classify(code, installType) switch
         {
-            ExitCodeResult.Success => $"Success ({code})",
-            ExitCodeResult.SuccessRebootRequired => $"Success, reboot required ({code})",
-            ExitCodeResult.SuccessRebootInitiated => $"Success, reboot initiated ({code})",
-            ExitCodeResult.AlreadyInstalled => $"Already installed — skipped ({code})",
-            ExitCodeResult.UserCancelled => $"Cancelled by user ({code})",
-            ExitCodeResult.AnotherInstallRunning => $"Another install running ({code})",
-            ExitCodeResult.WrongArguments => $"Wrong silent arguments — repackage with correct args ({code})",
-            ExitCodeResult.AccessDenied => $"Access denied — may need admin rights or file is locked ({code})",
-            _ => $"Failed ({code})",
+            ExitCodeResult.Success => L.T("Success ({0})", code),
+            ExitCodeResult.SuccessRebootRequired => L.T("Success, reboot required ({0})", code),
+            ExitCodeResult.SuccessRebootInitiated => L.T("Success, reboot initiated ({0})", code),
+            ExitCodeResult.AlreadyInstalled => L.T("Already installed — skipped ({0})", code),
+            ExitCodeResult.UserCancelled => L.T("Cancelled by user ({0})", code),
+            ExitCodeResult.AnotherInstallRunning => L.T("Another install running ({0})", code),
+            ExitCodeResult.WrongArguments => L.T("Wrong silent arguments — repackage with correct args ({0})", code),
+            ExitCodeResult.AccessDenied => L.T("Access denied — may need admin rights or file is locked ({0})", code),
+            _ => L.T("Failed ({0})", code),
         };
     }
 }

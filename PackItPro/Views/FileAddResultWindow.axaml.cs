@@ -1,4 +1,5 @@
 // PackItPro/Views/FileAddResultWindow.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Material.Icons;
@@ -22,13 +23,13 @@ namespace PackItPro.Views
 
             if (successCount == 0 && skippedCount > 0)
             {
-                w.TitleText.Text = "No Files Added";
+                w.TitleText.Text = L.T("No Files Added");
                 w.HeaderIcon.Kind = MaterialIconKind.Close;
                 w.IconBorder.Classes.Add("error");
             }
             else if (skippedCount > 0)
             {
-                w.TitleText.Text = "Files Added (with warnings)";
+                w.TitleText.Text = L.T("Files Added (with warnings)");
                 w.HeaderIcon.Kind = MaterialIconKind.AlertOutline;
                 w.IconBorder.Classes.Add("warning");
             }
@@ -39,13 +40,13 @@ namespace PackItPro.Views
 
             if (successCount > 0)
             {
-                w.SuccessCountText.Text = $"{successCount} file(s)";
+                w.SuccessCountText.Text = L.T("{0} file(s)", successCount);
                 w.SuccessBox.IsVisible = true;
             }
 
             if (skippedCount > 0)
             {
-                w.SkippedCountText.Text = $"{skippedCount} file(s)";
+                w.SkippedCountText.Text = L.T("{0} file(s)", skippedCount);
                 w.SkippedBox.IsVisible = true;
 
                 const int maxShown = 6;
@@ -53,7 +54,7 @@ namespace PackItPro.Views
 
                 if (skipReasons.Count > maxShown)
                 {
-                    w.MoreSkippedText.Text = $"…and {skipReasons.Count - maxShown} more";
+                    w.MoreSkippedText.Text = L.T("…and {0} more", skipReasons.Count - maxShown);
                     w.MoreSkippedText.IsVisible = true;
                 }
             }

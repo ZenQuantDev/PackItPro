@@ -1,4 +1,5 @@
 // PackItPro/Views/CacheViewWindow.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using System;
@@ -16,8 +17,8 @@ namespace PackItPro.Views
             _cacheFilePath = cacheFilePath;
 
             EntryCountText.Text = entryCount.ToString();
-            CacheSizeText.Text = AppConstants.FormatBytes(fileSizeBytes);
-            LastModText.Text = lastModified.ToString("MMM d\nyyyy HH:mm");
+            CacheSizeText.Text = L.FormatBytes(fileSizeBytes);
+            LastModText.Text = lastModified.ToString(L.T("MMM d\nyyyy HH:mm"), L.Culture);
             CachePathText.Text = cacheFilePath;
         }
 
@@ -34,8 +35,8 @@ namespace PackItPro.Views
             }
             catch (Exception ex)
             {
-                await AlertDialog.ShowAsync(this, "Cannot Open File",
-                    "Could not launch Notepad.",
+                await AlertDialog.ShowAsync(this, L.T("Cannot Open File"),
+                    L.T("Could not launch Notepad."),
                     detail: ex.Message, kind: AlertDialog.Kind.Error);
             }
         }

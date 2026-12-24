@@ -1,4 +1,5 @@
 ﻿// StubInstaller/Program.Startup.cs
+using StubInstaller.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -33,8 +34,8 @@ namespace StubInstaller
                 if (tampering != null)
                 {
                     StubLogger.LogError($"FATAL: {tampering}", null);
-                    ShowError($"Package integrity check failed!\n\n{tampering}\n\nInstallation cannot proceed.",
-                        "Integrity Verification Failed");
+                    ShowError(L.T("Package integrity check failed!\n\n{0}\n\nInstallation cannot proceed.", tampering),
+                        L.T("Integrity Verification Failed"));
                     return PreInstallResult.Early(1);
                 }
                 StubLogger.Log("✅ Files verified again after the restart.");
@@ -57,15 +58,15 @@ namespace StubInstaller
             {
                 StubLogger.LogError("FATAL: Payload integrity verification failed", ex);
                 ShowError(
-                    "Package integrity check failed!\n\nThe payload may have been corrupted or tampered with.\n\n" +
-                    $"Error: {ex.Message}\n\nInstallation cannot proceed.",
-                    "Integrity Verification Failed");
+                    L.T("Package integrity check failed!\n\nThe payload may have been corrupted or tampered with.\n\n" +
+                    "Error: {0}\n\nInstallation cannot proceed.", ex.Message),
+                    L.T("Integrity Verification Failed"));
                 return PreInstallResult.Early(1);
             }
             catch (Exception ex)
             {
                 StubLogger.LogError("FATAL: Failed to extract payload", ex);
-                ShowError($"Failed to extract the package payload.\n\nError: {ex.Message}", "Extraction Failed");
+                ShowError(L.T("Failed to extract the package payload.\n\nError: {0}", ex.Message), L.T("Extraction Failed"));
                 return PreInstallResult.Early(1);
             }
 
@@ -83,7 +84,7 @@ namespace StubInstaller
             {
                 StubLogger.LogError("PREREQUISITES FAILED", null);
                 foreach (var f in prereq.Failures) StubLogger.Log($"  ✗ {f}");
-                ShowError(prereq.UserMessage, "Requirements Not Met");
+                ShowError(prereq.UserMessage, L.T("Requirements Not Met"));
                 return PreInstallResult.Early(1);
             }
             StubLogger.Log("✅ Prerequisites met.");

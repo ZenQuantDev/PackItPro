@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/StatusViewModel.cs
+using PackItPro.Localization;
 using System;
 using System.ComponentModel;
 
@@ -6,7 +7,7 @@ namespace PackItPro.ViewModels
 {
     public class StatusViewModel : INotifyPropertyChanged
     {
-        private string _message = "Ready to pack files. Add files to continue.";
+        private string _message = L.T("Ready to pack files. Add files to continue.");
         private double _progressPercentage = 0.0;
         private bool _isPacking = false;
         private bool _isScanning = false;
@@ -83,7 +84,7 @@ namespace PackItPro.ViewModels
         public void SetStatusReady(string? message = null)
         {
             OperationName = "Idle";
-            Message = message ?? "Ready to create .exe package";
+            Message = message ?? L.T("Ready to create .exe package");
             // FIX: Do NOT reset ProgressPercentage here.
             // Resetting in the finally block caused the bar to flash 100% → 0%.
             // Progress resets when SetStatusPacking/Scanning begins a new run.
@@ -104,14 +105,14 @@ namespace PackItPro.ViewModels
             IsSuccess = true;
             OperationName = "Done";
             ProgressPercentage = 100;
-            Message = message ?? "Completed successfully!";
+            Message = message ?? L.T("Completed successfully!");
             _operationStartTime = null;
         }
 
         public void SetStatusScanning()
         {
             OperationName = "Scanning";
-            Message = "Scanning files with VirusTotal...";
+            Message = L.T("Scanning files with VirusTotal...");
             ProgressPercentage = 0;        // FIX: reset at START of operation
             IsScanning = true;
             IsPacking = false;
@@ -122,7 +123,7 @@ namespace PackItPro.ViewModels
         public void SetStatusPacking()
         {
             OperationName = "Packing";
-            Message = "Creating .exe package...";
+            Message = L.T("Creating .exe package...");
             ProgressPercentage = 0;        // FIX: reset at START of operation
             IsPacking = true;
             IsScanning = false;

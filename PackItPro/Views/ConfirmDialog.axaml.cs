@@ -19,15 +19,15 @@ namespace PackItPro.Views
         /// <param name="owner">Parent window. Null → the active window.</param>
         /// <param name="title">Bold title line.</param>
         /// <param name="message">Body text (wraps automatically).</param>
-        /// <param name="confirmLabel">Label for the confirm button. Defaults to "Confirm".</param>
-        /// <param name="cancelLabel">Label for the cancel button. Defaults to "Cancel".</param>
+        /// <param name="confirmLabel">Label for the confirm button.</param>
+        /// <param name="cancelLabel">Label for the cancel button.</param>
         /// <param name="kind">Controls the accent colour of the icon circle.</param>
         public static Task<bool> ShowAsync(
             Window? owner,
             string title,
             string message,
-            string confirmLabel = "Confirm",
-            string cancelLabel = "Cancel",
+            string confirmLabel,
+            string cancelLabel,
             Kind kind = Kind.Warning)
         {
             var dlg = new ConfirmDialog();

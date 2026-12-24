@@ -2,6 +2,7 @@
 // Checks system requirements before extraction begins.
 // All three checks (disk space, Windows version, architecture) run up front so
 // the user gets one clear error message instead of a mysterious mid-install failure.
+using StubInstaller.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,7 +36,7 @@ namespace StubInstaller.Core
 
             string userMessage = failures.Count == 1
                 ? failures[0]
-                : "This package cannot be installed because:\n\n" +
+                : L.T("This package cannot be installed because:\n\n") +
                   string.Join("\n\n", failures.Select((f, i) => $"{i + 1}. {f}"));
 
             return PrereqResult.Fail(failures, userMessage);
@@ -64,8 +65,8 @@ namespace StubInstaller.Core
 
             if (availableMB < neededMB)
                 failures.Add(
-                    $"Not enough disk space: {availableMB} MB available, {neededMB} MB needed. " +
-                    $"Free at least {neededMB - availableMB} MB and try again.");
+                    L.T("Not enough disk space: {0} MB available, {1} MB needed. " +
+                    "Free at least {2} MB and try again.", availableMB, neededMB, neededMB - availableMB));
         }
 
         private static void CheckWindowsVersion(
@@ -86,13 +87,13 @@ namespace StubInstaller.Core
                 19041 => "Windows 10 version 2004",
                 22000 => "Windows 11",
                 22621 => "Windows 11 22H2",
-                _ => $"build {minBuild}",
+                _ => L.T("build {0}", minBuild),
             };
 
             failures.Add(
-                $"Windows is too old: you have build {actualBuild}, " +
-                $"but {versionName} (build {minBuild}) is required. " +
-                "Please update Windows and try again.");
+                L.T("Windows is too old: you have build {0}, " +
+                "but {1} (build {2}) is required. " +
+                "Please update Windows and try again.", actualBuild, versionName, minBuild));
         }
 
         private static void CheckArchitecture(
@@ -107,8 +108,8 @@ namespace StubInstaller.Core
 
             if (manifest.RequiresX64 && !isX64)
                 failures.Add(
-                    "This package requires a 64-bit (x64) version of Windows, " +
-                    "but your system is running 32-bit.");
+                    L.T("This package requires a 64-bit (x64) version of Windows, " +
+                    "but your system is running 32-bit."));
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────

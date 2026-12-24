@@ -79,6 +79,9 @@ namespace PackItPro.Models
         /// </summary>
         public string ThemeName { get; set; } = "Dark";
 
+        /// <summary>Language of the texts ("en", "ru"). Empty: the language of Windows.</summary>
+        public string Language { get; set; } = "";
+
         /// <summary>
         /// List of recently created package paths, up to 5 most recent.
         /// Used in the File menu for quick access to recent packages.

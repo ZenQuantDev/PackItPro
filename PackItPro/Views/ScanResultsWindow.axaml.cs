@@ -1,4 +1,5 @@
 // PackItPro/Views/ScanResultsWindow.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Material.Icons;
@@ -13,25 +14,25 @@ namespace PackItPro.Views
 
         public static Task ShowInfectedAsync(Window? owner, int infected, int total, bool autoRemoved) =>
             ShowAsync(owner, "error",
-                "Threats Detected",
-                autoRemoved ? "Infected files were automatically removed" : "Review files marked as Infected",
-                total, clean: total - infected, issues: infected, issueLabel: "Infected",
+                L.T("Threats Detected"),
+                autoRemoved ? L.T("Infected files were automatically removed") : L.T("Review files marked as Infected"),
+                total, clean: total - infected, issues: infected, issueLabel: L.T("Infected"),
                 detail: autoRemoved
-                    ? $"{infected} file(s) flagged by VirusTotal were automatically removed from the package list."
-                    : "Files marked as Infected are still in the list. Remove them manually before packaging.");
+                    ? L.T("{0} file(s) flagged by VirusTotal were automatically removed from the package list.", infected)
+                    : L.T("Files marked as Infected are still in the list. Remove them manually before packaging."));
 
         public static Task ShowErrorsAsync(Window? owner, int failed, int total) =>
             ShowAsync(owner, "warning",
-                "Scan Completed with Errors",
-                "Some files could not be scanned",
-                total, clean: total - failed, issues: failed, issueLabel: "Errors",
-                detail: "Check the application log for details on which files failed and why.");
+                L.T("Scan Completed with Errors"),
+                L.T("Some files could not be scanned"),
+                total, clean: total - failed, issues: failed, issueLabel: L.T("Errors"),
+                detail: L.T("Check the application log for details on which files failed and why."));
 
         public static Task ShowCleanAsync(Window? owner, int total, int skipped) =>
             ShowAsync(owner, "success",
-                "All Files Clean",
-                skipped > 0 ? $"{skipped} file(s) skipped (non-executable)" : "No threats found",
-                total, clean: total - skipped, issues: 0, issueLabel: "Threats");
+                L.T("All Files Clean"),
+                skipped > 0 ? L.T("{0} file(s) skipped (non-executable)", skipped) : L.T("No threats found"),
+                total, clean: total - skipped, issues: 0, issueLabel: L.T("Threats"));
 
         // kind: the style class for the icon and the issue count
         private static Task ShowAsync(Window? owner, string kind, string title, string subtitle,

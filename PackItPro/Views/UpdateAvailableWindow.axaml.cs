@@ -1,4 +1,5 @@
 ﻿// PackItPro/Views/UpdateAvailableWindow.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using PackItPro.Services;
@@ -41,8 +42,8 @@ namespace PackItPro.Views
             {
                 InstallButton.IsEnabled = false;
                 ToolTip.SetTip(InstallButton,
-                    "No PackItPro.exe asset is attached to this release.\n" +
-                    "Use 'View on GitHub' to download manually.");
+                    L.T("No PackItPro.exe asset is attached to this release.\n" +
+                    "Use 'View on GitHub' to download manually."));
             }
 
             Closing += OnWindowClosing;
@@ -52,14 +53,14 @@ namespace PackItPro.Views
 
         private void PopulateFields()
         {
-            CurrentVersionText.Text = _result.CurrentVersion ?? "unknown";
-            NewVersionText.Text = _result.LatestVersion ?? "unknown";
+            CurrentVersionText.Text = _result.CurrentVersion ?? L.T("unknown");
+            NewVersionText.Text = _result.LatestVersion ?? L.T("unknown");
 
             if (_result.PublishedAt.HasValue)
-                SubtitleText.Text = $"Published {_result.PublishedAt.Value.ToLocalTime():dd MMM yyyy}";
+                SubtitleText.Text = L.T("Published {0}", _result.PublishedAt.Value.ToLocalTime().ToString("dd MMM yyyy", L.Culture));
 
             ReleaseNotesText.Text = string.IsNullOrWhiteSpace(_result.ReleaseNotes)
-                ? "No release notes provided."
+                ? L.T("No release notes provided.")
                 : _result.ReleaseNotes.Trim();
         }
 
@@ -87,8 +88,8 @@ namespace PackItPro.Views
                     DownloadBar.IsIndeterminate = false;
                     DownloadBar.Value = p.Percent;
                 }
-                ProgressBytes.Text = FormatBytes(p.BytesReceived)
-                    + (p.TotalBytes.HasValue ? $" / {FormatBytes(p.TotalBytes.Value)}" : "");
+                ProgressBytes.Text = L.FormatBytes(p.BytesReceived)
+                    + (p.TotalBytes.HasValue ? $" / {L.FormatBytes(p.TotalBytes.Value)}" : "");
             });
 
             DualDownloadResult downloadResult;
@@ -106,24 +107,24 @@ namespace PackItPro.Views
             if (!downloadResult.Success)
             {
                 ResetToIdle();
-                await AlertDialog.ShowAsync(this, "Download Failed",
-                    downloadResult.ErrorMessage ?? "Unknown error.",
+                await AlertDialog.ShowAsync(this, L.T("Download Failed"),
+                    downloadResult.ErrorMessage ?? L.T("Unknown error."),
                     kind: AlertDialog.Kind.Error);
                 return;
             }
 
             // ── Launch updater script then exit ───────────────────────────────
-            ProgressLabel.Text = "Installing...";
+            ProgressLabel.Text = L.T("Installing...");
             DownloadBar.Value = 100;
 
             string? currentExe = UpdaterLauncher.GetCurrentExePath();
             if (string.IsNullOrEmpty(currentExe))
             {
                 ResetToIdle();
-                await AlertDialog.ShowAsync(this, "Install Failed",
-                    "Could not determine the path of the running executable.\n\n" +
+                await AlertDialog.ShowAsync(this, L.T("Install Failed"),
+                    L.T("Could not determine the path of the running executable.\n\n" +
                     "The update was downloaded but could not be applied automatically.\n\n" +
-                    $"Downloaded file:\n{downloadResult.MainTempPath}",
+                    "Downloaded file:\n{0}", downloadResult.MainTempPath),
                     kind: AlertDialog.Kind.Error);
                 return;
             }
@@ -142,12 +143,12 @@ namespace PackItPro.Views
             catch (Exception ex)
             {
                 ResetToIdle();
-                await AlertDialog.ShowAsync(this, "Install Failed",
-                    "The update was downloaded but the installer script could not be launched.\n\n" +
-                    "You can apply the update manually by replacing the files below.",
-                    detail: $"Script error: {ex.Message}" +
-                            $"\nPackItPro:      {downloadResult.MainTempPath}" +
-                            $"\nStubInstaller:  {downloadResult.StubTempPath ?? "not downloaded"}",
+                await AlertDialog.ShowAsync(this, L.T("Install Failed"),
+                    L.T("The update was downloaded but the installer script could not be launched.\n\n" +
+                    "You can apply the update manually by replacing the files below."),
+                    detail: L.T("Script error: {0}" +
+                            "\nPackItPro:      {1}" +
+                            "\nStubInstaller:  {2}", ex.Message, downloadResult.MainTempPath, downloadResult.StubTempPath ?? L.T("not downloaded")),
                     kind: AlertDialog.Kind.Error);
                 return;
             }
@@ -188,15 +189,8 @@ namespace PackItPro.Views
             ProgressArea.IsVisible = false;
             DownloadBar.Value = 0;
             DownloadBar.IsIndeterminate = false;
-            ProgressLabel.Text = "Downloading...";
+            ProgressLabel.Text = L.T("Downloading...");
             ProgressBytes.Text = "";
-        }
-
-        private static string FormatBytes(long bytes)
-        {
-            if (bytes >= 1_048_576) return $"{bytes / 1_048_576.0:0.#} MB";
-            if (bytes >= 1_024) return $"{bytes / 1_024.0:0.#} KB";
-            return $"{bytes} B";
         }
     }
 }

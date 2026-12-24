@@ -1,6 +1,7 @@
 <!-- PackItPro/Views/FileListPanel.axaml -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PackItPro.Localization"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:vm="using:PackItPro.ViewModels"
              xmlns:models="using:PackItPro.Models"
@@ -53,11 +54,11 @@
                 HorizontalAlignment="Center" Background="{DynamicResource AppPanelHoverColor}">
           <mi:MaterialIcon Classes="accent" Kind="PackageVariantClosed" Width="44" Height="44"/>
         </Border>
-        <TextBlock Text="Drop Your Files Here" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
-        <TextBlock Classes="muted" FontSize="13" Text="Drag and drop files or folders here" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+        <TextBlock Text="{loc:Loc 'Drop Your Files Here'}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+        <TextBlock Classes="muted" FontSize="13" Text="{loc:Loc 'Drag and drop files or folders here'}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
         <TextBlock Classes="muted" HorizontalAlignment="Center" Margin="0,0,0,18"
-                   Text="{Binding Settings.SettingsModel.MaxFilesInList, StringFormat='Maximum {0} files per package'}"/>
-        <Button Classes="primary" Content="Browse Files" Command="{Binding BrowseFilesCommand}"
+                   Text="{Binding Summary.MaxFilesText}"/>
+        <Button Classes="primary" Content="{loc:Loc 'Browse Files'}" Command="{Binding BrowseFilesCommand}"
                 HorizontalAlignment="Center" MinHeight="40" Padding="24,0" FontSize="14"/>
       </StackPanel>
 
@@ -66,15 +67,15 @@
         <Border BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1" Padding="0,4,0,8" Margin="0,0,0,4">
           <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34">
             <mi:MaterialIcon Classes="muted" Kind="FileOutline" Width="14" Height="14" HorizontalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Classes="label" Text="File Name" Margin="8,0"/>
-            <TextBlock Grid.Column="2" Classes="label" Text="Size" Margin="8,0"/>
-            <TextBlock Grid.Column="3" Classes="label" Text="Status" Margin="8,0"/>
-            <TextBlock Grid.Column="4" Classes="label" Text="Custom Args" Margin="8,0"/>
+            <TextBlock Grid.Column="1" Classes="label" Text="{loc:Loc 'File Name'}" Margin="8,0"/>
+            <TextBlock Grid.Column="2" Classes="label" Text="{loc:Loc 'Size'}" Margin="8,0"/>
+            <TextBlock Grid.Column="3" Classes="label" Text="{loc:Loc 'Status'}" Margin="8,0"/>
+            <TextBlock Grid.Column="4" Classes="label" Text="{loc:Loc 'Custom Args'}" Margin="8,0"/>
           </Grid>
         </Border>
 
         <Panel Grid.Row="1">
-          <ListBox x:Name="FileListBox" AutomationProperties.Name="Files" Background="Transparent" BorderThickness="0" Padding="0"
+          <ListBox x:Name="FileListBox" AutomationProperties.Name="{loc:Loc 'Files'}" Background="Transparent" BorderThickness="0" Padding="0"
                    ItemsSource="{Binding FileList.Items}" KeyDown="FileListBox_KeyDown"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemsPanel>
@@ -83,11 +84,11 @@
             </ListBox.ItemsPanel>
             <ListBox.ContextMenu>
               <ContextMenu Opening="ContextMenu_Opening">
-                <MenuItem x:Name="MarkTrustedItem" Header="Mark as Trusted (False Positive)">
+                <MenuItem x:Name="MarkTrustedItem" Header="{loc:Loc 'Mark as Trusted (False Positive)'}">
                   <MenuItem.Icon><mi:MaterialIcon Kind="ShieldCheckOutline"/></MenuItem.Icon>
                 </MenuItem>
                 <Separator/>
-                <MenuItem x:Name="RemoveTrustItem" Header="Remove Trust">
+                <MenuItem x:Name="RemoveTrustItem" Header="{loc:Loc 'Remove Trust'}">
                   <MenuItem.Icon><mi:MaterialIcon Kind="ShieldOffOutline"/></MenuItem.Icon>
                 </MenuItem>
               </ContextMenu>
@@ -117,10 +118,10 @@
                     <TextBlock Text="{Binding StatusDisplay}"/>
                   </Border>
                   <TextBox Grid.Column="4" Classes="quiet" Text="{Binding CustomArgs, UpdateSourceTrigger=LostFocus}"
-                           PlaceholderText="Override args…" AutomationProperties.Name="Custom Args" MaxLength="120" MinWidth="0" VerticalAlignment="Center"
-                           ToolTip.Tip="Override auto-detected silent args (e.g. /S /D=C:\MyApp)"/>
+                           PlaceholderText="{loc:Loc 'Override args…'}" AutomationProperties.Name="{loc:Loc 'Custom Args'}" MaxLength="120" MinWidth="0" VerticalAlignment="Center"
+                           ToolTip.Tip="{loc:Loc 'Override auto-detected silent args (e.g. /S /D=C:\\MyApp)'}"/>
                   <Button Grid.Column="5" Classes="icon danger" Command="{Binding RemoveCommand}"
-                          ToolTip.Tip="Remove" AutomationProperties.Name="Remove file">
+                          ToolTip.Tip="{loc:Loc 'Remove'}" AutomationProperties.Name="{loc:Loc 'Remove file'}">
                     <mi:MaterialIcon Kind="TrashCanOutline"/>
                   </Button>
                 </Grid>

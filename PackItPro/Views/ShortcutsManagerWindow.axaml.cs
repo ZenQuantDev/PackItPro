@@ -1,4 +1,5 @@
 // PackItPro/Views/ShortcutsManagerWindow.axaml.cs
+using PackItPro.Localization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using PackItPro.Services;
@@ -25,9 +26,9 @@ namespace PackItPro.Views
         {
             if ((sender as Control)?.DataContext is not ShortcutViewModel vm) return;
 
-            var files = await Dialogs.OpenFilesAsync("Select target executable", multiple: false, startFolder: null,
-                Dialogs.FileType("Executables", "*.exe"),
-                Dialogs.FileType("All files", "*.*"));
+            var files = await Dialogs.OpenFilesAsync(L.T("Select target executable"), multiple: false, startFolder: null,
+                Dialogs.FileType(L.T("Executables"), "*.exe"),
+                Dialogs.FileType(L.T("All files"), "*.*"));
             if (files.Length > 0)
                 vm.TargetPath = files[0];
         }

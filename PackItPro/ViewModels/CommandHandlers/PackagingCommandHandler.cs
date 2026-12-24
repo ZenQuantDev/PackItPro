@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/PackagingCommandHandler.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.Views;
@@ -75,7 +76,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 if (!_settings.ValidateSettings(out var settingsError))
                 {
-                    _error.ShowError($"Cannot create package: {settingsError}");
+                    _error.ShowError(L.T("Cannot create package: {0}", settingsError));
                     return;
                 }
 
@@ -88,7 +89,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                     var details = string.Join("\n", invalidShortcuts.Select((s, i) =>
                         $"  {i + 1}. {s.Name}: {s.ValidationError}"));
                     _error.ShowError(
-                        $"Cannot create package: {invalidShortcuts.Count} shortcut(s) have validation errors:\n\n{details}");
+                        L.T("Cannot create package: {0} shortcut(s) have validation errors:\n\n{1}", invalidShortcuts.Count, details));
                     return;
                 }
 
@@ -100,11 +101,11 @@ namespace PackItPro.ViewModels.CommandHandlers
                 if (!accepted) return;
 
                 string? target = await Dialogs.SaveFileAsync(
-                    "Save Package",
+                    L.T("Save Package"),
                     $"{(string.IsNullOrWhiteSpace(_settings.OutputFileName) ? "Package" : _settings.OutputFileName)}_{DateTime.Now:yyyyMMdd_HHmmss}.exe",
                     "exe",
                     _settings.OutputLocation,
-                    Dialogs.FileType("PackItPro Executable", "*.exe"));
+                    Dialogs.FileType(L.T("PackItPro Executable"), "*.exe"));
                 if (target == null) return;
 
                 _status.SetStatusPacking();
@@ -150,17 +151,17 @@ namespace PackItPro.ViewModels.CommandHandlers
                 _settings.OutputFileName = string.Empty;
                 _settings.SettingsModel.AddRecentPackage(outputPath);
                 _settings.SaveSettings();
-                _status.SetStatusSuccess($"Package created — {Path.GetFileName(outputPath)}");
+                _status.SetStatusSuccess(L.T("Package created — {0}", Path.GetFileName(outputPath)));
                 RaiseCanExecuteChanged();
 
                 ToastService.NotifyPackageCreated(Path.GetFileName(outputPath), outputPath);
 
                 bool openFolder = await ConfirmDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Package Created",
-                    $"Package saved successfully.\n\n{outputPath}",
-                    confirmLabel: "Open Folder",
-                    cancelLabel: "Close",
+                    L.T("Package Created"),
+                    L.T("Package saved successfully.\n\n{0}", outputPath),
+                    confirmLabel: L.T("Open Folder"),
+                    cancelLabel: L.T("Close"),
                     kind: ConfirmDialog.Kind.Info);
 
                 if (openFolder) await OpenFolderAndSelectAsync(outputPath);
@@ -168,7 +169,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             catch (OperationCanceledException)
             {
                 _log.Info("Package creation cancelled.");
-                endMessage = "Packaging cancelled.";
+                endMessage = L.T("Packaging cancelled.");
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("StubInstaller.exe not found"))
             {
@@ -178,29 +179,29 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 _log.Error("Packaging failed — file locked", ex);
                 _error.ShowErrorAsync(
-                    "Cannot create package: a file is locked by another program.\n\n" +
-                    "Close any programs using your installer files and try again.",
+                    L.T("Cannot create package: a file is locked by another program.\n\n" +
+                    "Close any programs using your installer files and try again."),
                     retryActionAsync: () => ExecutePackAsync(null));
             }
             catch (IOException ex) when (IsDiskFull(ex))
             {
                 _log.Error("Packaging failed — disk full", ex);
-                _error.ShowError("Cannot create package: disk is full.\n\nFree up space and try again.");
+                _error.ShowError(L.T("Cannot create package: disk is full.\n\nFree up space and try again."));
             }
             catch (UnauthorizedAccessException ex)
             {
                 _log.Error("Packaging failed — access denied", ex);
                 _error.ShowErrorAsync(
-                    "Cannot create package: access denied.\n\n" +
-                    "Check write permissions on the output folder, or run PackItPro as Administrator.",
+                    L.T("Cannot create package: access denied.\n\n" +
+                    "Check write permissions on the output folder, or run PackItPro as Administrator."),
                     retryActionAsync: () => ExecutePackAsync(null));
             }
             catch (Exception ex)
             {
                 _log.Error("Packaging failed", ex);
-                endMessage = "Packaging failed.";
+                endMessage = L.T("Packaging failed.");
                 _error.ShowErrorAsync(
-                    $"Failed to create package.\n\nError: {ex.Message}\n\nCheck logs for details.",
+                    L.T("Failed to create package.\n\nError: {0}\n\nCheck logs for details.", ex.Message),
                     retryActionAsync: () => ExecutePackAsync(null));
             }
             finally
@@ -222,8 +223,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             }
 
             var files = await Dialogs.OpenFilesAsync(
-                "Select a PackItPro package to locate", multiple: false, _settings.OutputLocation,
-                Dialogs.FileType("Executable Files", "*.exe"));
+                L.T("Select a PackItPro package to locate"), multiple: false, _settings.OutputLocation,
+                Dialogs.FileType(L.T("Executable Files"), "*.exe"));
             if (files.Length > 0 && File.Exists(files[0])) await OpenFolderAndSelectAsync(files[0]);
         }
 
@@ -244,8 +245,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "Cannot Open Explorer",
-                    "Could not open File Explorer.",
+                    L.T("Cannot Open Explorer"),
+                    L.T("Could not open File Explorer."),
                     detail: filePath + "\n\n" + ex.Message,
                     kind: AlertDialog.Kind.Error);
             }
@@ -255,11 +256,11 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             _log.Error("StubInstaller.exe not found", ex);
             _error.ShowError(
-                "StubInstaller.exe was not found.\n\n" +
+                L.T("StubInstaller.exe was not found.\n\n" +
                 "Fix:\n" +
                 "1. Run:  .\\build.ps1 -SkipPackItPro\n" +
                 "   This publishes StubInstaller and copies it to Resources\\\n\n" +
-                "2. Rebuild PackItPro.");
+                "2. Rebuild PackItPro."));
         }
 
         private static bool IsFileLocked(IOException ex)

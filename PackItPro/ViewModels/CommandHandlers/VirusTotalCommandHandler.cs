@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/VirusTotalCommandHandler.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.Views;
@@ -103,15 +104,15 @@ namespace PackItPro.ViewModels.CommandHandlers
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                endMessage = "Scan cancelled.";
+                endMessage = L.T("Scan cancelled.");
                 _logService.Info("[VirusTotalCommandHandler] Virus scan was cancelled.");
             }
             catch (Exception ex)
             {
                 _logService.Error("[VirusTotalCommandHandler] Scan operation failed unexpectedly", ex);
-                endMessage = $"Scan failed: {ex.Message}";
+                endMessage = L.T("Scan failed: {0}", ex.Message);
                 _error.ShowError(
-                    $"Virus scan failed: {ex.Message}",
+                    L.T("Virus scan failed: {0}", ex.Message),
                     retryAction: () => _ = ExecuteScanFilesCommandAsync(parameter));
             }
             finally
@@ -128,7 +129,7 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             if (string.IsNullOrWhiteSpace(_settings.VirusTotalApiKey))
             {
-                _error.ShowError("VirusTotal API key is required for scanning.\nSet it in Settings > VirusTotal API Key.");
+                _error.ShowError(L.T("VirusTotal API key is required for scanning.\nSet it in Settings > VirusTotal API Key."));
                 return;
             }
 
@@ -140,8 +141,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 await AlertDialog.ShowAsync(
                     Dialogs.Owner,
-                    "No Files to Scan",
-                    "No scannable files found.\n\nEnable 'Scan all files' in settings to include non-executables.",
+                    L.T("No Files to Scan"),
+                    L.T("No scannable files found.\n\nTurn off 'Only scan executable files' to include the others."),
                     kind: AlertDialog.Kind.Info);
                 return;
             }
@@ -150,7 +151,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             var items = _fileList.Items.ToList();
 
             ToastService.NotifyScanStarted(totalFiles);
-            _status.Message = $"Scanning {totalFiles} file(s) with VirusTotal...";
+            _status.Message = L.T("Scanning {0} file(s) with VirusTotal...", totalFiles);
 
             int processed = 0, failedCount = 0, skippedCount = 0, trustedCount = 0;
             var infectedFiles = new List<FileItemViewModel>();
@@ -166,7 +167,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                     item.Status = FileStatusEnum.Skipped;
                     skippedCount++;
                     processed++;
-                    _status.Message = $"Scanning {totalFiles} file(s)... ({skippedCount} skipped)";
+                    _status.Message = L.T("Scanning {0} file(s)... ({1} skipped)", totalFiles, skippedCount);
                     UpdateProgress(processed, items.Count);
                     continue;
                 }
@@ -245,13 +246,13 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             // Build a meaningful completion message
             var parts = new List<string>();
-            if (failedCount > 0) parts.Add($"{failedCount} error(s)");
-            if (trustedCount > 0) parts.Add($"{trustedCount} trusted (skipped)");
-            if (skippedCount > 0) parts.Add($"{skippedCount} non-exe skipped");
+            if (failedCount > 0) parts.Add(L.T("{0} error(s)", failedCount));
+            if (trustedCount > 0) parts.Add(L.T("{0} trusted (skipped)", trustedCount));
+            if (skippedCount > 0) parts.Add(L.T("{0} non-exe skipped", skippedCount));
 
             var scanSummary = parts.Count > 0
-                ? $"Scan completed — {string.Join(", ", parts)}. Check log."
-                : "Scan completed successfully.";
+                ? L.T("Scan completed — {0}. Check log.", string.Join(", ", parts))
+                : L.T("Scan completed successfully.");
 
             // SetStatusSuccess holds the progress bar at 100% with a green "Done" state.
             // Mirrors what PackagingCommandHandler does after a successful pack.

@@ -1,5 +1,6 @@
 ﻿// StubInstaller/Core/ElevationHelper.cs
 // Admin detection and UAC elevation restart.
+using StubInstaller.Localization;
 using StubInstaller.Infrastrucure;
 using System;
 using System.ComponentModel;
@@ -40,8 +41,8 @@ namespace StubInstaller.Core
             {
                 StubLogger.LogError("Restart as administrator failed", ex);
                 NativeDialogs.ShowError(
-                    "Administrator rights are required but were denied.\n\nInstallation cancelled.",
-                    "PackItPro — UAC Denied");
+                    L.T("Administrator rights are required but were denied.\n\nInstallation cancelled."),
+                    L.T("PackItPro — UAC Denied"));
                 return false;
             }
         }

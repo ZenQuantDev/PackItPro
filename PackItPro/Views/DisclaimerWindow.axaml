@@ -1,59 +1,60 @@
 <!-- PackItPro/Views/DisclaimerWindow.axaml -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         x:Class="PackItPro.Views.DisclaimerWindow"
-        Title="PackItPro Safety Notice" Width="500" Height="560"
+        Title="{loc:Loc 'PackItPro Safety Notice'}" Width="500" Height="560"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
   <Grid Margin="20" RowDefinitions="Auto,*,Auto,Auto">
     <StackPanel Margin="0,0,0,16" Spacing="4">
-      <TextBlock Classes="title" Text="Packaging Disclaimer"/>
-      <TextBlock Classes="muted" Text="Please read before proceeding."/>
+      <TextBlock Classes="title" Text="{loc:Loc 'Packaging Disclaimer'}"/>
+      <TextBlock Classes="muted" Text="{loc:Loc 'Please read before proceeding.'}"/>
     </StackPanel>
 
     <ScrollViewer Grid.Row="1" Margin="0,0,0,14" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="8">
         <Border Classes="card">
           <StackPanel Spacing="6">
-            <TextBlock Classes="label" Text="YOUR RESPONSIBILITY"/>
+            <TextBlock Classes="label" Text="{loc:Loc 'YOUR RESPONSIBILITY'}"/>
             <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="You are solely responsible for the content of any package you create. PackItPro bundles files as-is and does not inspect, modify, or validate their behaviour beyond hash verification and optional VirusTotal scanning."/>
+                       Text="{loc:Loc 'You are solely responsible for the content of any package you create. PackItPro bundles files as-is and does not inspect, modify, or validate their behaviour beyond hash verification and optional VirusTotal scanning.'}"/>
           </StackPanel>
         </Border>
         <Border Classes="card">
           <StackPanel Spacing="6">
-            <TextBlock Classes="label" Text="LEGAL USE ONLY"/>
+            <TextBlock Classes="label" Text="{loc:Loc 'LEGAL USE ONLY'}"/>
             <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="You confirm that you have the legal right to distribute every file included in this package. Distributing malware, unlicensed software, or files you do not own or have permission to redistribute may violate applicable laws. ZenQuant and PackItPro accept no liability for misuse."/>
+                       Text="{loc:Loc 'You confirm that you have the legal right to distribute every file included in this package. Distributing malware, unlicensed software, or files you do not own or have permission to redistribute may violate applicable laws. ZenQuant and PackItPro accept no liability for misuse.'}"/>
           </StackPanel>
         </Border>
         <Border Classes="card">
           <StackPanel Spacing="6">
-            <TextBlock Classes="label" Text="SCANNING LIMITATIONS"/>
+            <TextBlock Classes="label" Text="{loc:Loc 'SCANNING LIMITATIONS'}"/>
             <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="VirusTotal scanning reduces risk but does not guarantee safety. A clean result does not mean a file is safe — only that it was not detected by the engines queried at this time. New threats may not yet be in vendor databases."/>
+                       Text="{loc:Loc 'VirusTotal scanning reduces risk but does not guarantee safety. A clean result does not mean a file is safe — only that it was not detected by the engines queried at this time. New threats may not yet be in vendor databases.'}"/>
           </StackPanel>
         </Border>
         <!-- Shown only when relevant -->
         <Border x:Name="UnscannedWarningBorder" Classes="card warning" IsVisible="False">
           <StackPanel Spacing="6">
-            <TextBlock Classes="label warning" Text="UNSCANNED FILES"/>
+            <TextBlock Classes="label warning" Text="{loc:Loc 'UNSCANNED FILES'}"/>
             <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="One or more files in your list have not been scanned. Consider running a VirusTotal scan before packaging."/>
+                       Text="{loc:Loc 'One or more files in your list have not been scanned. Consider running a VirusTotal scan before packaging.'}"/>
           </StackPanel>
         </Border>
         <Border x:Name="AdminWarningBorder" Classes="card warning" IsVisible="False">
           <StackPanel Spacing="6">
-            <TextBlock Classes="label warning" Text="ADMINISTRATOR PRIVILEGES"/>
+            <TextBlock Classes="label warning" Text="{loc:Loc 'ADMINISTRATOR PRIVILEGES'}"/>
             <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="This package is configured to request administrator privileges on the target machine. Only proceed if elevated permissions are genuinely required by the bundled installers."/>
+                       Text="{loc:Loc 'This package is configured to request administrator privileges on the target machine. Only proceed if elevated permissions are genuinely required by the bundled installers.'}"/>
           </StackPanel>
         </Border>
         <Border x:Name="InfectedWarningBorder" Classes="card error" IsVisible="False">
           <StackPanel Spacing="6">
-            <TextBlock Classes="label error" Text="INFECTED FILES DETECTED"/>
+            <TextBlock Classes="label error" Text="{loc:Loc 'INFECTED FILES DETECTED'}"/>
             <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="One or more files in your list were flagged by VirusTotal. Packaging infected files is strongly discouraged. Remove or review them before proceeding."/>
+                       Text="{loc:Loc 'One or more files in your list were flagged by VirusTotal. Packaging infected files is strongly discouraged. Remove or review them before proceeding.'}"/>
           </StackPanel>
         </Border>
       </StackPanel>
@@ -61,12 +62,12 @@
 
     <Border Grid.Row="2" Classes="card" Margin="0,0,0,14">
       <TextBlock Classes="muted" TextWrapping="Wrap"
-                 Text="By clicking Accept &amp; Continue you confirm you have read and understood the above."/>
+                 Text="{loc:Loc 'By clicking Accept &amp; Continue you confirm you have read and understood the above.'}"/>
     </Border>
 
     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Classes="secondary" Content="Cancel" IsCancel="True" Click="Cancel_Click"/>
-      <Button Classes="primary" Content="Accept &amp; Continue" IsDefault="True" Click="Accept_Click"/>
+      <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
+      <Button x:Name="AcceptButton" Classes="primary" Content="{loc:Loc 'Accept &amp; Continue'}" IsDefault="True" Click="Accept_Click"/>
     </StackPanel>
   </Grid>
 </Window>

@@ -1,4 +1,5 @@
 ﻿// StubInstaller/Program.Dialogs.cs
+using StubInstaller.Localization;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
 using System.IO;
@@ -18,13 +19,13 @@ namespace StubInstaller
                 string? desktopPath = StubLogger.TryCopyLogToDesktop(Constants.DesktopLogPrefix);
                 if (desktopPath != null)
                 {
-                    message += $"\n\nLog saved to Desktop:\n{Path.GetFileName(desktopPath)}";
+                    message += L.T("\n\nLog saved to Desktop:\n{0}", Path.GetFileName(desktopPath));
                     NativeDialogs.SetClipboardText(desktopPath);
                 }
                 else if (!string.IsNullOrEmpty(StubLogger.LogPath))
                 {
                     NativeDialogs.SetClipboardText(StubLogger.LogPath);
-                    message += "\n\n(Log path copied to clipboard)";
+                    message += L.T("\n\n(Log path copied to clipboard)");
                 }
             }
             catch { }

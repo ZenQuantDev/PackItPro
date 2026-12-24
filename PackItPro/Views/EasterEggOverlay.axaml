@@ -3,6 +3,7 @@
      Hardcoded Miku-teal colors so it looks correct in both themes. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PackItPro.Localization"
              x:Class="PackItPro.Views.EasterEggOverlay">
   <UserControl.Styles>
     <!-- Slide in, hold, fade out: 4.6 s in total -->
@@ -46,7 +47,7 @@
         </Grid>
         <TextBlock Text="ミク" FontSize="44" HorizontalAlignment="Center" Foreground="#39D4C8"/>
         <TextBlock Text="(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧" FontSize="19" HorizontalAlignment="Center" Foreground="#5BE0D8" Margin="0,4,0,12"/>
-        <TextBlock Text="You found the secret! ✨" FontSize="16" FontWeight="SemiBold" Foreground="White"
+        <TextBlock Text="{loc:Loc 'You found the secret! ✨'}" FontSize="16" FontWeight="SemiBold" Foreground="White"
                    HorizontalAlignment="Center" Margin="0,0,0,10"/>
         <TextBlock x:Name="QuoteText" FontSize="12" Foreground="#8EB8B6" HorizontalAlignment="Center"
                    TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360" Margin="0,0,0,10"/>
