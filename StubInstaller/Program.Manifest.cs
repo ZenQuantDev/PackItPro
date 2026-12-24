@@ -71,13 +71,10 @@ namespace StubInstaller
         }
 
         /// <summary>
-        /// Moves the bootstrap log (written to %TEMP% before extraction) into the
-        /// temp directory so it's co-located with the extracted files and cleaned up
-        /// together with them.
+        /// Goes on with the log in another place, such as the folder of the extracted files, which is deleted at the end.
         /// </summary>
-        private static void MigrateLogToTempDir(string tempDir)
+        private static void MoveLog(string newLogPath)
         {
-            string newLogPath = Path.Combine(tempDir, Constants.LogFileName);
             try
             {
                 string existing = !string.IsNullOrEmpty(StubLogger.LogPath) && File.Exists(StubLogger.LogPath)

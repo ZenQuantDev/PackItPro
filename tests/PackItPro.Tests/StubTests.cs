@@ -11,6 +11,7 @@ public class StubTests
     [InlineData(8, "vcredist", true)]
     [InlineData(8, "inno", false)] // Inno: needs a restart first, nothing was installed
     [InlineData(8, "msi", false)]
+    [InlineData(8, "exe", false)]
     [InlineData(1638, "burn", true)] // the same or a newer version is there
     [InlineData(1638, "msi", false)]
     [InlineData(1602, "msi", false)]
@@ -48,6 +49,14 @@ public class StubTests
 
         var missing = new ManifestFile { Name = "gone.exe" };
         Assert.Equal(-1, await InstallerRunner.RunSingleInstallerAsync(missing, Path.Combine(dir, "gone.exe"), [], dir, _ => { }, _ => { }));
+    }
+
+    [Fact]
+    public void Too_little_disk_space_stops_the_package_before_it_unpacks()
+    {
+        PrerequisiteChecker.CheckDiskSpace(@"C:\", 1L << 30, _ => { }, freeBytes: 3L << 30); // needs 2 GB + 512 MB
+        var ex = Assert.Throws<IOException>(() => PrerequisiteChecker.CheckDiskSpace(@"C:\", 1L << 30, _ => { }, freeBytes: 2L << 30));
+        Assert.Contains("512 MB", ex.Message);
     }
 
     [Fact]

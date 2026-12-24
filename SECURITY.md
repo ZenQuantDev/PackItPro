@@ -8,7 +8,7 @@ Only the latest release gets fixes.
 
 - A package runs the installers inside it with the rights of the person who starts it, or as administrator if the package asks for it. PackItPro does not make an installer safe.
 - Packages and PackItPro itself are not code-signed. The SHA-256 checks find damaged or changed files, but they do not prove who made a package.
-- After the restart as administrator, the package checks the extracted files again before it installs anything.
+- After the restart as administrator, the package unpacks itself again into a folder only administrators can write to, and checks the files before it installs anything.
 - The updater installs a new version only if it matches `SHA256SUMS.txt` of the same release. Both come from GitHub, so this finds damaged downloads, not a taken-over account.
 - A VirusTotal scan lowers the risk. A clean result is not a guarantee.
 - The VirusTotal API key is stored encrypted for your Windows account (DPAPI).

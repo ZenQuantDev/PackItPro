@@ -17,31 +17,21 @@ namespace StubInstaller
     {
         /// <summary>
         /// Runs Steps 1-4 synchronously before the window opens:
-        /// extraction → manifest load → prerequisites → elevation check.
+        /// Windows version → extraction → manifest load → elevation check.
         /// Returns Early(code) on any failure or elevation re-launch.
         /// Returns Ready(tempDir, manifest) when the window should open.
         /// </summary>
         private static PreInstallResult RunPreInstallSteps(
             bool isElevatedResume, string? resumeTempDir, string? manifestHash)
         {
-            if (isElevatedResume)
+            string? tooOld = PrerequisiteChecker.CheckWindowsVersion(StubLogger.Log);
+            if (tooOld != null)
             {
-                var manifest = LoadManifestSync(resumeTempDir!);
-                if (manifest == null) return PreInstallResult.Early(1);
-
-                // Other programs could write to the folder while the UAC prompt was open.
-                string? tampering = IntegrityChecker.FindTampering(resumeTempDir!, manifestHash, manifest.SHA256Checksum);
-                if (tampering != null)
-                {
-                    StubLogger.LogError($"FATAL: {tampering}", null);
-                    ShowError(L.T("Package integrity check failed!\n\n{0}\n\nInstallation cannot proceed.", tampering),
-                        L.T("Integrity Verification Failed"));
-                    return PreInstallResult.Early(1);
-                }
-                StubLogger.Log("✅ Files verified again after the restart.");
-                _extractedDir = resumeTempDir;
-                return PreInstallResult.Ready(resumeTempDir!, manifest);
+                ShowError(tooOld, L.T("Requirements Not Met"));
+                return PreInstallResult.Early(1);
             }
+
+            if (isElevatedResume) DropFirstCopy(resumeTempDir!, manifestHash);
 
             // STEPS 1+2 — Extract payload
             StubLogger.Log("");
@@ -51,7 +41,7 @@ namespace StubInstaller
             {
                 tempDir = PayloadExtractor.ExtractAndDecompressPayload();
                 _extractedDir = tempDir;
-                MigrateLogToTempDir(tempDir);
+                MoveLog(Path.Combine(tempDir, Constants.LogFileName));
                 StubLogger.Log($"✅ Extracted to: {tempDir}");
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("PAYLOAD INTEGRITY CHECK FAILED"))
@@ -76,18 +66,19 @@ namespace StubInstaller
             var mf = LoadManifestSync(tempDir);
             if (mf == null) return PreInstallResult.Early(1);
 
-            // STEP 3.5 — Prerequisites
-            StubLogger.Log("");
-            StubLogger.Log("STEP 3.5: Checking prerequisites...");
-            var prereq = PrerequisiteChecker.Check(mf, tempDir, StubLogger.Log);
-            if (!prereq.Passed)
+            if (isElevatedResume)
             {
-                StubLogger.LogError("PREREQUISITES FAILED", null);
-                foreach (var f in prereq.Failures) StubLogger.Log($"  ✗ {f}");
-                ShowError(prereq.UserMessage, L.T("Requirements Not Met"));
-                return PreInstallResult.Early(1);
+                // The package on the disk must still be the one that asked for administrator rights.
+                string? tampering = IntegrityChecker.FindTampering(tempDir, manifestHash, mf.SHA256Checksum);
+                if (tampering != null)
+                {
+                    StubLogger.LogError($"FATAL: {tampering}", null);
+                    ShowError(L.T("Package integrity check failed!\n\n{0}\n\nInstallation cannot proceed.", tampering),
+                        L.T("Integrity Verification Failed"));
+                    return PreInstallResult.Early(1);
+                }
+                StubLogger.Log("✅ Files verified again after the restart.");
             }
-            StubLogger.Log("✅ Prerequisites met.");
 
             // STEP 4 — Elevation
             // Trigger a global elevation restart if EITHER:
@@ -101,8 +92,9 @@ namespace StubInstaller
             StubLogger.Log("");
             StubLogger.Log("STEP 4: Checking administrator rights...");
             bool anyFileNeedsAdmin = mf.Files.Any(f => f.RequiresAdmin);
+            // Only once: with UAC switched off the restarted copy has no more rights than this one.
             bool needsGlobalElevation = (mf.RequiresAdmin || anyFileNeedsAdmin)
-                                        && !ElevationHelper.IsRunningAsAdmin();
+                                        && !isElevatedResume && !ElevationHelper.IsRunningAsAdmin();
             if (needsGlobalElevation)
             {
                 string reason = mf.RequiresAdmin
@@ -114,6 +106,24 @@ namespace StubInstaller
             StubLogger.Log($"✅ Running as admin: {ElevationHelper.IsRunningAsAdmin()}");
 
             return PreInstallResult.Ready(tempDir, mf);
+        }
+
+        /// <summary>
+        /// After the restart as administrator: the first copy lies where other programs of the user can write to, so
+        /// it is deleted and the package unpacks itself again. Only a folder of this very package is deleted.
+        /// </summary>
+        private static void DropFirstCopy(string folder, string? manifestHash)
+        {
+            MoveLog(Path.Combine(Path.GetTempPath(), $"PackItPro_Stub_{Guid.NewGuid():N}.log"));
+            try
+            {
+                if (string.Equals(IntegrityChecker.HashManifest(folder), manifestHash, StringComparison.OrdinalIgnoreCase))
+                    CleanUp(folder);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                StubLogger.LogError("The first copy of the files could not be deleted", ex);
+            }
         }
 
         /// <summary>The folder this run may delete at the end: created or verified by it.</summary>

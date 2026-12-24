@@ -29,7 +29,7 @@ namespace StubInstaller.Core
             0 => ExitCodeResult.Success,
             3010 => ExitCodeResult.SuccessRebootRequired,
             1641 => ExitCodeResult.SuccessRebootInitiated,
-            8 when installType is "vcredist" or "exe" => ExitCodeResult.AlreadyInstalled,   // VCRedist AIO: all components already installed
+            8 when installType is "vcredist" => ExitCodeResult.AlreadyInstalled,   // VCRedist AIO: all components already installed
             1638 when installType is "burn" or "vcredist" or "vcredist-ms" => ExitCodeResult.AlreadyInstalled, // the same or a newer version is there
             1602 => ExitCodeResult.UserCancelled,
             1618 => ExitCodeResult.AnotherInstallRunning,
