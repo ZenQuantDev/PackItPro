@@ -111,19 +111,6 @@ namespace PackItPro.Services
             return JsonSerializer.Serialize(manifest, WriteOptions);
         }
 
-        /// <summary>
-        /// Backward-compatible overload for callers that don't have Notes or shortcuts.
-        /// </summary>
-        public static string Generate(
-            List<string> filePaths,
-            string packageName,
-            bool requiresAdmin,
-            bool includeWingetUpdateScript = false)
-        {
-            var entries = filePaths.Select(p => new FileEntry(p)).ToList();
-            return Generate(entries, packageName, requiresAdmin, includeWingetUpdateScript);
-        }
-
         /// <summary>Returns just the install type string (for callers that don't need the source).</summary>
         public static string DetectInstallType(string filePath) =>
             DetectInstallTypeWithSource(filePath).Type;
@@ -203,7 +190,8 @@ namespace PackItPro.Services
                     return ("jdk", "header");
 
                 if (all.Contains("WEBVIEW2") || all.Contains("EDGEWEBVIEW") ||
-                    all.Contains("MICROSOFT EDGE WEBVIEW"))
+                    all.Contains("MICROSOFT EDGE WEBVIEW") ||
+                    all.Contains("MICROSOFT EDGE UPDATE")) // what the real WebView2 setup calls itself
                     return ("edgewebview2", "header");
 
                 if (all.Contains("VISUAL C++") || all.Contains("VCREDIST") ||
@@ -365,7 +353,7 @@ namespace PackItPro.Services
             "dxcab" => new[] { "/Q", "/T:{tempdir}" },
             "dxweb" => new[] { "/Q" },
             "jdk" => new[] { "/s" },
-            "edgewebview2" => new[] { "--silent", "--system-level" },
+            "edgewebview2" => new[] { "/silent", "/install" },
             "vcredist" => new[] { "/ai", "/gm2" },
             "vcredist-ms" => new[] { "/install", "/quiet", "/norestart" },
             _ => null,

@@ -11,6 +11,8 @@ public class StubTests
     [InlineData(8, "vcredist", true)]
     [InlineData(8, "inno", false)] // Inno: needs a restart first, nothing was installed
     [InlineData(8, "msi", false)]
+    [InlineData(1638, "burn", true)] // the same or a newer version is there
+    [InlineData(1638, "msi", false)]
     [InlineData(1602, "msi", false)]
     [InlineData(1, "exe", false)]
     public void Exit_codes(int code, string type, bool success) =>

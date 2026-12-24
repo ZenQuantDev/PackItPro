@@ -10,7 +10,7 @@ namespace StubInstaller.Core
         Success,
         SuccessRebootRequired,
         SuccessRebootInitiated,
-        AlreadyInstalled,  // exit 8: component already installed (VCRedist AIO)
+        AlreadyInstalled,  // exit 8 (VCRedist AIO) or 1638 (WiX bundles, such as Microsoft's VCRedist)
         UserCancelled,
         AnotherInstallRunning,
         WrongArguments,    // exit 2: Inno/NSIS received wrong silent flag
@@ -30,6 +30,7 @@ namespace StubInstaller.Core
             3010 => ExitCodeResult.SuccessRebootRequired,
             1641 => ExitCodeResult.SuccessRebootInitiated,
             8 when installType is "vcredist" or "exe" => ExitCodeResult.AlreadyInstalled,   // VCRedist AIO: all components already installed
+            1638 when installType is "burn" or "vcredist" or "vcredist-ms" => ExitCodeResult.AlreadyInstalled, // the same or a newer version is there
             1602 => ExitCodeResult.UserCancelled,
             1618 => ExitCodeResult.AnotherInstallRunning,
             2 => ExitCodeResult.WrongArguments,     // Inno: setup cancelled (wrong silent flag)

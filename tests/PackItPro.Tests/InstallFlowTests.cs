@@ -17,6 +17,7 @@ public class InstallFlowTests
         {
             PackageName = "Test",
             RequiresAdmin = true,
+            Shortcuts = [new ManifestShortcut { Name = "x", TargetPath = @"C:\no such folder\x.exe" }], // only looked at, never created
             Files = [.. scripts.Select((_, i) => new ManifestFile { Name = $"app{i}.bat", InstallType = "file", InstallOrder = i, TimeoutMinutes = 1, ScanResult = i == 0 ? "clean" : null })],
         }, dir, Dispatcher.UIThread);
         var window = new MainInstallWindow(vm);
@@ -85,6 +86,7 @@ public class InstallFlowTests
         var go = Path.Combine(dir, "go");
         // The first script waits until the test has pressed Cancel, then fails.
         var (vm, window) = Open(dir, $":wait\r\n@if not exist \"{go}\" (ping -n 1 127.0.0.1 >nul & goto wait)\r\n@exit /b 5", "@exit /b 0");
+        var log = StubInstaller.Infrastrucure.StubLogger.LogPath = Path.Combine(dir, "install.log");
         Start(vm);
         window.Close(); // the X button: must not close while an app installs
         Assert.True(window.IsVisible);
@@ -94,6 +96,8 @@ public class InstallFlowTests
         Assert.Equal([InstallItemStatus.Failed, InstallItemStatus.Skipped], vm.Items.Select(i => i.Status));
         Assert.False(vm.InstallSucceeded);
         Assert.Contains("cancelled", vm.StatusMessage);
+        Assert.Contains("Skipped 'x'", File.ReadAllText(log)); // the shortcuts of the installed apps are not forgotten
+        StubInstaller.Infrastrucure.StubLogger.LogPath = null;
 
         TestHome.File(dir, "app0.bat");
         vm.RetryFailedCommand.Execute(null);

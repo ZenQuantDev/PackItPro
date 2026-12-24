@@ -285,9 +285,6 @@ namespace StubInstaller.ViewModels
 
                     done++;
                 }
-
-                if (_manifest.Shortcuts != null)
-                    StubShortcutCreator.CreateAll(_manifest.Shortcuts, StubLogger.Log);
             }
             catch (OperationCanceledException)
             {
@@ -302,6 +299,10 @@ namespace StubInstaller.ViewModels
             }
             finally
             {
+                // After a Cancel too, for the apps that are installed; one without its program is skipped.
+                if (done > 0 && _manifest.Shortcuts != null)
+                    StubShortcutCreator.CreateAll(_manifest.Shortcuts, StubLogger.Log);
+
                 _cts.Dispose();
                 _cts = null;
 

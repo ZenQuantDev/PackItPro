@@ -85,7 +85,7 @@ namespace PackItPro.Localization
 
             // ── File list ─────────────────────────────────────────────────────
             ["Drop Your Files Here"] = "Перетащите файлы сюда",
-            ["Drag and drop files or folders here"] = "Можно перетащить файлы или папки",
+            ["Drag and drop files here"] = "Можно перетащить файлы",
             ["Maximum {0} files per package"] = "Файлов в пакете: не больше {0}",
             ["Browse Files"] = "Выбрать файлы",
             ["File Name"] = "Имя файла",
@@ -111,6 +111,7 @@ namespace PackItPro.Localization
             ["File limit reached ({0} files maximum)"] = "Достигнут предел числа файлов ({0})",
             ["File limit reached ({0} files maximum): {1}"] = "Достигнут предел числа файлов ({0}): {1}",
             ["Already in list: {0}"] = "Уже в списке: {0}",
+            ["Folders cannot be added, only files: {0}"] = "Папки добавить нельзя, только файлы: {0}",
             ["File not found: {0}"] = "Файл не найден: {0}",
             ["Cannot access: {0} ({1})"] = "Нет доступа: {0} ({1})",
             ["Zero-byte file: {0}"] = "Пустой файл: {0}",
@@ -221,6 +222,7 @@ namespace PackItPro.Localization
             ["Package created successfully!"] = "Пакет успешно создан!",
             ["Access denied to '{0}'. Check file permissions or run PackItPro as Administrator."] = "Нет доступа к «{0}». Проверьте права на файл или запустите PackItPro от имени администратора.",
             ["Cannot read '{0}': {1}\nEnsure the file is not locked by another program."] = "Не удаётся прочитать «{0}»: {1}\nУбедитесь, что файл не занят другой программой.",
+            ["The package would be {0}. Windows cannot start programs of 4 GB or more. Split the files into two packages."] = "Размер пакета был бы {0}. Windows не запускает программы размером 4 ГБ и больше. Разделите файлы на два пакета.",
             ["Two files are called '{0}'. Rename one of them and try again."] = "Два файла называются «{0}». Переименуйте один из них и попробуйте снова.",
             ["Cannot overwrite '{0}'. It may be open in another program."] = "Не удаётся перезаписать «{0}». Возможно, файл открыт в другой программе.",
             ["Output location not set."] = "Папка сохранения не выбрана.",
@@ -270,7 +272,7 @@ namespace PackItPro.Localization
             ["API key cannot be empty."] = "Ключ API не может быть пустым.",
             ["VirusTotal API keys must be exactly 64 characters long.\n\nGet your free key at: https://www.virustotal.com/gui/user-settings/apikey"] = "Ключ API VirusTotal состоит ровно из 64 символов.\n\nБесплатный ключ можно получить здесь: https://www.virustotal.com/gui/user-settings/apikey",
             ["API Key Saved"] = "Ключ API сохранён",
-            ["Your VirusTotal API key was saved successfully.\n\nKeys are stored locally and never sent anywhere by PackItPro."] = "Ключ API VirusTotal сохранён.\n\nКлючи хранятся на этом компьютере, PackItPro никуда их не отправляет.",
+            ["Your VirusTotal API key was saved successfully.\n\nIt is stored encrypted on this PC and sent only to VirusTotal."] = "Ключ API VirusTotal сохранён.\n\nОн хранится на этом компьютере в зашифрованном виде и отправляется только в VirusTotal.",
             ["No Key Found"] = "Ключ не найден",
             ["No VirusTotal API key is currently stored."] = "Ключ API VirusTotal не сохранён.",
             ["Delete API Key"] = "Удаление ключа API",
