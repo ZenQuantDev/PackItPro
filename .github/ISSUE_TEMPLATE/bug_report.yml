@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a bug or unexpected behavior in PackItPro
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Describe the bug and what happened. Say if it happened in PackItPro or in a finished package.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Give a reproducible sequence of steps.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected and actual behavior
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PackItPro version
+      placeholder: 0.8.0
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: PackItPro - File > Export Logs. A finished package puts PackItPro_install_log_*.log on the Desktop. Logs contain your Windows user name, PC name and file paths, so read them before sharing.
+    validations:
+      required: false

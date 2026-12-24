@@ -374,3 +374,6 @@ FodyWeavers.xsd
 FocusMate/
 PackItPro.PayloadInspector/
 
+
+# Data folder of the dev MCP server (docs/DEV-CONTROL.md)
+.dev-scratch/
