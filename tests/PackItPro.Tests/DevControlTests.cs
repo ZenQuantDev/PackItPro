@@ -150,6 +150,25 @@ public class DevControlTests
     public void Portable_needs_the_flag_and_a_folder(string? home, string? flag, bool expected) =>
         Assert.Equal(expected, AppPaths.IsPortableHome(home, flag));
 
+    [Theory]
+    [InlineData(@"C:\Users\A\AppData\Local\Microsoft\WinGet\Packages\ZenQuantDev.PackItPro_Microsoft.Winget.Source_8wekyb3d8bbwe\PackItPro.exe", true)]
+    [InlineData(@"C:\Program Files\winget\links\packitpro.exe", true)]
+    [InlineData(@"C:\Users\A\Downloads\WinGet\PackItPro.exe", false)]
+    [InlineData(@"C:\PackItPro.exe", false)]
+    [InlineData(null, false)]
+    public void Winget_updates_what_it_installed(string? exe, bool managed) =>
+        Assert.Equal(managed ? "winget upgrade ZenQuantDev.PackItPro" : null, AppPaths.UpdateCommandFor(exe));
+
+    [Fact]
+    public void Scoop_updates_what_it_installed()
+    {
+        var exe = TestHome.File(TestHome.NewDir(), "PackItPro.exe");
+        TestHome.File(Path.GetDirectoryName(exe)!, "manifest.json");
+        Assert.Null(AppPaths.UpdateCommandFor(exe));
+        TestHome.File(Path.GetDirectoryName(exe)!, "install.json");
+        Assert.Equal("scoop update packitpro", AppPaths.UpdateCommandFor(exe));
+    }
+
     [Fact]
     public void Screenshot_paths_are_limited_to_data_and_temp_dirs()
     {

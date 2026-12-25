@@ -235,7 +235,7 @@ namespace PackItPro.ViewModels
 
                 // Silent background update check -- never blocks startup.
                 // Shows UpdateAvailableWindow only if a newer version exists.
-                if (!AppPaths.KeepsToDataDir) _ = _helpHandler!.CheckForUpdatesOnStartupAsync();
+                if (!AppPaths.KeepsToDataDir && AppPaths.UpdateCommand == null) _ = _helpHandler!.CheckForUpdatesOnStartupAsync();
             }
             catch (Exception ex)
             {

@@ -57,5 +57,27 @@ if ($PortableTools) {
 $sums = Get-ChildItem $out -Filter *.exe | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName).Hash.ToLowerInvariant(), $_.Name }
 [IO.File]::WriteAllText((Join-Path $out "SHA256SUMS.txt"), ($sums -join "`n") + "`n") # LF, or sha256sum -c fails
 
+# Scoop installs and updates PackItPro from this file: packaging\scoop\README.md
+$version = (Get-Item "$PSScriptRoot\PackItPro\publish\PackItPro.exe").VersionInfo.ProductVersion -replace "\+.*"
+$architecture = [ordered]@{}
+foreach ($app in @("64bit", "PackItPro.exe"), @("arm64", "PackItPro-arm64.exe")) {
+    $file = Join-Path $out $app[1]
+    if (Test-Path $file) {
+        $architecture[$app[0]] = [ordered]@{
+            url  = "https://github.com/ZenQuantDev/PackItPro/releases/download/v$version/$($app[1])#/PackItPro.exe"
+            hash = (Get-FileHash $file).Hash.ToLowerInvariant()
+        }
+    }
+}
+[ordered]@{
+    version      = $version
+    description  = "Packs several installers into one Windows installer"
+    homepage     = "https://github.com/ZenQuantDev/PackItPro"
+    license      = "MIT"
+    architecture = $architecture
+    bin          = "PackItPro.exe"
+    shortcuts    = , @("PackItPro.exe", "PackItPro")
+} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $out "packitpro.json")
+
 Write-Host "`n[OK] Everything for the release is in $out" -ForegroundColor Green
 Get-ChildItem $out | Select-Object Name, @{ N = "Size (MB)"; E = { [math]::Round($_.Length / 1MB, 2) } } | Format-Table -AutoSize

@@ -37,22 +37,16 @@ namespace PackItPro.Views
 
             PopulateFields();
 
-            // The launcher waits for the running program, so it must not be swapped and restarted from here.
-            if (AppPaths.IsPortable)
-            {
-                InstallButton.IsEnabled = false;
-                ToolTip.SetTip(InstallButton,
-                    L.T("The portable version cannot update itself.\n" +
-                    "Use 'View on GitHub' and install the new .paf.exe over it. Your settings stay."));
-            }
-            // Disable Install when no main asset is attached to the release.
-            else if (string.IsNullOrWhiteSpace(result.DownloadUrl))
-            {
-                InstallButton.IsEnabled = false;
-                ToolTip.SetTip(InstallButton,
-                    L.T("No PackItPro.exe asset is attached to this release.\n" +
-                    "Use 'View on GitHub' to download manually."));
-            }
+            // Why it cannot be installed from here, and what to do instead
+            Hint.Text = AppPaths.IsPortable // the launcher waits for the running program, so it must not be swapped and restarted
+                ? L.T("The portable version cannot update itself.\n" +
+                    "Use 'View on GitHub' and install the new .paf.exe over it. Your settings stay.")
+                : AppPaths.UpdateCommand is { } command ? L.T("Close PackItPro and update it with this command:\n{0}", command)
+                : string.IsNullOrWhiteSpace(result.DownloadUrl) ? L.T("No PackItPro.exe asset is attached to this release.\n" +
+                    "Use 'View on GitHub' to download manually.")
+                : null;
+            Hint.IsVisible = Hint.Text != null;
+            InstallButton.IsEnabled = Hint.Text == null;
 
             Closing += OnWindowClosing;
         }

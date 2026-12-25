@@ -7,16 +7,22 @@
         x:Class="PackItPro.Views.UpdateAvailableWindow"
         Title="{loc:Loc 'Update Available'}" Width="620" SizeToContent="Height" MaxHeight="800"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="ArrowUp"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header" Icon="ArrowUp"/>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <views:MarkdownView x:Name="ReleaseNotes" Margin="24,20"/>
+    </ScrollViewer>
+    <Border Grid.Row="2" Classes="band bottom">
       <Panel>
-        <Grid x:Name="ButtonArea" ColumnDefinitions="*,Auto,10,Auto">
+        <StackPanel x:Name="ButtonArea" Spacing="14">
+        <SelectableTextBlock x:Name="Hint" TextWrapping="Wrap" IsVisible="False"/>
+        <Grid ColumnDefinitions="*,Auto,10,Auto">
           <Button Classes="link" Content="{loc:Loc 'View on GitHub'}" Click="OpenBrowser_Click"/>
           <Button x:Name="LaterButton" Grid.Column="1" Classes="secondary" Content="{loc:Loc 'Later'}" IsCancel="True" Click="Later_Click"/>
-          <Button x:Name="InstallButton" Grid.Column="3" Classes="primary" Content="{loc:Loc 'Download &amp; Install'}" IsDefault="True"
-                  ToolTip.ShowOnDisabled="True" Click="Install_Click"/>
+          <Button x:Name="InstallButton" Grid.Column="3" Classes="primary" Content="{loc:Loc 'Download &amp; Install'}" IsDefault="True" Click="Install_Click"/>
         </Grid>
+        </StackPanel>
         <!-- Takes the place of the buttons while the download runs -->
         <StackPanel x:Name="ProgressArea" Spacing="7" VerticalAlignment="Center" IsVisible="False">
           <Grid ColumnDefinitions="*,Auto">
@@ -27,8 +33,5 @@
         </StackPanel>
       </Panel>
     </Border>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <views:MarkdownView x:Name="ReleaseNotes" Margin="24,20"/>
-    </ScrollViewer>
-  </DockPanel>
+  </Grid>
 </Window>

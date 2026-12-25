@@ -255,6 +255,7 @@ namespace PackItPro.Localization
             ["What the other person sees"] = "Что увидит другой человек",
             ["Open Folder"] = "Открыть папку",
             ["Packaging cancelled."] = "Упаковка отменена.",
+            ["Close PackItPro and update it with this command:\n{0}"] = "Закройте PackItPro и обновите его этой командой:\n{0}",
             ["Cancelling..."] = "Отмена...",
             ["Stops packing. Nothing unfinished stays behind."] = "Останавливает упаковку. Ничего недоделанного не останется.",
             ["Packaging failed."] = "Упаковать не удалось.",

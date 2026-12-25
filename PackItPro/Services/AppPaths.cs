@@ -36,6 +36,19 @@ namespace PackItPro.Services
         /// <summary>Portable or scratch: no toasts (Windows registers them), no update check at the start, nothing outside the data folder.</summary>
         public static bool KeepsToDataDir => IsPortable || IsScratch;
 
+        /// <summary>The command that updates PackItPro when winget or Scoop installed it, otherwise null. Its own updater keeps quiet then.</summary>
+        public static string? UpdateCommand { get; } = UpdateCommandFor(Environment.ProcessPath);
+
+        internal static string? UpdateCommandFor(string? exe)
+        {
+            if (Path.GetDirectoryName(exe) is not { } dir) return null;
+            // winget starts it from Packages\<id>_<source>, or through a link in Links
+            if (new[] { @"\WinGet\Packages\", @"\WinGet\Links\" }.Any(part => exe!.Contains(part, StringComparison.OrdinalIgnoreCase)))
+                return "winget upgrade ZenQuantDev.PackItPro";
+            // Scoop leaves these two next to every app
+            return File.Exists(Path.Combine(dir, "install.json")) && File.Exists(Path.Combine(dir, "manifest.json")) ? "scoop update packitpro" : null;
+        }
+
         internal static bool IsPortableHome(string? home, string? flag) => flag == "1" && !string.IsNullOrWhiteSpace(home);
 
         public static bool IsScratchPath(string? home) =>
