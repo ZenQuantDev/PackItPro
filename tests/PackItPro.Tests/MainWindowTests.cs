@@ -90,7 +90,7 @@ public class MainWindowTests
         await Ui.WaitFor(() => vm.Status.IsPacking, "not packing");
 
         var cancel = window.GetVisualDescendants().OfType<StatusPanel>().Single().GetVisualDescendants().OfType<Button>().Single(b => b.IsVisible && b.Content is "Cancel");
-        Assert.True(cancel.IsEffectivelyEnabled);
+        await Ui.WaitFor(() => cancel.IsEffectivelyEnabled, "Cancel stays off");
         cancel.Command!.Execute(null);
         Assert.Equal("Cancelling...", vm.Status.Message);
         Assert.False(cancel.Command.CanExecute(null));

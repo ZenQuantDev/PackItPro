@@ -159,13 +159,15 @@ public class DevControlTests
     public void Winget_updates_what_it_installed(string? exe, bool managed) =>
         Assert.Equal(managed ? "winget upgrade ZenQuantDev.PackItPro" : null, AppPaths.UpdateCommandFor(exe));
 
-    [Fact]
-    public void Scoop_updates_what_it_installed()
+    [Theory]
+    [InlineData("scoop-")]
+    [InlineData("")] // older versions of Scoop
+    public void Scoop_updates_what_it_installed(string prefix)
     {
         var exe = TestHome.File(TestHome.NewDir(), "PackItPro.exe");
-        TestHome.File(Path.GetDirectoryName(exe)!, "manifest.json");
+        TestHome.File(Path.GetDirectoryName(exe)!, prefix + "manifest.json");
         Assert.Null(AppPaths.UpdateCommandFor(exe));
-        TestHome.File(Path.GetDirectoryName(exe)!, "install.json");
+        TestHome.File(Path.GetDirectoryName(exe)!, prefix + "install.json");
         Assert.Equal("scoop update packitpro", AppPaths.UpdateCommandFor(exe));
     }
 
