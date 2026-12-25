@@ -9,7 +9,7 @@ The rules below were carried over from the maintainer's NullWave project on 24-D
 - `PackItPro/Localization/`: texts in English and Russian, compiled into both programs. How to add one: `CONTRIBUTING.md`.
 - `PackItPro/Shared/`: small code compiled into both programs.
 - `StubInstaller/`: the program that runs on the end user's PC and installs the packed files. It is embedded into PackItPro as `PackItPro/Resources/StubInstaller.exe`.
-- `tests/PackItPro.Tests/`: xunit tests of both programs, windows included (`docs/TESTING.md` says what is where). `tools/PackItPro.DevMcp/`: MCP server that drives a dev instance (`docs/DEV-CONTROL.md`).
+- `tests/PackItPro.Tests/`: xunit tests of both programs, windows included (`docs/TESTING.md` says what is where). `tools/PackItPro.DevMcp/`: MCP server that drives a dev instance (`docs/DEV-CONTROL.md`). `tools/logo/make-logo.mjs`: builds `docs/logo/` and `PackItPro/PackItPro.ico` (needs ImageMagick).
 - `build.ps1`: full release build (stub, copy to `Resources/`, then PackItPro). Its header lists the switches.
 - `README.md`, `CHANGELOG.md`, `ROADMAP.md` (open work only), `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/`: the docs. The default branch is `master`.
 - `docs/PROJECT.md`: decisions. `docs/GUIDE.md`: user guide. `docs/PUBLISHING.md`: release steps. `docs/screenshots/`: pictures of the README (scratch home, free apps, no user name in them).

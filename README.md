@@ -1,3 +1,4 @@
+<p align="center"><img src="docs/logo/packitpro.svg" alt="" width="128" height="128"></p>
 <h1 align="center">PackItPro</h1>
 
 <p align="center">
@@ -135,7 +136,7 @@ How a release is made: [docs/PUBLISHING.md](docs/PUBLISHING.md).
 PackItPro/          the packager
 StubInstaller/      the program that runs on the other person's PC; every package starts with it
 tests/              tests of both programs
-tools/              MCP server that drives a development copy
+tools/              MCP server that drives a development copy, logo script
 docs/               guide, decisions, testing, research
 packaging/          notes for WinGet
 build.ps1           the full build

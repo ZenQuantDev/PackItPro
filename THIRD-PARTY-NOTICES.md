@@ -52,6 +52,3 @@ The **Inter** font inside Avalonia.Fonts.Inter is Copyright 2020 The Inter Proje
 The icon shapes come from Material Design Icons by Pictogrammers, under [Apache-2.0](LICENSES/Apache-2.0.txt).
 Material.Icons and Material.Icons.Avalonia are the code around them. StubInstaller contains two of the shapes.
 
-## Still to check
-
-- [ ] Origin and license of the app icon `PackItPro/PackItPro.ico`.

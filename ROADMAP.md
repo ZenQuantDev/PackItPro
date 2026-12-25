@@ -13,7 +13,6 @@
 
 | Topic | Question |
 | --- | --- |
-| App icon | `PackItPro.ico` looks like a stock icon and its license is unknown. It is now also in every package. Replace it before the release? |
 | Winget script | The package carries it but never runs it. Run it after asking the user, or remove the option? |
 | Cancel button | A scan or a pack cannot be stopped from the window. The command for scans (`CancelScanCommand`) exists. Where should the button go? |
 | Build output in git | `StubInstaller/obj/` and `StubInstaller/publish/` are tracked and change with every build. Stop tracking them? |
