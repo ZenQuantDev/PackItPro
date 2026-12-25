@@ -90,7 +90,8 @@ Packages that install something, ask for administrator rights or create shortcut
   the user profile, TEMP or the notification list.
 - [x] Portable version inside the PortableApps.com platform 30.6.2: it is in the menu and starts (Windows Sandbox, 25-Dec-2026).
 - [ ] Portable version from a real USB stick and on a second PC.
-- [ ] `PackItPro-arm64.exe` on an ARM64 PC, and a package on Windows 11 for ARM. (The ARM64 file was only built so far.)
+- [x] `PackItPro-arm64.exe` on an ARM64 machine of GitHub, 25-Dec-2026: every window opens, and two files are packed.
+- [ ] A package on Windows 11 for ARM.
 - [x] **Report Issue**: the log is on the Desktop (Windows Sandbox, 25-Dec-2026).
 - [ ] **Report Issue**: the filled-in form in the browser. (Windows Sandbox had no browser, and GitHub asks for a login.)
 - [x] winget on a PC without it, and its first use (Windows Sandbox, 25-Dec-2026). The first search failed once with 0x8A15000F and worked once;
