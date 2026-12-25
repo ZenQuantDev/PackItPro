@@ -7,17 +7,10 @@
         x:Class="PackItPro.Views.CacheViewWindow"
         Title="{loc:Loc 'VirusTotal Scan Cache'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" Icon="ShieldOutline" Title="{loc:Loc 'VirusTotal Scan Cache'}" Subtitle="{loc:Loc 'Results of earlier scans'}"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="secondary" Content="{loc:Loc 'Open in Notepad'}" Click="OpenNotepad_Click"/>
-          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <StackPanel>
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader Icon="ShieldOutline" Title="{loc:Loc 'VirusTotal Scan Cache'}" Subtitle="{loc:Loc 'Results of earlier scans'}"/>
+    <StackPanel Grid.Row="1">
       <Border Classes="row">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="{loc:Loc 'Files'}"/>
@@ -41,5 +34,13 @@
         <SelectableTextBlock x:Name="CachePathText" Classes="mono" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource AppTextTertiaryColor}"/>
       </StackPanel>
     </StackPanel>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Open in Notepad'}" Click="OpenNotepad_Click"/>
+          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

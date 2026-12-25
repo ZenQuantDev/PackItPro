@@ -11,20 +11,10 @@
         x:DataType="vm:WingetViewModel"
         Title="{loc:Loc 'Add from winget'}" Width="720" Height="600" MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" Icon="CloudDownloadOutline" Title="{loc:Loc 'Add from winget'}" Subtitle="{loc:Loc 'winget is Microsoft\'s app list. PackItPro downloads the installer from the address given there, and winget checks its checksum.'}"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
-                   Text="{loc:Loc 'Downloading accepts the terms of the app\'s maker.'}"/>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="secondary" Content="{loc:Loc 'Stop'}" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}"/>
-          <Button Classes="secondary" Content="{loc:Loc 'Close'}" IsCancel="True" Click="Close_Click"/>
-          <Button Classes="primary" Content="{loc:Loc 'Download and add'}" Command="{Binding AddCommand}"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <DockPanel>
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader Icon="CloudDownloadOutline" Title="{loc:Loc 'Add from winget'}" Subtitle="{loc:Loc 'winget is Microsoft\'s app list. PackItPro downloads the installer from the address given there, and winget checks its checksum.'}"/>
+    <DockPanel Grid.Row="1">
       <Border DockPanel.Dock="Top" Classes="strip">
         <Grid ColumnDefinitions="*,8,Auto">
           <TextBox x:Name="QueryBox" Text="{Binding Query}" PlaceholderText="{loc:Loc 'Name of the app'}" AutomationProperties.Name="{loc:Loc 'Name of the app'}"/>
@@ -38,10 +28,12 @@
       <ListBox x:Name="ResultList" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" Background="Transparent" BorderThickness="0"
                AutomationProperties.Name="{loc:Loc 'Found apps'}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ListBox.Styles>
-          <Style Selector="ListBoxItem">
+          <Style Selector="ListBoxItem" x:DataType="services:WingetApp">
             <Setter Property="Padding" Value="24,10"/>
             <Setter Property="BorderBrush" Value="{DynamicResource AppDividerColor}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding Id}"/>
           </Style>
         </ListBox.Styles>
         <ListBox.ItemTemplate>
@@ -57,5 +49,16 @@
         </ListBox.ItemTemplate>
       </ListBox>
     </DockPanel>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                   Text="{loc:Loc 'Downloading accepts the terms of the app\'s maker.'}"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Stop'}" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}"/>
+          <Button Classes="secondary" Content="{loc:Loc 'Close'}" IsCancel="True" Click="Close_Click"/>
+          <Button Classes="primary" Content="{loc:Loc 'Download and add'}" Command="{Binding AddCommand}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

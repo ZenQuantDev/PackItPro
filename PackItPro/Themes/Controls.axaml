@@ -11,6 +11,7 @@
 
   <!-- TEXT -->
   <Style Selector="TextBlock.title">
+    <Setter Property="AutomationProperties.HeadingLevel" Value="1"/>
     <Setter Property="FontSize" Value="17"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
@@ -253,6 +254,12 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AppPrimaryTextColor}"/>
     <Setter Property="BorderThickness" Value="2"/>
   </Style>
+  <!-- A link inside a text: a mark that changes its size would make the text put it in anew, and the focus is gone -->
+  <Style Selector="Button.inline:focus-visible /template/ ContentPresenter">
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Background" Value="{DynamicResource AppPrimaryColor}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppOnPrimaryColor}"/>
+  </Style>
 
   <!-- TEXT BOX -->
   <Style Selector="TextBox">
@@ -275,7 +282,7 @@
     </Style>
     <Style Selector="^:focus /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource AppPrimaryColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppPrimaryTextColor}"/>
       <Setter Property="BorderThickness" Value="1"/>
     </Style>
   </Style>

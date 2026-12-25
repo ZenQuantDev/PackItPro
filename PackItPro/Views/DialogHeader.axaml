@@ -11,7 +11,7 @@
         <mi:MaterialIcon Kind="{Binding #Self.Icon}"/>
       </Border>
       <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-        <TextBlock Classes="title" Text="{Binding #Self.Title}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1"/>
+        <TextBlock Classes="title" Text="{Binding #Self.Title}" TextWrapping="Wrap"/>
         <TextBlock Classes="muted" Text="{Binding #Self.Subtitle}" TextWrapping="Wrap"
                    IsVisible="{Binding #Self.Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
       </StackPanel>

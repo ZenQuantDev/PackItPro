@@ -31,6 +31,7 @@ namespace PackItPro.Views
             InitializeComponent();
 
             // Tunnel: the list box handles these events itself.
+            FileListBox.AddHandler(KeyDownEvent, FileListBox_KeyDown, RoutingStrategies.Tunnel);
             FileListBox.AddHandler(PointerPressedEvent, Row_PointerPressed, RoutingStrategies.Tunnel);
             FileListBox.AddHandler(PointerMovedEvent, Row_PointerMoved, RoutingStrategies.Tunnel);
             FileListBox.AddHandler(PointerReleasedEvent, (_, _) => _pendingDrag = null, RoutingStrategies.Tunnel);
@@ -45,15 +46,50 @@ namespace PackItPro.Views
 
         // ── Keyboard and context menu ─────────────────────────────────────────
 
+        /// <summary>What the buttons and the handle of a row do with the mouse. Tab goes past them: up to 50 rows would take 150 presses.</summary>
         private void FileListBox_KeyDown(object? sender, KeyEventArgs e)
         {
-            // Not while a Custom Args box has focus: Delete edits the text there.
-            if (e.Key == Key.Delete && e.Source is not TextBox &&
-                FileListBox.SelectedItem is FileItemViewModel selected)
+            if (e.Source is TextBox) // Custom Args: the other keys edit the text there
             {
-                selected.RemoveCommand?.Execute(null);
-                e.Handled = true;
+                if (e.Key is not (Key.Enter or Key.Escape)) return;
+                FocusRow(FileListBox.SelectedIndex);
             }
+            else if (e.Key == Key.Delete) RemoveSelected();
+            else if (e.Key == Key.F2) EditArgs();
+            else if (e.KeyModifiers == KeyModifiers.Alt && e.Key is Key.Up or Key.Down) MoveSelected(e.Key == Key.Up ? -1 : 1);
+            else return;
+            e.Handled = true;
+        }
+
+        private void EditArgs_Click(object? sender, RoutedEventArgs e) => EditArgs();
+        private void MoveUp_Click(object? sender, RoutedEventArgs e) => MoveSelected(-1);
+        private void MoveDown_Click(object? sender, RoutedEventArgs e) => MoveSelected(1);
+        private void Remove_Click(object? sender, RoutedEventArgs e) => RemoveSelected();
+
+        private void EditArgs() =>
+            FileListBox.ContainerFromIndex(FileListBox.SelectedIndex)?.GetVisualDescendants().OfType<TextBox>().FirstOrDefault()?.Focus(NavigationMethod.Tab);
+
+        private void RemoveSelected()
+        {
+            if (FileListBox.SelectedItem is not FileItemViewModel selected) return;
+            int index = FileListBox.SelectedIndex;
+            selected.RemoveCommand?.Execute(null);
+            FocusRow(Math.Min(index, FileListBox.ItemCount - 1));
+        }
+
+        private void MoveSelected(int by)
+        {
+            int to = FileListBox.SelectedIndex + by;
+            if (Main is not { } main || FileListBox.SelectedItem == null || to < 0 || to >= FileListBox.ItemCount) return;
+            main.FileList.Items.Move(FileListBox.SelectedIndex, to);
+            FocusRow(to);
+        }
+
+        private void FocusRow(int index)
+        {
+            FileListBox.SelectedIndex = index;
+            FileListBox.UpdateLayout(); // a moved row is a new one
+            FileListBox.ContainerFromIndex(index)?.Focus(NavigationMethod.Directional);
         }
 
         private void ContextMenu_Opening(object? sender, CancelEventArgs e)

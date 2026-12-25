@@ -7,17 +7,10 @@
         x:Class="PackItPro.Views.AppOptionsWindow"
         Title="{loc:Loc 'App options'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="Tune" Subtitle="{loc:Loc 'App options'}"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
-          <Button x:Name="SaveButton" Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="Save_Click"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header" Icon="Tune" Subtitle="{loc:Loc 'App options'}"/>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="24,20" Spacing="14">
         <StackPanel Spacing="2">
           <CheckBox x:Name="OptionalBox" Content="{loc:Loc 'Optional'}"/>
@@ -35,5 +28,13 @@
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
+          <Button x:Name="SaveButton" Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="Save_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

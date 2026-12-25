@@ -32,7 +32,7 @@
       <SolidColorBrush x:Key="AppTextTertiaryColor" Color="#A3B6C0"/>
 
       <SolidColorBrush x:Key="AppBorderColor" Color="#2A4248"/>
-      <SolidColorBrush x:Key="AppBorderLightColor" Color="#5C7A84"/>
+      <SolidColorBrush x:Key="AppBorderLightColor" Color="#5D7C86"/>
       <SolidColorBrush x:Key="AppDividerColor" Color="#2A4248"/>
 
       <SolidColorBrush x:Key="AppStatusCleanColor" Color="#9BD48F"/>
@@ -81,7 +81,7 @@
       <SolidColorBrush x:Key="AppTextTertiaryColor" Color="#4F626B"/>
 
       <SolidColorBrush x:Key="AppBorderColor" Color="#DCE3E6"/>
-      <SolidColorBrush x:Key="AppBorderLightColor" Color="#7D8E95"/>
+      <SolidColorBrush x:Key="AppBorderLightColor" Color="#7C8D94"/>
       <SolidColorBrush x:Key="AppDividerColor" Color="#DCE3E6"/>
 
       <SolidColorBrush x:Key="AppStatusCleanColor" Color="#2D622D"/>

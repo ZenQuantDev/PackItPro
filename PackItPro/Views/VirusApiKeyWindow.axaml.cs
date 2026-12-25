@@ -17,6 +17,7 @@ namespace PackItPro.Views
             InitializeComponent();
             ApiKeyBox.Text = currentKey;
             UnreadableText.IsVisible = CredentialStore.IsUnreadable();
+            Opened += (_, _) => ApiKeyBox.Focus();
         }
 
         internal const string KeyPage = "https://www.virustotal.com/gui/user-settings/apikey";

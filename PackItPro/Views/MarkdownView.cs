@@ -128,7 +128,7 @@ namespace PackItPro.Views
         {
             var label = new TextBlock { Text = span.Text, FontSize = size, TextWrapping = TextWrapping.Wrap, TextDecorations = TextDecorations.Underline };
             if (span.Bold) label.FontWeight = FontWeight.SemiBold;
-            var button = new Button { Classes = { "link" }, Padding = default, MinHeight = 0, Content = label };
+            var button = new Button { Classes = { "link", "inline" }, Padding = default, MinHeight = 0, Content = label };
             if (span.Link!.StartsWith("http")) ToolTip.SetTip(button, span.Link);
             button.Click += (_, _) => open();
             // Stands on the line of the text around it: Inter is 0.97 high above that line and 1.21 in all, centered in the line height.

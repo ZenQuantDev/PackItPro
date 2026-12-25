@@ -73,17 +73,17 @@
                      IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           <Border Classes="divider" IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           <StackPanel Spacing="3">
-            <TextBlock Classes="heading" Text="{loc:Loc 'Third-party software'}"/>
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Third-party software'}"/>
             <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
                        Text="{loc:Loc 'The apps in this package are third-party software. PackItPro and its authors are not affiliated with or responsible for any of them. Each app is subject to its own license and terms.'}"/>
           </StackPanel>
           <StackPanel Spacing="3">
-            <TextBlock Classes="heading" Text="{loc:Loc 'Silent installation'}"/>
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Silent installation'}"/>
             <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
                        Text="{loc:Loc 'Apps will be installed silently using standard flags for each installer type. Some apps may not support fully silent installation and may briefly show a window or prompt.'}"/>
           </StackPanel>
           <StackPanel Spacing="3">
-            <TextBlock Classes="heading" Text="{loc:Loc 'No warranty'}"/>
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'No warranty'}"/>
             <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
                        Text="{loc:Loc 'This package is provided as-is. The packager and PackItPro authors accept no liability for failed installations, data loss, or system changes caused by the bundled software.'}"/>
           </StackPanel>
@@ -165,7 +165,7 @@
             <Grid ColumnDefinitions="Auto,*">
               <PathIcon Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top" Data="{StaticResource IconAlert}" Foreground="{DynamicResource AppStatusWarningColor}"/>
               <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock Classes="heading warning" Text="{loc:Loc 'Restart required'}"/>
+                <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading warning" Text="{loc:Loc 'Restart required'}"/>
                 <TextBlock TextWrapping="Wrap" Text="{loc:Loc 'One or more apps need a system restart to finish installing.'}"/>
               </StackPanel>
             </Grid>
@@ -174,7 +174,7 @@
         <Border Grid.Row="2" Classes="strip" IsVisible="{Binding OffersUpdates}">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2" VerticalAlignment="Center">
-              <TextBlock Classes="heading" Text="{loc:Loc 'Update the apps on this PC?'}"/>
+              <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Update the apps on this PC?'}"/>
               <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Loc 'Also those that are not from this package. winget by Microsoft shows a list and asks first.'}"/>
             </StackPanel>
             <Button Grid.Column="1" Classes="secondary" Margin="14,0,0,0" VerticalAlignment="Center" Content="{loc:Loc 'Look for Updates'}" Command="{Binding UpdateAppsCommand}"/>

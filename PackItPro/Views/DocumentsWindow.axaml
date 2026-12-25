@@ -7,17 +7,10 @@
         x:Class="PackItPro.Views.DocumentsWindow"
         Title="{loc:Loc 'Documents'}" Width="900" Height="680" MinWidth="620" MinHeight="420"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="FileDocumentOutline"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <Button Classes="link" Content="{loc:Loc 'View on GitHub'}" Click="GitHub_Click"/>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="Close_Click"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <Grid ColumnDefinitions="210,*">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header" Icon="FileDocumentOutline"/>
+    <Grid Grid.Row="1" ColumnDefinitions="210,*">
       <Border BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,1,0">
         <ListBox x:Name="DocumentList" Background="Transparent" Margin="8,12" SelectionChanged="DocumentList_SelectionChanged"
                  AutomationProperties.Name="{loc:Loc 'Documents'}">
@@ -38,5 +31,13 @@
         <views:MarkdownView x:Name="Body" Margin="24,20" MaxWidth="760" HorizontalAlignment="Stretch"/>
       </ScrollViewer>
     </Grid>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <Button Classes="link" Content="{loc:Loc 'View on GitHub'}" Click="GitHub_Click"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="Close_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

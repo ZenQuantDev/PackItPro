@@ -11,21 +11,14 @@
         x:DataType="vm:ShortcutListViewModel"
         Title="{loc:Loc 'Manage Shortcuts'}" Width="900" Height="640" MinWidth="620" MinHeight="420"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" Icon="OpenInNew" Title="{loc:Loc 'Windows Shortcuts'}" Subtitle="{loc:Loc 'The package creates them on the other person\'s PC after all apps are installed.'}">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader Icon="OpenInNew" Title="{loc:Loc 'Windows Shortcuts'}" Subtitle="{loc:Loc 'The package creates them on the other person\'s PC after all apps are installed.'}">
       <views:DialogHeader.Action>
         <Button Classes="primary" Content="{loc:Loc '+ Add'}" Command="{Binding AddShortcutCommand}" ToolTip.Tip="{loc:Loc 'Add a new shortcut'}"/>
       </views:DialogHeader.Action>
     </views:DialogHeader>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="muted" Text="{loc:Loc 'Changes are saved automatically.'}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="primary" Content="{loc:Loc 'Close'}" Command="{Binding CloseCommand}" IsDefault="True" IsCancel="True"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
         <TextBlock Classes="muted" FontSize="13" Text="{loc:Loc 'No shortcuts defined. Click \'+ Add\' to create one.'}"
                    HorizontalAlignment="Center" TextWrapping="Wrap" Margin="24,40" IsVisible="{Binding !HasShortcuts}"/>
@@ -37,7 +30,7 @@
                   <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                     <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,14,0">
                       <TextBlock Classes="heading" Text="{Binding Name}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                      <TextBlock Classes="heading" Text="{loc:Loc 'New shortcut'}" IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                      <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'New shortcut'}" IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
                       <TextBlock Classes="muted mono" FontSize="11" Text="{Binding TargetPath}" TextTrimming="CharacterEllipsis"
                                  IsVisible="{Binding TargetPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                       <TextBlock Classes="error" FontSize="12" Text="{Binding ValidationError}" TextWrapping="Wrap"
@@ -107,5 +100,13 @@
         </ItemsControl>
       </StackPanel>
     </ScrollViewer>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="muted" Text="{loc:Loc 'Changes are saved automatically.'}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="{loc:Loc 'Close'}" Command="{Binding CloseCommand}" IsDefault="True" IsCancel="True"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

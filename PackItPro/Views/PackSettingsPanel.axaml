@@ -64,7 +64,7 @@
       <Expander Classes="section" IsExpanded="{Binding Settings.ShowWindowSection}" AutomationProperties.Name="{loc:Loc 'Package Window'}">
         <Expander.Header>
           <Grid ColumnDefinitions="Auto,*">
-            <TextBlock Classes="heading" Text="{loc:Loc 'Package Window'}"/>
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Package Window'}"/>
             <TextBlock Grid.Column="1" Classes="muted state" Text="{Binding Settings.ShownTitle}" TextTrimming="CharacterEllipsis" TextAlignment="Right" Margin="12,0,0,0"/>
           </Grid>
         </Expander.Header>
@@ -84,7 +84,7 @@
       <Expander Classes="section" IsExpanded="{Binding Settings.ShowSecuritySection}" AutomationProperties.Name="{loc:Loc 'Security Options'}">
         <Expander.Header>
           <Grid ColumnDefinitions="Auto,*">
-            <TextBlock Classes="heading" Text="{loc:Loc 'Security Options'}"/>
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Security Options'}"/>
             <TextBlock Grid.Column="1" Classes="muted state" Text="{Binding Settings.SecurityText}" TextTrimming="CharacterEllipsis" TextAlignment="Right" Margin="12,0,0,0"/>
           </Grid>
         </Expander.Header>
@@ -108,7 +108,7 @@
       <Expander Classes="section" IsExpanded="{Binding Settings.ShowOptionsSection}" AutomationProperties.Name="{loc:Loc 'Package Options'}">
         <Expander.Header>
           <Grid ColumnDefinitions="Auto,*">
-            <TextBlock Classes="heading" Text="{loc:Loc 'Package Options'}"/>
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Package Options'}"/>
             <TextBlock Grid.Column="1" Classes="muted state" Text="{Binding Settings.OptionsText}" TextTrimming="CharacterEllipsis" TextAlignment="Right" Margin="12,0,0,0"/>
           </Grid>
         </Expander.Header>

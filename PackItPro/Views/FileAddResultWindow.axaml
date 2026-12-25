@@ -7,16 +7,10 @@
         x:Class="PackItPro.Views.FileAddResultWindow"
         Title="{loc:Loc 'Files Added'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="Check" Title="{loc:Loc 'Files Added'}"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="primary" Content="OK" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <StackPanel Margin="24,16" Spacing="8">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header" Icon="Check" Title="{loc:Loc 'Files Added'}"/>
+    <StackPanel Grid.Row="1" Margin="24,16" Spacing="8">
       <Grid x:Name="SuccessBox" ColumnDefinitions="*,Auto" IsVisible="False">
         <TextBlock Classes="secondary" Text="{loc:Loc 'Added successfully'}"/>
         <TextBlock x:Name="SuccessCountText" Grid.Column="1" Classes="heading mono clean"/>
@@ -37,5 +31,12 @@
         <TextBlock x:Name="MoreSkippedText" Classes="muted" IsVisible="False"/>
       </StackPanel>
     </StackPanel>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="OK" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

@@ -44,6 +44,17 @@ public class ThemeTests
             .Select(r => $"{r.p.Item1} on {r.p.Item2}: {r.Ratio:F2}"));
     }
 
+    [Theory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public void Edges_and_the_focus_mark_stand_out(string theme) // WCAG AA for parts of the interface: 3 to 1
+    {
+        var pairs = from edge in new[] { "AppBorderLightColor", "AppPrimaryTextColor" }
+                    from surface in new[] { "AppBackgroundColor", "AppPanelColor", "AppCardColor" }
+                    select (edge, surface, Ratio: Contrast(Themes[theme][edge], Themes[theme][surface]));
+        Assert.Empty(pairs.Where(p => p.Ratio < 3).Select(p => $"{p.edge} on {p.surface}: {p.Ratio:F2}"));
+    }
+
     [Fact]
     public void Both_themes_define_every_color_the_windows_use()
     {

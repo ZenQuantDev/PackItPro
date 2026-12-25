@@ -7,16 +7,10 @@
         x:Class="PackItPro.Views.ScanResultsWindow"
         Title="{loc:Loc 'Scan Results'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="AlertOutline"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="primary" Content="OK" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <StackPanel Margin="24,20" Spacing="14">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header" Icon="AlertOutline"/>
+    <StackPanel Grid.Row="1" Margin="24,20" Spacing="14">
       <Grid ColumnDefinitions="*,Auto,*,Auto,*">
       <StackPanel Grid.Column="0" Spacing="2">
         <TextBlock x:Name="TotalText" Text="0" FontSize="24" FontWeight="Bold"/>
@@ -35,5 +29,12 @@
       </Grid>
       <TextBlock x:Name="DetailText" Classes="secondary" LineHeight="20" TextWrapping="Wrap" IsVisible="False"/>
     </StackPanel>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="OK" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

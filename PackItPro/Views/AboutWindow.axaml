@@ -7,17 +7,10 @@
         x:Class="PackItPro.Views.AboutWindow"
         Title="{loc:Loc 'About PackItPro'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="PackageVariantClosed" Title="PackItPro"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="muted" VerticalAlignment="Center" Text=".NET 10 · Avalonia · Windows"/>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header" Icon="PackageVariantClosed" Title="PackItPro"/>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
         <TextBlock Classes="secondary" TextWrapping="Wrap" LineHeight="20" Margin="24,20,24,12"
                    Text="{loc:Loc 'A secure package builder for bundling multiple applications into a single self-extracting installer.'}"/>
@@ -60,5 +53,13 @@
         </Button>
       </StackPanel>
     </ScrollViewer>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="muted" VerticalAlignment="Center" Text=".NET 10 · Avalonia · Windows"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

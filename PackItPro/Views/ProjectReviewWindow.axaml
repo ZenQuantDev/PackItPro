@@ -7,17 +7,10 @@
         x:Class="PackItPro.Views.ProjectReviewWindow"
         Title="{loc:Loc 'Check this project'}" Width="620" SizeToContent="Height" MaxHeight="800"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="AlertOutline" Kind="warning" Subtitle="{loc:Loc 'Check this project'}"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="secondary" Content="{loc:Loc 'Open'}" Click="Open_Click"/>
-          <Button Classes="primary" Content="{loc:Loc 'Cancel'}" IsCancel="True" IsDefault="True" Click="Cancel_Click"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <Grid Margin="24,20" RowDefinitions="Auto,*">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header" Icon="AlertOutline" Kind="warning" Subtitle="{loc:Loc 'Check this project'}"/>
+    <Grid Grid.Row="1" Margin="24,20" RowDefinitions="Auto,*">
       <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,14"
                  Text="{loc:Loc 'This project was not saved on this PC. Open it only if you trust the person it came from and these lines make sense:'}"/>
       <Border Grid.Row="1" Classes="card">
@@ -32,5 +25,13 @@
         </ScrollViewer>
       </Border>
     </Grid>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Open'}" Click="Open_Click"/>
+          <Button Classes="primary" Content="{loc:Loc 'Cancel'}" IsCancel="True" IsDefault="True" Click="Cancel_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

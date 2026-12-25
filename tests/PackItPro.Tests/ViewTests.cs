@@ -15,7 +15,7 @@ namespace PackItPro.Tests;
 /// <summary>Opens every window of PackItPro in both themes and languages: no broken binding, no text left in English, and a name for each control a screen reader stops at.</summary>
 public class ViewTests
 {
-    private static readonly string[] Names =
+    internal static readonly string[] Names =
     [
         "AboutWindow", "AlertDialog", "AppOptionsWindow", "CacheViewWindow", "ConfirmDialog", "DisclaimerWindow", "DocumentsWindow", "FileAddResultWindow", "MainWindow",
         "PackItProSettingsWindow", "ProjectReviewWindow", "ScanResultsWindow", "ShortcutsManagerWindow", "UpdateAvailableWindow", "VirusApiKeyWindow", "WingetWindow",
@@ -80,7 +80,7 @@ public class ViewTests
         return Task.CompletedTask;
     });
 
-    private static async Task<Window> Open(string name, Window owner, string language)
+    internal static async Task<Window> Open(string name, Window owner, string language)
     {
         Window? window = name switch
         {

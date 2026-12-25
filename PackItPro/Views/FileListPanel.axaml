@@ -26,7 +26,14 @@
       </Style.Animations>
     </Style>
 
-    <Style Selector="ListBoxItem">
+    <Style Selector="ListBoxItem" x:DataType="vm:FileItemViewModel">
+      <Setter Property="AutomationProperties.Name">
+        <MultiBinding StringFormat="{}{0}, {1}">
+          <Binding Path="DisplayName"/>
+          <Binding Path="StatusDisplay"/>
+        </MultiBinding>
+      </Setter>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding FilePath}"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="MinHeight" Value="38"/>
       <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
@@ -131,7 +138,7 @@
 
         <Panel Grid.Row="1">
           <ListBox x:Name="FileListBox" AutomationProperties.Name="{loc:Loc 'Files'}" Background="Transparent" BorderThickness="0" Padding="0"
-                   ItemsSource="{Binding FileList.Items}" KeyDown="FileListBox_KeyDown"
+                   ItemsSource="{Binding FileList.Items}"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemsPanel>
               <!-- At most 50 rows: no virtualization needed -->
@@ -141,6 +148,12 @@
               <ContextMenu Opening="ContextMenu_Opening">
                 <MenuItem Header="{loc:Loc 'App options…'}" Click="AppOptions_Click">
                   <MenuItem.Icon><mi:MaterialIcon Kind="TuneVariant"/></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{loc:Loc 'Custom Args'}" Click="EditArgs_Click" InputGesture="F2"/>
+                <MenuItem Header="{loc:Loc 'Move Up'}" Click="MoveUp_Click" InputGesture="Alt+Up"/>
+                <MenuItem Header="{loc:Loc 'Move Down'}" Click="MoveDown_Click" InputGesture="Alt+Down"/>
+                <MenuItem Header="{loc:Loc 'Remove'}" Click="Remove_Click" InputGesture="Delete">
+                  <MenuItem.Icon><mi:MaterialIcon Kind="TrashCanOutline"/></MenuItem.Icon>
                 </MenuItem>
                 <Separator/>
                 <MenuItem x:Name="MarkTrustedItem" Header="{loc:Loc 'Mark as Trusted (False Positive)'}">

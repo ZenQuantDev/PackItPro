@@ -7,9 +7,11 @@
         x:Class="PackItPro.Views.ConfirmDialog"
         Title="PackItPro" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header"/>
+    <TextBlock Grid.Row="1" x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="20" Margin="24,20"/>
+    <Border Grid.Row="2" Classes="band bottom">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
           <Button x:Name="NoButton" Classes="secondary" IsCancel="True" Click="NoButton_Click"/>
@@ -17,6 +19,5 @@
         </StackPanel>
       </Grid>
     </Border>
-    <TextBlock x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="20" Margin="24,20"/>
-  </DockPanel>
+  </Grid>
 </Window>

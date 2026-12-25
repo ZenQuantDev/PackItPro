@@ -7,9 +7,16 @@
         x:Class="PackItPro.Views.VirusApiKeyWindow"
         Title="{loc:Loc 'VirusTotal API Key'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" Icon="KeyVariant" Title="{loc:Loc 'VirusTotal API Key'}" Subtitle="{loc:Loc 'It is stored encrypted on this PC and sent only to VirusTotal.'}"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader Icon="KeyVariant" Title="{loc:Loc 'VirusTotal API Key'}" Subtitle="{loc:Loc 'It is stored encrypted on this PC and sent only to VirusTotal.'}"/>
+    <StackPanel Grid.Row="1" Margin="24,20" Spacing="10">
+      <TextBlock x:Name="UnreadableText" Classes="warning" TextWrapping="Wrap" IsVisible="False"
+                 Text="{loc:Loc 'The saved key cannot be read on this PC. Enter it again.'}"/>
+      <TextBox x:Name="ApiKeyBox" PasswordChar="●" AutomationProperties.Name="{loc:Loc 'VirusTotal API Key'}"/>
+      <Button Classes="link" Content="{loc:Loc 'Get a free key at virustotal.com'}" Click="GetKey_Click"/>
+    </StackPanel>
+    <Border Grid.Row="2" Classes="band bottom">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
           <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
@@ -17,11 +24,5 @@
         </StackPanel>
       </Grid>
     </Border>
-    <StackPanel Margin="24,20" Spacing="10">
-      <TextBlock x:Name="UnreadableText" Classes="warning" TextWrapping="Wrap" IsVisible="False"
-                 Text="{loc:Loc 'The saved key cannot be read on this PC. Enter it again.'}"/>
-      <TextBox x:Name="ApiKeyBox" PasswordChar="●" AutomationProperties.Name="{loc:Loc 'VirusTotal API Key'}"/>
-      <Button Classes="link" Content="{loc:Loc 'Get a free key at virustotal.com'}" Click="GetKey_Click"/>
-    </StackPanel>
-  </DockPanel>
+  </Grid>
 </Window>

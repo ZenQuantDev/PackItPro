@@ -60,8 +60,8 @@
         </Grid>
         <Grid ColumnDefinitions="Auto,*">
           <TextBlock Classes="muted" Text="VirusTotal"/>
-          <TextBlock Grid.Column="1" Classes="heading clean" Text="{loc:Loc 'Active'}" TextAlignment="Right" IsVisible="{Binding Settings.ScanWithVirusTotal}"/>
-          <TextBlock Grid.Column="1" Classes="heading error" Text="{loc:Loc 'Off'}" TextAlignment="Right" IsVisible="{Binding !Settings.ScanWithVirusTotal}"/>
+          <TextBlock Grid.Column="1" AutomationProperties.HeadingLevel="2" Classes="heading clean" Text="{loc:Loc 'Active'}" TextAlignment="Right" IsVisible="{Binding Settings.ScanWithVirusTotal}"/>
+          <TextBlock Grid.Column="1" AutomationProperties.HeadingLevel="2" Classes="heading error" Text="{loc:Loc 'Off'}" TextAlignment="Right" IsVisible="{Binding !Settings.ScanWithVirusTotal}"/>
         </Grid>
         <Grid ColumnDefinitions="Auto,*">
           <TextBlock Classes="muted" Text="{loc:Loc 'Status'}" VerticalAlignment="Center"/>

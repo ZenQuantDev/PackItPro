@@ -7,17 +7,10 @@
         x:Class="PackItPro.Views.PackItProSettingsWindow"
         Title="{loc:Loc 'PackItPro Settings'}" Width="620" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <DockPanel>
-    <views:DialogHeader DockPanel.Dock="Top" Icon="CogOutline" Title="{loc:Loc 'PackItPro Settings'}" Subtitle="{loc:Loc 'Used for every package'}"/>
-    <Border DockPanel.Dock="Bottom" Classes="band bottom">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-          <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="CancelButton_Click"/>
-          <Button Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="SaveButton_Click"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader Icon="CogOutline" Title="{loc:Loc 'PackItPro Settings'}" Subtitle="{loc:Loc 'Used for every package'}"/>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="0,0,0,16">
         <TextBlock Classes="heading" Margin="24,16,24,4" Text="{loc:Loc 'Output'}"/>
         <Border Classes="row">
@@ -94,5 +87,13 @@
         </Grid>
       </StackPanel>
     </ScrollViewer>
-  </DockPanel>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="CancelButton_Click"/>
+          <Button Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="SaveButton_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>
