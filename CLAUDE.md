@@ -7,6 +7,7 @@ The rules below were carried over from the maintainer's NullWave project on 24-D
 ## Layout
 - `PackItPro/`: the packager app (Avalonia, MVVM: `ViewModels/`, `ViewModels/CommandHandlers/`, `Services/`, `Views/`, `Themes/`).
 - `PackItPro/Localization/`: texts in English and Russian, compiled into both programs. How to add one: `CONTRIBUTING.md`.
+- `PackItPro/Shared/`: small code compiled into both programs.
 - `StubInstaller/`: the program that runs on the end user's PC and installs the packed files. It is embedded into PackItPro as `PackItPro/Resources/StubInstaller.exe`.
 - `tests/PackItPro.Tests/`: xunit tests of both programs, windows included (`docs/TESTING.md` says what is where). `tools/PackItPro.DevMcp/`: MCP server that drives a dev instance (`docs/DEV-CONTROL.md`).
 - `build.ps1`: full release build (stub, copy to `Resources/`, then PackItPro). Its header lists the switches.
@@ -27,7 +28,7 @@ The rules below were carried over from the maintainer's NullWave project on 24-D
 
 ## After each task
 - `dotnet build PackItPro/PackItPro.csproj` and `dotnet build StubInstaller/StubInstaller.csproj`. Then `dotnet test tests/PackItPro.Tests`.
-- After changing `StubInstaller/` or `PackItPro/Localization/`, the embedded copy is stale until `.\build.ps1 -SkipPackItPro -NoPause` rebuilds it. That replaces the tracked `PackItPro/Resources/StubInstaller.exe`, so say so.
+- After changing `StubInstaller/`, `PackItPro/Localization/` or `PackItPro/Shared/`, the embedded copy is stale until `.\build.ps1 -SkipPackItPro -NoPause` rebuilds it. That replaces the tracked `PackItPro/Resources/StubInstaller.exe`, so say so.
 - Changed a package or its version: update its row in `THIRD-PARTY-NOTICES.md` (a test compares them) and `LICENSES/` if its text changed.
 - Log with `ILogService`, or `Serilog.Log` where none is passed in; never `Debug.WriteLine`. New secrets go through `LogRedactor`. StubInstaller keeps its own `StubLogger`.
 - Prefer UTC (`DateTime.UtcNow`) in new code; older code still uses `DateTime.Now`. Docs dates are DD-Mon-YYYY.

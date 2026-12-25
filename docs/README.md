@@ -3,6 +3,8 @@
 | File | What is in it |
 | --- | --- |
 | [DEV-CONTROL.md](DEV-CONTROL.md) | Drive a running PackItPro from a script or an AI agent (MCP server), and the smoke test |
+| [RESEARCH.md](RESEARCH.md) | Similar projects and ideas, collected 25-Dec-2026, and what became of them |
+| [SILENT.md](SILENT.md) | Run a finished package from a script: switches and exit codes |
 | [TESTING.md](TESTING.md) | Automatic tests, and what still has to be tried by hand before a release |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),

@@ -30,8 +30,8 @@
 
 ## Ideas
 
-Seen in NullWave, not decided and not designed:
+Not decided and not designed. Similar projects and twelve ideas with size and value: [docs/RESEARCH.md](docs/RESEARCH.md). From NullWave:
 
-- Code signing and a WinGet entry
-- Export and import of the settings
+- Code signing, a WinGet entry and a Scoop bucket (after v0.9.0 is public)
+- A short GIF of the app in the README
 - Accessibility pass: keyboard, screen reader, contrast

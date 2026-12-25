@@ -7,14 +7,15 @@ dotnet test tests/PackItPro.Tests                                            # a
 dotnet run --project tools/PackItPro.DevMcp -- --home .dev-scratch --smoke   # walks through the windows, packs two files
 ```
 
-The tests build real packages and open them with StubInstaller's code. VirusTotal and GitHub are replaced by made-up answers; nothing goes to the network.
+The tests build real packages and open them with StubInstaller's code. VirusTotal, GitHub and winget are replaced by made-up answers; nothing goes to the network.
 
 | Tests | What they catch |
 | --- | --- |
 | `ViewTests`, `InstallFlowTests` | broken bindings and controls without a name for screen readers, in every window; install, cancel and retry in StubInstaller. The windows are opened without a screen |
 | `LocalizationTests` | texts without a translation, lost placeholders, plain text left in a window, a switch that misses something or changes another setting |
 | `ThemeTests` | text with too little contrast, missing colors, custom color files |
-| `ManifestTests`, `PackageTests`, `StubTests` | installer detection, arguments, package content, running and exit codes |
+| `ManifestTests`, `PackageTests`, `StubTests` | installer detection, arguments, package content, installed apps, running and exit codes; a finished package is started with `/quiet` |
+| `ProjectTests`, `WingetTests` | damaged or strange project files, lost installers; what winget prints and writes, without starting it |
 | `StorageTests`, `UpdateServiceTests`, `VirusTotalClientTests` | damaged or hostile files, updates, scans |
 | `DocsTruthTests`, `NoticesTests` | documents and workflows that no longer match the code: versions, servers in PRIVACY.md, links, licenses |
 
@@ -41,3 +42,11 @@ Packages that install something, ask for administrator rights or create shortcut
 - [ ] A package on a Russian Windows: the installer window and the messages before it are in Russian.
 - [ ] Windows notifications after a pack and a scan.
 - [ ] Drag files in, and drag rows to another place, with the mouse.
+- [x] Silent run in Windows Sandbox, 25-Dec-2026, with UAC off and on: install, update, "nothing to do", failure, unknown switch, and an
+  administrator prompt that was closed by ending its process. Exit codes as in [SILENT.md](SILENT.md), nothing left behind.
+- [x] 7-Zip 25.01 and 26.06 as `.msi`: "Update" and "Installed" in the package window (Windows Sandbox, 25-Dec-2026).
+- [x] Search, download and update check with the real winget (25-Dec-2026, 7-Zip).
+- [ ] "Installed" for an app from winget that is not an `.msi`.
+- [ ] Click **No** at the administrator prompt of a silent run: exit code 1602.
+- [ ] **Report Issue** up to the end: the log on the Desktop and the filled-in form in the browser.
+- [ ] winget on a PC where it was never used, and on a PC without it.

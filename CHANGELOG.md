@@ -27,6 +27,32 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - **Screen readers** get a name for the file list, the output name, the compression level and the progress bars.
 - **For development:** tests that also run before every release, and an MCP server that drives a PackItPro started with `--dev` ([docs/DEV-CONTROL.md](docs/DEV-CONTROL.md)).
 
+### New in the packager
+
+- **Projects:** **File > Save Project** keeps the list, arguments, shortcuts and options in a `.packitpro` file, **Open Project** brings them back.
+  Files in the folder of the project are found again when the folder moves. A project that was not saved on this PC shows its arguments,
+  shortcut targets and files on other computers first, before anything is touched.
+- **Add from winget:** search Microsoft's app list by name, download the installer and add it with its silent arguments. The window shows the
+  license and names other apps it needs. Apps that come only as a `.zip` are refused.
+- **Tools > Check Installers for Updates** looks for newer versions of the installers that came from winget and replaces them in the list.
+- **App options** for each file: **Optional** (starts unticked), **Must work** (if it fails, the apps after it are not installed) and a note for
+  the other person.
+- **Your own title and welcome text** in the package window.
+- **Undo Remove** (Ctrl+Z) brings back removed files, also after **Clear All**.
+- **Report Issue** puts a copy of the cleaned log on the Desktop and opens the bug form with both versions filled in. Nothing is sent by itself.
+
+### New in the installer (StubInstaller)
+
+- **Already installed:** apps that are there in the same or a newer version start unticked, older ones show "Update: 25.01 → 26.06". It works
+  for `.msi` files and for installers from winget; other apps look as before.
+- **Silent run:** `MyPackage.exe /quiet /log <file>` with an exit code for scripts ([docs/SILENT.md](docs/SILENT.md)).
+- **Retry** after a failed "must work" app also runs the apps that were held back.
+
+### Changed
+
+- Unknown command line switches stop a package. They were ignored before.
+- Both programs load Windows files only from the Windows folder, never from the folder they were started in.
+
 ### Fixed in the packager
 
 - **VirusTotal results are read correctly.** Before, every file counted as having no detections. A file is uploaded only when VirusTotal
