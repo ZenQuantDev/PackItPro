@@ -38,7 +38,7 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
   Files in the folder of the project are found again when the folder moves. A project that was not saved on this PC shows its arguments,
   shortcut targets and files on other computers first, before anything is touched.
 - **Add from winget:** search Microsoft's app list by name, download the installer and add it with its silent arguments. The window shows the
-  license and names other apps it needs. Apps that come only as a `.zip` are refused.
+  license and names other apps it needs. It also works when winget was never used on that PC. Apps that come only as a `.zip` are refused.
 - **Tools > Check Installers for Updates** looks for newer versions of the installers that came from winget and replaces them in the list.
 - **App options** for each file: **Optional** (starts unticked), **Must work** (if it fails, the apps after it are not installed) and a note for
   the other person.

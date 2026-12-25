@@ -22,9 +22,19 @@ namespace PackItPro.Services
     public class WingetClient(Func<IReadOnlyList<string>, CancellationToken, Task<(int Code, string Output)>>? run = null)
     {
         private const int NothingFound = unchecked((int)0x8A150014);
+        private const int SourceDataMissing = unchecked((int)0x8A15000F);
         private const int NoFittingInstaller = unchecked((int)0x8A150010);
 
         private readonly Func<IReadOnlyList<string>, CancellationToken, Task<(int Code, string Output)>> _run = run ?? RunAsync;
+
+        /// <summary>The very first use of winget on a PC can fail because its app list is not there yet.</summary>
+        private async Task<(int Code, string Output)> AskAsync(IReadOnlyList<string> args, CancellationToken ct)
+        {
+            var answer = await _run(args, ct);
+            if (answer.Code != SourceDataMissing) return answer;
+            await _run(["source", "update", "--name", "winget", "--disable-interactivity"], ct);
+            return await _run(args, ct);
+        }
 
         // ── Search ────────────────────────────────────────────────────────────
 
@@ -33,7 +43,7 @@ namespace PackItPro.Services
             query = query.Trim().TrimStart('-', '/').Trim(); // never read as an option
             if (query.Length == 0) return [];
             string[] what = exactId ? ["--id", query, "--exact"] : ["--query", query, "--count", "50"];
-            var (code, output) = await _run(["search", .. what, "--source", "winget", "--accept-source-agreements", "--disable-interactivity"], ct);
+            var (code, output) = await AskAsync(["search", .. what, "--source", "winget", "--accept-source-agreements", "--disable-interactivity"], ct);
             if (code == NothingFound) return [];
             if (code != 0) throw Failed(code, output);
             return ParseSearch(output);
@@ -77,8 +87,8 @@ namespace PackItPro.Services
                 string[] Command(params string[] more) =>
                     ["download", "--id", id, "--exact", "--source", "winget", "--skip-dependencies", "--download-directory", temp,
                      "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity", .. more];
-                var (code, output) = await _run(Command("--architecture", "x64"), ct);
-                if (code == NoFittingInstaller) (code, output) = await _run(Command(), ct); // some apps exist only for 32-bit
+                var (code, output) = await AskAsync(Command("--architecture", "x64"), ct);
+                if (code == NoFittingInstaller) (code, output) = await AskAsync(Command(), ct); // some apps exist only for 32-bit
                 if (code == NothingFound) throw new InvalidOperationException(L.T("winget does not know '{0}' any more.", id));
                 if (code != 0) throw Failed(code, output);
 

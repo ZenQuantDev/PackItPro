@@ -55,6 +55,19 @@ public class WingetTests
         Assert.Contains("The source is broken", ex.Message);
     }
 
+    [Fact]
+    public async Task The_first_use_of_winget_on_a_PC_fetches_its_app_list_and_searches_again()
+    {
+        List<string> asked = [];
+        var client = new WingetClient((args, _) =>
+        {
+            asked.Add(string.Join(' ', args.Take(2)));
+            return Task.FromResult((asked.Count == 1 ? unchecked((int)0x8A15000F) : asked.Count == 2 ? 0 : unchecked((int)0x8A150014), ""));
+        });
+        Assert.Empty(await client.SearchAsync("zzz", exactId: false, default));
+        Assert.Equal(["search --query", "source update", "search --query"], asked);
+    }
+
     private const string Yaml = """
         PackageIdentifier: Some.App
         PackageVersion: 26.06
