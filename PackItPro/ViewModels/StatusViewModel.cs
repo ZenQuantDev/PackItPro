@@ -5,6 +5,8 @@ using System.ComponentModel;
 
 namespace PackItPro.ViewModels
 {
+    public record FinishedPackage(string Path, string Details);
+
     public class StatusViewModel : INotifyPropertyChanged
     {
         private string _message = L.T("Ready to pack files. Add files to continue.");
@@ -58,6 +60,21 @@ namespace PackItPro.ViewModels
             set { _isSuccess = value; OnPropertyChanged(); }
         }
 
+        /// <summary>True from a finished package until the next status.</summary>
+        public bool IsPackageReady => Package != null;
+
+        /// <summary>The package of the "ready" card: its path and a line about it.</summary>
+        public FinishedPackage? Package
+        {
+            get => _package;
+            private set { _package = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsPackageReady)); OnPropertyChanged(nameof(PackageTitle)); }
+        }
+        private FinishedPackage? _package;
+
+        public string PackageTitle => Package == null ? "" : L.T("{0} is ready", System.IO.Path.GetFileName(Package.Path));
+
+        public System.Windows.Input.ICommand ClosePackageCommand => field ??= new RelayCommand(_ => Package = null);
+
         public string OperationName
         {
             get => _operationName;
@@ -73,6 +90,7 @@ namespace PackItPro.ViewModels
         /// </summary>
         public void SetStatusReady(string? message = null)
         {
+            Package = null;
             OperationName = "Idle";
             Message = message ?? L.T("Ready to create .exe package");
             // FIX: Do NOT reset ProgressPercentage here.
@@ -87,8 +105,9 @@ namespace PackItPro.ViewModels
         /// Call this after a successful operation to hold the bar at 100%
         /// and show a "done" indicator in the UI.
         /// </summary>
-        public void SetStatusSuccess(string? message = null)
+        public void SetStatusSuccess(string? message = null, FinishedPackage? package = null)
         {
+            Package = package;
             IsPacking = false;
             IsScanning = false;
             IsSuccess = true;
@@ -99,6 +118,7 @@ namespace PackItPro.ViewModels
 
         public void SetStatusScanning()
         {
+            Package = null;
             OperationName = "Scanning";
             Message = L.T("Scanning files with VirusTotal...");
             ProgressPercentage = 0;        // FIX: reset at START of operation
@@ -109,6 +129,7 @@ namespace PackItPro.ViewModels
 
         public void SetStatusPacking()
         {
+            Package = null;
             OperationName = "Packing";
             Message = L.T("Creating .exe package...");
             ProgressPercentage = 0;        // FIX: reset at START of operation

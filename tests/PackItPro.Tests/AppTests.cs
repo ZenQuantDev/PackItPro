@@ -35,13 +35,14 @@ public class AppTests
         list.Items[0].RemoveCommand!.Execute(null);
         Assert.Equal([0, 1], list.Items.Select(i => i.InstallOrder));
 
-        List<string?> changed = [];
-        list.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        System.Collections.Concurrent.ConcurrentQueue<string?> changed = []; // the names of the apps arrive from other threads here
+        list.PropertyChanged += (_, e) => changed.Enqueue(e.PropertyName);
         list.Items[0].Status = FileStatusEnum.Clean;
         Assert.Equal(1, list.CleanCount);
         Assert.Contains(nameof(list.CleanCount), changed);
 
-        File.Delete(list.Items[1].FilePath);
+        // PackItPro may still be reading the name of the app from it
+        Assert.True(SpinWait.SpinUntil(() => { try { File.Delete(list.Items[1].FilePath); return true; } catch (IOException) { return false; } }, 10_000));
         list.SortBy("Size"); // a deleted file must not break it
     }
 
@@ -123,12 +124,19 @@ public class AppTests
         window.Show();
         var vm = (MainViewModel)window.DataContext!;
         await Ui.WaitFor(() => vm.IsInitialized, "PackItPro did not finish starting");
-        async Task Save(string defaultName)
+        async Task Save(string defaultName, string? folder = null)
         {
             vm.PackItProSettingsCommand.Execute(null);
             await Ui.WaitFor(() => window.OwnedWindows.Count == 1, "no settings window");
             var settings = window.OwnedWindows[0];
             settings.FindControl<Avalonia.Controls.TextBox>("OutputFileNameBox")!.Text = defaultName;
+            if (folder != null)
+            {
+                Services.DevControl.DevPicker.Enqueue([folder]);
+                settings.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => Equals(b.Content, "Change…"))
+                    .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                await Ui.WaitFor(() => settings.FindControl<Avalonia.Controls.SelectableTextBlock>("OutputLocationText")!.Text == folder, "folder not shown");
+            }
             settings.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => b.IsDefault)
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
             await Ui.WaitFor(() => window.OwnedWindows.Count == 0 && vm.PackItProSettingsCommand.CanExecute(null), "not saved");
@@ -139,8 +147,11 @@ public class AppTests
         await Save("Other");
         Assert.Equal(("For Anna", "Other"), (vm.Settings.OutputFileName, vm.Settings.SettingsModel.DefaultFileName));
         vm.Settings.OutputFileName = "Other"; // nobody chose a name: it follows
-        await Save(usual);
+        string before = vm.Settings.OutputLocation, folder = TestHome.NewDir();
+        await Save(usual, folder);
         Assert.Equal(usual, vm.Settings.OutputFileName);
+        await Ui.WaitFor(() => vm.Settings.OutputLocation == folder, "folder not used");
+        vm.Settings.OutputLocation = before;
 
         vm.Status.SetStatusPacking(); // an update would close PackItPro in the middle
         Assert.False(vm.CheckUpdatesCommand.CanExecute(null));
@@ -259,8 +270,8 @@ public class AppTests
         settings.SaveSettings();
 
         var loaded = new SettingsViewModel(path);
-        List<string?> changed = [];
-        loaded.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        System.Collections.Concurrent.ConcurrentQueue<string?> changed = [];
+        loaded.PropertyChanged += (_, e) => changed.Enqueue(e.PropertyName);
         await loaded.LoadSettingsAsync();
         Assert.Equal((35, true, 3), (loaded.MaxFilesInList, loaded.RequiresAdmin, loaded.CompressionLevel));
         Assert.Contains("", changed); // the open window has to show them

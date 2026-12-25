@@ -24,7 +24,7 @@ public class ScanTests
     }
 
     private static Task Scan(int files, Func<int, (HttpStatusCode, int)> answers, Func<FileListViewModel, SettingsViewModel, TrustStore, Task> prepare,
-        Func<FileListViewModel, Func<Task<ScanResultsWindow>>, Task> check) => Ui.Run(Ui.App, async () =>
+        Func<FileListViewModel, Func<Task<ScanResultsWindow>>, Task> check, Action<VirusTotalCommandHandler, StatusViewModel>? started = null) => Ui.Run(Ui.App, async () =>
     {
         var dir = TestHome.NewDir();
         var owner = new Window();
@@ -42,6 +42,7 @@ public class ScanTests
             using var handler = new VirusTotalCommandHandler(list, settings, status, new ErrorViewModel(), client, trust, LogService.Instance, []);
             await prepare(list, settings, trust);
             handler.ScanFilesCommand.Execute(null);
+            started?.Invoke(handler, status);
             await check(list, async () =>
             {
                 await Ui.WaitFor(() => owner.OwnedWindows.Count == 1, "no result window");
@@ -77,8 +78,28 @@ public class ScanTests
         async (_, result) =>
         {
             var window = await result();
-            Assert.Equal(("1", "1 trusted (skipped)"), (Number(window, "CleanText"), Number(window, "SubtitleText")));
+            Assert.Equal(("1", "1 trusted (skipped)"), (Number(window, "CleanText"), window.FindControl<DialogHeader>("Header")!.Subtitle));
         });
+
+    [Fact]
+    public async Task Cancel_stops_a_scan_and_leaves_the_files_as_they_were()
+    {
+        int requests = 0;
+        StatusViewModel? shown = null;
+        await Scan(2, _ => { requests++; return (HttpStatusCode.OK, 0); }, (_, _, _) => Task.CompletedTask,
+            async (list, _) =>
+            {
+                await Ui.WaitFor(() => !shown!.IsBusy, "still scanning");
+                Assert.All(list.Items, i => Assert.Equal(FileStatusEnum.Pending, i.Status));
+            },
+            (handler, status) =>
+            {
+                shown = status;
+                Assert.True(status.IsScanning && handler.CancelScanCommand.CanExecute(null));
+                handler.CancelScanCommand.Execute(null);
+            });
+        Assert.Equal((0, "Scan cancelled."), (requests, shown!.Message));
+    }
 
     /// <summary>VirusTotal answers 429 for a used-up day too. Each further file would only wait a minute and fail.</summary>
     [Fact]

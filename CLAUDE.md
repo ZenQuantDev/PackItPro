@@ -13,7 +13,7 @@ The rules below were carried over from the maintainer's NullWave project on 24-D
 - `build.ps1`: one build (stub, copy to `Resources/`, then PackItPro). Its header lists the switches.
 - `build-release.ps1`: all files of a release for x64 and ARM64 in `artifacts/`, with checksums. It calls `build.ps1`.
 - `README.md`, `CHANGELOG.md`, `ROADMAP.md` (open work only), `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/`: the docs. The default branch is `master`.
-- `packaging/`: `winget/` notes, `portableapps/` files and build script of the portable version.
+- `packaging/`: `winget/` and `scoop/` notes, `portableapps/` files and build script of the portable version.
 - `docs/PROJECT.md`: decisions. `docs/GUIDE.md`: user guide. `docs/PUBLISHING.md`: release steps. `docs/screenshots/`: pictures of the README (scratch home, free apps, no user name in them).
 - `.github/workflows/`: `ci.yml` (build, tests, vulnerable packages, secret scan, start of the ARM64 build on an ARM64 PC), `winget.yml` (off without the `WINGET_TOKEN` secret) and `release.yml` (a `v*` tag makes a draft release with all files, the portable version too; it goes public after the maintainer approves it in the `release` environment).
 

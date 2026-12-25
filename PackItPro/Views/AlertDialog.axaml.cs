@@ -29,7 +29,7 @@ namespace PackItPro.Views
             Kind kind = Kind.Info)
         {
             var dlg = new AlertDialog();
-            dlg.TitleText.Text = title;
+            dlg.Header.Title = title;
             dlg.MessageText.Text = message;
 
             if (!string.IsNullOrWhiteSpace(detail))
@@ -38,8 +38,8 @@ namespace PackItPro.Views
                 dlg.DetailBox.IsVisible = true;
             }
 
-            dlg.IconBorder.Classes.Add(kind.ToString().ToLowerInvariant());
-            dlg.HeaderIcon.Kind = kind switch
+            dlg.Header.Kind = kind.ToString().ToLowerInvariant();
+            dlg.Header.Icon = kind switch
             {
                 Kind.Success => MaterialIconKind.Check,
                 Kind.Warning => MaterialIconKind.AlertOutline,

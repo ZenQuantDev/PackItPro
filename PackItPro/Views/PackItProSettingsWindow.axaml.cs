@@ -18,6 +18,7 @@ namespace PackItPro.Views
         private readonly ObservableCollection<TrustEntryRow> _trustRows = new();
 
         public string DefaultFileName { get; private set; } = "";
+        public string OutputLocation { get; private set; } = "";
         public int MinDetections { get; private set; }
         public int MaxFiles { get; private set; }
         public bool ScanOnAdd { get; private set; }
@@ -29,7 +30,8 @@ namespace PackItPro.Views
             _settingsFilePath = settingsFilePath;
             _trustStore = trustStore;
 
-            OutputLocationBox.Text = current.OutputLocation ?? "";
+            OutputLocation = current.OutputLocation ?? "";
+            OutputLocationText.Text = OutputLocation;
             SettingsPathText.Text = settingsFilePath;
             OutputFileNameBox.Text = current.DefaultFileName;
             MinDetectionsBox.Text = current.MinimumDetectionsToFlag.ToString();
@@ -51,9 +53,7 @@ namespace PackItPro.Views
 
         private void RefreshTrustVisibility()
         {
-            bool hasEntries = _trustRows.Count > 0;
-            TrustedHashBox.IsVisible = hasEntries;
-            NoTrustedText.IsVisible = !hasEntries;
+            NoTrustedText.IsVisible = _trustRows.Count == 0;
         }
 
         private async void RemoveTrust_Click(object? sender, RoutedEventArgs e)
@@ -81,6 +81,12 @@ namespace PackItPro.Views
             _trustRows.Remove(row);
             RefreshTrustVisibility();
             await _trustStore.UntrustAsync(hash);
+        }
+
+        private async void ChangeOutputLocation_Click(object? sender, RoutedEventArgs e)
+        {
+            var folder = await Dialogs.PickFolderAsync(L.T("Select output folder for packages"), OutputLocation);
+            if (!string.IsNullOrWhiteSpace(folder)) OutputLocationText.Text = OutputLocation = folder;
         }
 
         private async void SaveButton_Click(object? sender, RoutedEventArgs e)

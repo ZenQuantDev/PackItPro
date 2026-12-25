@@ -9,7 +9,7 @@ namespace PackItPro.Views
 {
     public partial class ConfirmDialog : Window
     {
-        public enum Kind { Warning, Danger, Info }
+        public enum Kind { Warning, Danger, Info, Success }
 
         private ConfirmDialog() => InitializeComponent();
 
@@ -21,7 +21,7 @@ namespace PackItPro.Views
         /// <param name="message">Body text (wraps automatically).</param>
         /// <param name="confirmLabel">Label for the confirm button.</param>
         /// <param name="cancelLabel">Label for the cancel button.</param>
-        /// <param name="kind">Controls the accent colour of the icon circle.</param>
+        /// <param name="kind">Controls the icon and the colours; Danger also colours the confirm button.</param>
         public static Task<bool> ShowAsync(
             Window? owner,
             string title,
@@ -31,18 +31,19 @@ namespace PackItPro.Views
             Kind kind = Kind.Warning)
         {
             var dlg = new ConfirmDialog();
-            dlg.TitleText.Text = title;
+            dlg.Header.Title = title;
             dlg.MessageText.Text = message;
             dlg.YesButton.Content = confirmLabel;
             dlg.NoButton.Content = cancelLabel;
 
-            (string cls, dlg.HeaderIcon.Kind) = kind switch
+            (dlg.Header.Kind, dlg.Header.Icon) = kind switch
             {
                 Kind.Danger => ("error", MaterialIconKind.TrashCanOutline),
                 Kind.Info => ("info", MaterialIconKind.InformationOutline),
+                Kind.Success => ("success", MaterialIconKind.Check),
                 _ => ("warning", MaterialIconKind.AlertOutline),
             };
-            dlg.IconBorder.Classes.Add(cls);
+            dlg.YesButton.Classes.Set("danger", kind == Kind.Danger);
 
             return dlg.ShowModalAsync<bool>(owner);
         }

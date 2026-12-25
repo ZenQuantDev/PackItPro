@@ -64,6 +64,16 @@ namespace PackItPro.ViewModels
             set { _location = value; OnPropertyChanged(); }
         }
 
+        /// <summary>Shows the fields; a new row starts with them.</summary>
+        public bool IsEditing
+        {
+            get => _isEditing;
+            set { _isEditing = value; OnPropertyChanged(); }
+        }
+        private bool _isEditing = true;
+
+        public ICommand ToggleEditCommand => field ??= new RelayCommand(_ => IsEditing = !IsEditing);
+
         /// <summary>Removes this row from the parent <see cref="ShortcutListViewModel"/>.</summary>
         public ICommand? RemoveCommand { get; set; }
 

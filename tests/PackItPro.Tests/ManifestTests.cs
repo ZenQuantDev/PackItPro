@@ -111,7 +111,7 @@ public class ManifestTests
     }
 
     [Fact]
-    public void An_msi_tells_its_codes_and_version()
+    public void An_msi_tells_its_codes_version_name_and_icon()
     {
         var path = Path.Combine(TestHome.NewDir(), "real.msi");
         string longVersion = "1." + new string('2', 400);
@@ -119,9 +119,32 @@ public class ManifestTests
         GC.Collect(); // lets go of the COM objects, which keep the file open
         GC.WaitForPendingFinalizers();
 
-        Assert.Equal(new MsiInfo("{P}", null, longVersion), MsiInfo.Read(path));
+        Assert.Equal(new MsiInfo("{P}", null, longVersion, "My App", "Me"), MsiInfo.Read(path));
+        Assert.Equal(File.ReadAllBytes(IconFile), MsiInfo.ReadIcon(path));
+        var info = AppInfo.Read(path);
+        Assert.Equal(("My App", longVersion, "Me"), (info.Name, info.Version, info.Publisher));
+        AssertPng(info.IconPng);
+        Assert.Contains("\"My App\"", ManifestGenerator.Generate([new(path)], "Test", false)); // the same name in the package
         Assert.Null(MsiInfo.Read(TestHome.File(TestHome.NewDir(), "fake.msi", "text")));
         Assert.Null(MsiInfo.Read(@"C:\no such folder\x.msi"));
+    }
+
+    private static string IconFile => Path.Combine(RepoFiles.Root, "PackItPro", "PackItPro.ico");
+
+    private static void AssertPng(byte[]? png) => Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], Assert.IsType<byte[]>(png)[..4]);
+
+    [Fact]
+    public void An_exe_tells_its_name_and_icon_and_other_files_nothing()
+    {
+        var info = AppInfo.Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "regedit.exe"));
+        Assert.False(string.IsNullOrEmpty(info.Name) || string.IsNullOrEmpty(info.Version) || string.IsNullOrEmpty(info.Publisher));
+        Assert.DoesNotContain("Windows®", info.Name!); // the app, not the system it belongs to
+        AssertPng(info.IconPng);
+
+        var dir = TestHome.NewDir();
+        foreach (var name in new[] { "broken.exe", "broken.msi", "a.bat" })
+            Assert.Equal(AppInfo.None, AppInfo.Read(TestHome.File(dir, name, "text")));
+        Assert.Equal(AppInfo.None, AppInfo.Read(Path.Combine(dir, "gone.exe")));
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -134,12 +157,21 @@ public class ManifestTests
             "CREATE TABLE `Property` (`Property` CHAR(72) NOT NULL, `Value` LONGCHAR NOT NULL PRIMARY KEY `Property`)",
             "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductCode', '{P}')",
             $"INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductVersion', '{longVersion}')",
+            "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductName', 'My App')",
+            "INSERT INTO `Property` (`Property`, `Value`) VALUES ('Manufacturer', 'Me')",
+            "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ARPPRODUCTICON', 'app.ico')",
+            "CREATE TABLE `Icon` (`Name` CHAR(72) NOT NULL, `Data` OBJECT NOT NULL PRIMARY KEY `Name`)",
         })
         {
             dynamic view = database.OpenView(sql);
             view.Execute();
             view.Close();
         }
+        dynamic record = installer.CreateRecord(1);
+        record.SetStream(1, IconFile);
+        dynamic insert = database.OpenView("INSERT INTO `Icon` (`Name`, `Data`) VALUES ('app.ico', ?)");
+        insert.Execute(record);
+        insert.Close();
         database.Commit();
     }
 

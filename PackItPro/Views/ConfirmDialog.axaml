@@ -1,25 +1,23 @@
 <!-- PackItPro/Views/ConfirmDialog.axaml -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.Views.ConfirmDialog"
-        Title="PackItPro" Width="440" SizeToContent="Height"
+        Title="PackItPro" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <Border Classes="panel" Margin="12" Padding="24,20">
-    <StackPanel Spacing="16">
-      <Grid ColumnDefinitions="Auto,*">
-        <Border x:Name="IconBorder" Classes="dialog-icon" Margin="0,0,12,0">
-          <mi:MaterialIcon x:Name="HeaderIcon" Kind="AlertOutline"/>
-        </Border>
-        <TextBlock x:Name="TitleText" Grid.Column="1" Classes="title" TextWrapping="Wrap" VerticalAlignment="Center"/>
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header"/>
+    <TextBlock Grid.Row="1" x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="20" Margin="24,20"/>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button x:Name="NoButton" Classes="secondary" IsCancel="True" Click="NoButton_Click"/>
+          <Button x:Name="YesButton" Classes="primary" Click="YesButton_Click"/>
+        </StackPanel>
       </Grid>
-
-      <TextBlock x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="20"/>
-
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-        <Button x:Name="NoButton" Classes="secondary" IsCancel="True" Click="NoButton_Click"/>
-        <Button x:Name="YesButton" Classes="primary" Click="YesButton_Click"/>
-      </StackPanel>
-    </StackPanel>
-  </Border>
+    </Border>
+  </Grid>
 </Window>

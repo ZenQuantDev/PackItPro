@@ -197,6 +197,7 @@ namespace PackItPro.Services
                 colors.TryAdd("AppPopupColor", panel);
                 colors["MenuFlyoutPresenterBackground"] = panel;
             }
+            if (colors.TryGetValue("AppHoverOverlayColor", out var hover)) colors.TryAdd("AppSelectedRowColor", hover); // the look it had before
             if (colors.TryGetValue("AppBorderColor", out var border))
                 colors["MenuFlyoutPresenterBorderBrush"] = border;
             return colors;

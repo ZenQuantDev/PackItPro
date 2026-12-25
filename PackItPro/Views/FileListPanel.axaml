@@ -4,35 +4,39 @@
              xmlns:loc="using:PackItPro.Localization"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:vm="using:PackItPro.ViewModels"
+             xmlns:views="using:PackItPro.Views"
              xmlns:models="using:PackItPro.Models"
              x:Class="PackItPro.Views.FileListPanel"
              x:DataType="vm:MainViewModel">
   <UserControl.Styles>
-    <Style Selector="Border.drop-target">
-      <Setter Property="BorderBrush" Value="{DynamicResource AppDropAreaHoverColor}"/>
-      <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
+    <Style Selector="Border.tile">
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
     </Style>
 
     <!-- Slow pulse of the empty-state icon, only while it is shown -->
-    <Style Selector="Border.pulse">
+    <Style Selector="Window.motion Border.pulse">
       <Style.Animations>
-        <Animation Duration="0:0:2" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <Animation Duration="0:0:2" IterationCount="Infinite" PlaybackDirection="Alternate">
+          <Animation.Easing><views:SteppedEase Of="SineEaseInOut"/></Animation.Easing>
           <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.4"/></KeyFrame>
           <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
         </Animation>
       </Style.Animations>
     </Style>
 
-    <Style Selector="ListBoxItem">
+    <Style Selector="ListBoxItem" x:DataType="vm:FileItemViewModel">
+      <Setter Property="AutomationProperties.Name">
+        <MultiBinding StringFormat="{}{0}, {1}">
+          <Binding Path="DisplayName"/>
+          <Binding Path="StatusDisplay"/>
+        </MultiBinding>
+      </Setter>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding FilePath}"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="MinHeight" Value="38"/>
       <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
-      <Style.Animations>
-        <Animation Duration="0:0:0.18" Easing="CubicEaseOut">
-          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>
-          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
-        </Animation>
-      </Style.Animations>
       <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
       </Style>
@@ -40,43 +44,101 @@
         <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
       </Style>
       <Style Selector="^:selected /template/ ContentPresenter#PART_ContentPresenter, ^:selected:focus /template/ ContentPresenter#PART_ContentPresenter, ^:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AppHoverOverlayColor}"/>
+        <Setter Property="Background" Value="{DynamicResource AppSelectedRowColor}"/>
       </Style>
+      <Style Selector="^ Border.marker">
+        <Setter Property="IsVisible" Value="False"/>
+      </Style>
+      <Style Selector="^:selected Border.marker">
+        <Setter Property="IsVisible" Value="True"/>
+      </Style>
+    </Style>
+    <Style Selector="Window.motion ListBoxItem">
+      <Style.Animations>
+        <Animation Duration="0:0:0.18" Easing="CubicEaseOut">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+        </Animation>
+      </Style.Animations>
     </Style>
   </UserControl.Styles>
 
   <Border x:Name="MainBorder" Classes="panel" DragDrop.AllowDrop="True">
     <Panel>
+      <Grid RowDefinitions="Auto,*">
+
+      <!-- The finished package, until something else happens -->
+      <Border x:Name="ReadyCard" Margin="12,12,12,0" Padding="14,12" CornerRadius="{StaticResource RadiusControl}" BorderThickness="1"
+              Background="{DynamicResource AppSuccessSubtleBg}" BorderBrush="{DynamicResource AppStatusCleanColor}" IsVisible="{Binding Status.IsPackageReady}">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <mi:MaterialIcon Kind="CheckCircle" Width="26" Height="26" Margin="0,0,12,0" Foreground="{DynamicResource AppStatusCleanColor}"/>
+          <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+            <TextBlock Classes="heading" Text="{Binding Status.PackageTitle}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Classes="muted" Text="{Binding Status.Package?.Details}" ToolTip.Tip="{Binding Status.Package?.Path}" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+            <Button Classes="secondary compact" Content="{loc:Loc 'Copy Path'}" Click="CopyPath_Click"/>
+            <Button Classes="primary compact" Content="{loc:Loc 'Open Folder'}" Command="{Binding TestPackageCommand}"/>
+            <Button Classes="icon" Command="{Binding Status.ClosePackageCommand}" ToolTip.Tip="{loc:Loc 'Close'}" AutomationProperties.Name="{loc:Loc 'Close'}">
+              <mi:MaterialIcon Kind="Close"/>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
 
       <!-- EMPTY STATE -->
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30" IsVisible="{Binding !FileList.HasFiles}">
-        <Border Classes.pulse="{Binding !FileList.HasFiles}" Width="90" Height="90" CornerRadius="45" Margin="0,0,0,20"
-                HorizontalAlignment="Center" Background="{DynamicResource AppPanelHoverColor}">
-          <mi:MaterialIcon Classes="accent" Kind="PackageVariantClosed" Width="44" Height="44"/>
-        </Border>
-        <TextBlock Text="{loc:Loc 'Drop Your Files Here'}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
-        <TextBlock Classes="muted" FontSize="13" Text="{loc:Loc 'Drag and drop files here'}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
-        <TextBlock Classes="muted" HorizontalAlignment="Center" Margin="0,0,0,18"
-                   Text="{Binding Summary.MaxFilesText}"/>
-        <Button Classes="primary" Content="{loc:Loc 'Browse Files'}" Command="{Binding BrowseFilesCommand}"
-                HorizontalAlignment="Center" MinHeight="40" Padding="24,0" FontSize="14"/>
-      </StackPanel>
+      <ScrollViewer Grid.Row="1" IsVisible="{Binding !FileList.HasFiles}" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30,16">
+          <!-- Apps on their way into the package -->
+          <Canvas Width="190" Height="146" HorizontalAlignment="Center" Margin="0,0,0,18">
+              <Border Canvas.Left="16" Canvas.Top="30" Classes="tile" Background="{DynamicResource AppShare2Color}">
+                <Border.RenderTransform><RotateTransform Angle="-14"/></Border.RenderTransform>
+                <mi:MaterialIcon Kind="Web" Foreground="White"/>
+              </Border>
+              <Border Canvas.Left="79" Canvas.Top="2" Classes="tile" Background="{DynamicResource AppShare1Color}">
+                <Border.RenderTransform><RotateTransform Angle="0"/></Border.RenderTransform>
+                <mi:MaterialIcon Kind="MusicNote" Foreground="White"/>
+              </Border>
+              <Border Canvas.Left="142" Canvas.Top="30" Classes="tile" Background="{DynamicResource AppShare4Color}">
+                <Border.RenderTransform><RotateTransform Angle="14"/></Border.RenderTransform>
+                <mi:MaterialIcon Kind="ImageOutline" Foreground="White"/>
+              </Border>
+            <Border Canvas.Left="50" Canvas.Top="54" Classes.pulse="{Binding !FileList.HasFiles}" Width="90" Height="90" CornerRadius="45" Background="{DynamicResource AppPanelHoverColor}">
+              <mi:MaterialIcon Classes="accent" Kind="PackageVariantClosed" Width="44" Height="44"/>
+            </Border>
+          </Canvas>
+          <TextBlock Text="{loc:Loc 'Drop Your Files Here'}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+          <TextBlock Classes="muted" FontSize="13" Text="{loc:Loc 'Drag and drop files here'}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+          <TextBlock Classes="muted" HorizontalAlignment="Center" Margin="0,0,0,18"
+                     Text="{Binding Summary.MaxFilesText}"/>
+          <Button Classes="primary" Content="{loc:Loc 'Browse Files'}" Command="{Binding BrowseFilesCommand}"
+                  HorizontalAlignment="Center" MinHeight="40" Padding="24,0" FontSize="14"/>
+          <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center" Margin="0,12,0,0">
+            <Button Classes="link" Content="{loc:Loc 'Add from winget…'}" Command="{Binding AddFromWingetCommand}"/>
+            <Button Classes="link" Content="{loc:Loc 'Open Project…'}" Command="{Binding OpenProjectCommand}"/>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
 
       <!-- FILE LIST: header and rows use the same columns -->
-      <Grid RowDefinitions="Auto,*" Margin="12" IsVisible="{Binding FileList.HasFiles}">
-        <Border BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1" Padding="0,4,0,8" Margin="0,0,0,4">
-          <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34,34">
-            <mi:MaterialIcon Classes="muted" Kind="FileOutline" Width="14" Height="14" HorizontalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Classes="label" Text="{loc:Loc 'File Name'}" Margin="8,0"/>
-            <TextBlock Grid.Column="2" Classes="label" Text="{loc:Loc 'Size'}" Margin="8,0"/>
-            <TextBlock Grid.Column="3" Classes="label" Text="{loc:Loc 'Status'}" Margin="8,0"/>
-            <TextBlock Grid.Column="4" Classes="label" Text="{loc:Loc 'Custom Args'}" Margin="8,0"/>
+      <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="12" IsVisible="{Binding FileList.HasFiles}">
+        <Border BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1" Padding="0,0,0,6" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="54,2*,75,100,1.1*,34,34">
+            <mi:MaterialIcon Classes="muted" Kind="FileOutline" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Classes="label" Text="{loc:Loc 'File Name'}" Margin="8,0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Classes="label" Text="{loc:Loc 'Size'}" Margin="8,0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="3" Classes="label" Text="{loc:Loc 'Status'}" Margin="8,0" VerticalAlignment="Center"/>
+            <DockPanel Grid.Column="4" Grid.ColumnSpan="3">
+              <Button DockPanel.Dock="Right" Classes="secondary compact" Content="{loc:Loc '+ Add'}"
+                      Command="{Binding BrowseFilesCommand}" ToolTip.Tip="{loc:Loc 'Add Files…'}" AutomationProperties.Name="{loc:Loc 'Add Files…'}"/>
+              <TextBlock Classes="label" Text="{loc:Loc 'Custom Args'}" Margin="8,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </DockPanel>
           </Grid>
         </Border>
 
         <Panel Grid.Row="1">
           <ListBox x:Name="FileListBox" AutomationProperties.Name="{loc:Loc 'Files'}" Background="Transparent" BorderThickness="0" Padding="0"
-                   ItemsSource="{Binding FileList.Items}" KeyDown="FileListBox_KeyDown"
+                   ItemsSource="{Binding FileList.Items}"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemsPanel>
               <!-- At most 50 rows: no virtualization needed -->
@@ -86,6 +148,12 @@
               <ContextMenu Opening="ContextMenu_Opening">
                 <MenuItem Header="{loc:Loc 'App options…'}" Click="AppOptions_Click">
                   <MenuItem.Icon><mi:MaterialIcon Kind="TuneVariant"/></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{loc:Loc 'Custom Args'}" Click="EditArgs_Click" InputGesture="F2"/>
+                <MenuItem Header="{loc:Loc 'Move Up'}" Click="MoveUp_Click" InputGesture="Alt+Up"/>
+                <MenuItem Header="{loc:Loc 'Move Down'}" Click="MoveDown_Click" InputGesture="Alt+Down"/>
+                <MenuItem Header="{loc:Loc 'Remove'}" Click="Remove_Click" InputGesture="Delete">
+                  <MenuItem.Icon><mi:MaterialIcon Kind="TrashCanOutline"/></MenuItem.Icon>
                 </MenuItem>
                 <Separator/>
                 <MenuItem x:Name="MarkTrustedItem" Header="{loc:Loc 'Mark as Trusted (False Positive)'}">
@@ -99,9 +167,14 @@
             </ListBox.ContextMenu>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:FileItemViewModel">
-                <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34,34" Background="Transparent">
-                  <Panel Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <mi:MaterialIcon Kind="{Binding FileTypeIcon}" Width="20" Height="20"/>
+                <Grid ColumnDefinitions="54,2*,75,100,1.1*,34,34" Background="Transparent">
+                  <Border Classes="marker" Width="3" CornerRadius="2" Margin="0,7" HorizontalAlignment="Left" Background="{DynamicResource AppPrimaryColor}"/>
+                  <Border Width="16" Margin="5,0,0,0" HorizontalAlignment="Left" Background="Transparent" Cursor="SizeAll" ToolTip.Tip="{loc:Loc 'Drag to change the order'}">
+                    <mi:MaterialIcon Classes="muted" Kind="DragVertical"/>
+                  </Border>
+                  <Panel Width="28" Height="28" Margin="20,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <mi:MaterialIcon Kind="{Binding FileTypeIcon}" Width="20" Height="20" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}"/>
+                    <Image Source="{Binding Icon}" Width="26" Height="26" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     <!-- install order, 1-based -->
                     <Border MinWidth="14" Height="14" CornerRadius="7" Padding="3,0" Margin="0,0,-4,-4"
                             HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="{DynamicResource AppPrimaryColor}">
@@ -110,8 +183,11 @@
                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                   </Panel>
-                  <TextBlock Grid.Column="1" Text="{Binding FileName}" ToolTip.Tip="{Binding FilePath}"
-                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0"/>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,5" Background="Transparent" ToolTip.Tip="{Binding FilePath}">
+                    <TextBlock Text="{Binding DisplayName}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                  </StackPanel>
                   <TextBlock Grid.Column="2" Classes="muted mono" Text="{Binding Size}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
                   <Border Grid.Column="3" Classes="chip" HorizontalAlignment="Left" Margin="8,0,0,0" ToolTip.Tip="{Binding TrustTooltip}"
                           Classes.clean="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Clean}}"
@@ -124,7 +200,8 @@
                   <TextBox Grid.Column="4" Classes="quiet" Text="{Binding CustomArgs}"
                            PlaceholderText="{loc:Loc 'Override args…'}" AutomationProperties.Name="{loc:Loc 'Custom Args'}" MaxLength="120" MinWidth="0" VerticalAlignment="Center"
                            ToolTip.Tip="{loc:Loc 'Override auto-detected silent args (e.g. /S /D=C:\\MyApp)'}"/>
-                  <Button Grid.Column="5" Classes="icon" Click="AppOptions_Click"
+                  <mi:MaterialIcon Grid.Column="5" Kind="CheckCircle" Width="18" Height="18" Foreground="{DynamicResource AppStatusCleanColor}" IsVisible="{Binding IsPacked}"/>
+                  <Button Grid.Column="5" Classes="icon" Click="AppOptions_Click" IsVisible="{Binding !IsPacked}"
                           ToolTip.Tip="{Binding OptionsText}" AutomationProperties.Name="{loc:Loc 'App options…'}">
                     <Panel>
                       <mi:MaterialIcon Kind="TuneVariant"/>
@@ -137,6 +214,9 @@
                           ToolTip.Tip="{loc:Loc 'Remove'}" AutomationProperties.Name="{loc:Loc 'Remove file'}">
                     <mi:MaterialIcon Kind="TrashCanOutline"/>
                   </Button>
+                  <ProgressBar Grid.Column="1" Grid.ColumnSpan="6" Height="3" Maximum="100" Margin="8,0,8,1" VerticalAlignment="Bottom"
+                               Value="{Binding PackProgress, Mode=OneWay, TargetNullValue=0}" IsVisible="{Binding PackProgress, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               AutomationProperties.Name="{Binding DisplayName}"/>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -146,7 +226,28 @@
           <Border x:Name="InsertionLine" Height="2" CornerRadius="1" VerticalAlignment="Top" IsVisible="False"
                   IsHitTestVisible="False" Background="{DynamicResource AppPrimaryColor}"/>
         </Panel>
+
+        <!-- What takes the space; gone on a very low window, where the list needs the room -->
+        <Border x:Name="SizeBarRow" Grid.Row="2" BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,1,0,0" Padding="4,10,4,0" Margin="0,8,0,0">
+          <Grid ColumnDefinitions="*,Auto">
+            <views:SizeBar Parts="{Binding Summary.Parts}"/>
+            <TextBlock Grid.Column="1" Classes="heading" FontSize="12" Text="{Binding Summary.TotalText}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+          </Grid>
+        </Border>
       </Grid>
+      </Grid>
+
+      <!-- While files from outside are dragged over the list -->
+      <Border x:Name="DropOverlay" Margin="8" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource AppCardColor}" IsVisible="False" IsHitTestVisible="False">
+        <Panel>
+          <Rectangle Stroke="{DynamicResource AppDropAreaHoverColor}" StrokeThickness="2" StrokeDashArray="4,3" RadiusX="8" RadiusY="8"/>
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+            <mi:MaterialIcon Classes="accent" Kind="TrayArrowDown" Width="44" Height="44" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+            <TextBlock Text="{loc:Loc 'Drop to add'}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="DropText" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center"/>
+          </StackPanel>
+        </Panel>
+      </Border>
     </Panel>
   </Border>
 </UserControl>

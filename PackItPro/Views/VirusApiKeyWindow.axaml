@@ -3,19 +3,26 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.Views.VirusApiKeyWindow"
-        Title="{loc:Loc 'VirusTotal API Key'}" Width="420" SizeToContent="Height"
+        Title="{loc:Loc 'VirusTotal API Key'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <Border Classes="panel" Margin="12" Padding="18">
-    <StackPanel Spacing="14">
-      <TextBlock Classes="title" Text="{loc:Loc 'Enter your VirusTotal API Key'}"/>
-      <TextBlock x:Name="UnreadableText" TextWrapping="Wrap" IsVisible="False"
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader Icon="KeyVariant" Title="{loc:Loc 'VirusTotal API Key'}" Subtitle="{loc:Loc 'It is stored encrypted on this PC and sent only to VirusTotal.'}"/>
+    <StackPanel Grid.Row="1" Margin="24,20" Spacing="10">
+      <TextBlock x:Name="UnreadableText" Classes="warning" TextWrapping="Wrap" IsVisible="False"
                  Text="{loc:Loc 'The saved key cannot be read on this PC. Enter it again.'}"/>
       <TextBox x:Name="ApiKeyBox" PasswordChar="●" AutomationProperties.Name="{loc:Loc 'VirusTotal API Key'}"/>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
-        <Button Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="Save_Click"/>
-      </StackPanel>
+      <Button Classes="link" Content="{loc:Loc 'Get a free key at virustotal.com'}" Click="GetKey_Click"/>
     </StackPanel>
-  </Border>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
+          <Button Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="Save_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

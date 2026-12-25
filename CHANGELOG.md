@@ -1,5 +1,59 @@
 ﻿# PackItPro — Changelog
 
+## v0.9.1
+
+02-Jan-2027. StubInstaller: v1.5.0 → v1.5.1
+
+### New
+
+- **+ Add** above the file list. The empty list also offers **Add from winget** and **Open Project**.
+- **The file list shows the real icon and name of each app**, with its version and maker below. They come from the installer itself, and nothing in it runs for that.
+- **A bar under the list** shows what takes the space in the package.
+- **A small preview** in Package Settings shows the window of the package while you type its title and welcome text.
+- **Progress for each app** while packing, with a check mark when it is in.
+- **A card for the finished package** with **Copy Path** and **Open Folder**, in place of the "Package Created" window.
+- Files dragged over the window get a clear drop area with their number.
+- **Undo Remove** in the status line after a file was removed.
+- **Not scanned** next to **Pack Now**, in place of the yellow dot: a click scans the files, or asks for the VirusTotal key when there is none.
+- **Cancel** while a scan or a pack runs. A cancelled pack leaves nothing behind and keeps an older package of the same name.
+- **Offer updates with winget** (was "Include Winget Updater"): when all apps are installed, the package offers to update the apps on that PC. It opens a
+  window that lists the updates and asks first. Until now the script was in the package, but nothing started it.
+- The menus mark the theme and the language in use.
+- **The file list works with the keyboard:** Alt+Up and Alt+Down change the order, F2 edits the arguments. Both are in the menu of a row as well.
+- **Scoop** can install and update PackItPro from a file in the release ([packaging/scoop](packaging/scoop/README.md)).
+
+### Changed
+
+- **The menu is in the title bar**, which leaves more room for the list.
+- On Windows 11 the background takes on a light tint of the wallpaper (Mica).
+- **The sections of Package Settings and the Package Summary fold.** A closed one shows in one line what is set, and PackItPro remembers which are open.
+- Rows have a handle for dragging, and the empty list has three app tiles above its icon.
+- Text boxes have a clearer border, and the hints in them are easier to read.
+- A package shows the product name of an `.msi` instead of its file name.
+- **Package Settings:** a line under each option says what it does, in place of the (i) icons.
+- The selected file has a rose line and background.
+- Buttons give a little when pressed. Buttons, progress bars, the list and the pulsing icon of the empty list keep still when animations are turned off in Windows.
+- **All windows except the main one have one look:** a strip with icon and title on top, the content, and a strip with the buttons at the bottom.
+- **Update window:** the release notes are shown with headings, lists and links instead of raw Markdown.
+- **About** opens the changelog, user guide, privacy page, license and third-party notices inside PackItPro. They are part of the program, so they
+  also open without internet, and they exist in English only.
+- **Shortcuts:** each one is a single line; **Edit** opens its fields.
+- **PackItPro Settings** can change the output folder.
+- PackItPro Settings, the notice before packing and the update window are as tall as their content, so they only scroll on a small screen or with long release notes.
+- On a wide screen the file list gets the extra space; **Package Settings** stays at most 640 wide.
+- **VirusTotal API Key** links to the page where the key is.
+- **The window of a package** ends with the list of apps and the result of each one. A needed restart is announced above it.
+
+### Fixed
+
+- **Screen readers** read a file or a found app by its name instead of an internal one, find the headings, and speak when a window opens.
+- **Tab** goes through every window from top to bottom. It used to start at the buttons at the bottom, and it did not get past the first link in a text.
+- PackItPro does not look for updates by itself when winget or Scoop installed it. **Check for Updates** then shows the command to use.
+- The update window says in plain sight why it cannot install, instead of only in a hint under the mouse.
+- Without a graphics card (old PCs, virtual machines) the pulsing icon alone kept one to two processor cores busy. It needs about a tenth of that now, and the spinner redraws less often as well.
+- Every window fits the screen. On a small or strongly scaled one (1920×1080 at 200 %), **Pack Now** and the buttons of taller windows were below its edge.
+- The question after an unexpected error showed a trash can; it shows a warning now.
+
 ## v0.9.0
 
 25-Dec-2026. StubInstaller: v1.4.0 → v1.5.0

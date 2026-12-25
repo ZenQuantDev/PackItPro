@@ -4,7 +4,7 @@ namespace StubInstaller.Core
     internal static class Constants
     {
         // ── Stub version — update with every release ──────────────────────────
-        internal const string StubVersion = "1.5.0";
+        internal const string StubVersion = "1.5.1";
         internal const string StubBuildDate = "25-12-2026";
 
         // ── Command-line arguments ────────────────────────────────────────────

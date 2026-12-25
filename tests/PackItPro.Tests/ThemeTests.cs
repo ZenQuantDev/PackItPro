@@ -35,12 +35,24 @@ public class ThemeTests
         var pairs = new[] { "AppTextColor", "AppTextSecondaryColor", "AppTextTertiaryColor", "AppPrimaryTextColor",
                 "AppStatusCleanColor", "AppStatusWarningColor", "AppStatusErrorColor", "AppStatusPendingColor", "AppStatusInfoColor" }
             .SelectMany(text => surfaces.Select(surface => (Text: text, Surface: surface)))
-            .Concat([("AppTextColor", "AppPanelHoverColor"), ("AppStatusCleanColor", "AppSuccessSubtleBg"), ("AppStatusWarningColor", "AppWarningSubtleBg"),
+            .Concat(new[] { "AppTextColor", "AppTextSecondaryColor", "AppTextTertiaryColor" }.Select(text => (text, "AppSelectedRowColor")))
+            .Concat([("AppTextColor", "AppPanelHoverColor"), ("AppStatusCleanColor", "AppSuccessSubtleBg"), ("AppTextTertiaryColor", "AppSuccessSubtleBg"), ("AppStatusWarningColor", "AppWarningSubtleBg"),
                 ("AppStatusErrorColor", "AppErrorSubtleBg"), ("AppStatusPendingColor", "AppPendingSubtleBg"), ("AppStatusInfoColor", "AppInfoSubtleBg")])
             .Concat(new[] { "AppPrimaryColor", "AppPrimaryHoverColor", "AppPrimaryPressedColor" }.Select(button => ("AppOnPrimaryColor", button)));
 
         Assert.Empty(pairs.Select(p => (p, Ratio: Contrast(colors[p.Item1], colors[p.Item2]))).Where(r => r.Ratio < 4.5)
             .Select(r => $"{r.p.Item1} on {r.p.Item2}: {r.Ratio:F2}"));
+    }
+
+    [Theory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public void Edges_and_the_focus_mark_stand_out(string theme) // WCAG AA for parts of the interface: 3 to 1
+    {
+        var pairs = from edge in new[] { "AppBorderLightColor", "AppPrimaryTextColor" }
+                    from surface in new[] { "AppBackgroundColor", "AppPanelColor", "AppCardColor" }
+                    select (edge, surface, Ratio: Contrast(Themes[theme][edge], Themes[theme][surface]));
+        Assert.Empty(pairs.Where(p => p.Ratio < 3).Select(p => $"{p.edge} on {p.surface}: {p.Ratio:F2}"));
     }
 
     [Fact]

@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using PackItPro.Services;
 using PackItPro.ViewModels;
 using PackItPro.Views;
+using StubInstaller.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,7 +36,14 @@ namespace PackItPro
         public MainWindow()
         {
             InitializeComponent();
+            this.FitToScreen();
             DataContext = _viewModel;
+            ShowTint();
+            PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ActualTransparencyLevelProperty) ShowTint();
+            };
+            void ShowTint() => Classes.Set("tinted", ActualTransparencyLevel == WindowTransparencyLevel.Mica);
             Loaded += Window_Loaded;
             Closing += Window_Closing;
             ThemeService.ThemeChanged += OnThemeChanged;
@@ -56,6 +64,7 @@ namespace PackItPro
 
         private async void Window_Loaded(object? sender, RoutedEventArgs e)
         {
+            if (!SystemMotion.IsOn) RootGrid.Transitions = null;
             RootGrid.Opacity = 1;
             try
             {
@@ -106,7 +115,7 @@ namespace PackItPro
             {
                 if (error.CanRetry)
                     retry = await ConfirmDialog.ShowAsync(null, L.T("Something went wrong"), error.ErrorMessage,
-                        confirmLabel: L.T("Retry"), cancelLabel: L.T("Close"), kind: ConfirmDialog.Kind.Danger);
+                        confirmLabel: L.T("Retry"), cancelLabel: L.T("Close"), kind: ConfirmDialog.Kind.Warning);
                 else
                     await AlertDialog.ShowAsync(null, L.T("Something went wrong"), error.ErrorMessage, kind: AlertDialog.Kind.Error);
             }
@@ -118,7 +127,7 @@ namespace PackItPro
 
         private async void OnThemeChanged(object? sender, string themeName)
         {
-            if (_themeTransitionRunning) return;
+            if (_themeTransitionRunning || RootGrid.Transitions == null) return;
             _themeTransitionRunning = true;
             RootGrid.Opacity = 0.82;
             await Task.Delay(60);

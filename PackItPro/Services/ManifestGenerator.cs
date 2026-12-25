@@ -460,31 +460,15 @@ namespace PackItPro.Services
         }
 
         /// <summary>
-        /// Reads the Windows version resource of an exe/msi to get a human-readable name.
-        /// Priority: ProductName (if not a Windows system component) → FileDescription → filename.
-        /// Never throws.
+        /// The name in the file itself, as the file list shows it, else the file name. Never throws.
         /// </summary>
-        private static string? ResolveDisplayName(string filePath)
-        {
-            try
-            {
-                var vi = FileVersionInfo.GetVersionInfo(filePath);
-                string? name = null;
+        private static string ResolveDisplayName(string filePath) =>
+            AppInfo.ReadName(filePath) ?? Path.GetFileNameWithoutExtension(filePath);
 
-                if (!string.IsNullOrWhiteSpace(vi.ProductName)
-                    && !_windowsSystemNames.Contains(vi.ProductName.Trim()))
-                    name = vi.ProductName.Trim();
-
-                if (string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(vi.FileDescription))
-                    name = vi.FileDescription.Trim();
-
-                if (string.IsNullOrWhiteSpace(name))
-                    name = Path.GetFileNameWithoutExtension(filePath);
-
-                return name;
-            }
-            catch { return Path.GetFileNameWithoutExtension(filePath); }
-        }
+        /// <summary>ProductName (if not a Windows system component) → FileDescription → null.</summary>
+        internal static string? ProductName(FileVersionInfo vi) =>
+            !string.IsNullOrWhiteSpace(vi.ProductName) && !_windowsSystemNames.Contains(vi.ProductName.Trim()) ? vi.ProductName.Trim()
+            : string.IsNullOrWhiteSpace(vi.FileDescription) ? null : vi.FileDescription.Trim();
     }
 
     // ── Manifest models ───────────────────────────────────────────────────────

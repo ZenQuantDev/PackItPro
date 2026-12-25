@@ -1,29 +1,30 @@
 <!-- PackItPro/Views/AlertDialog.axaml -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.Views.AlertDialog"
-        Title="PackItPro" Width="440" SizeToContent="Height"
+        Title="PackItPro" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <Border Classes="panel" Margin="12" Padding="24,20">
-    <StackPanel Spacing="16">
-      <Grid ColumnDefinitions="Auto,*">
-        <Border x:Name="IconBorder" Classes="dialog-icon" Margin="0,0,12,0">
-          <mi:MaterialIcon x:Name="HeaderIcon" Kind="InformationOutline"/>
-        </Border>
-        <TextBlock x:Name="TitleText" Grid.Column="1" Classes="title" TextWrapping="Wrap" VerticalAlignment="Center"/>
-      </Grid>
-
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header"/>
+    <StackPanel Grid.Row="1" Margin="24,20" Spacing="14">
       <TextBlock x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="20"/>
-
       <Border x:Name="DetailBox" Classes="card" MaxHeight="150" IsVisible="False">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <SelectableTextBlock x:Name="DetailText" Classes="mono" FontSize="12" TextWrapping="Wrap" LineHeight="18"
                                Foreground="{DynamicResource AppTextSecondaryColor}"/>
         </ScrollViewer>
       </Border>
-
-      <Button Classes="primary" Content="OK" HorizontalAlignment="Right" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
     </StackPanel>
-  </Border>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="OK" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

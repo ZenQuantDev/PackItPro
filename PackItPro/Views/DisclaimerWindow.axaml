@@ -3,71 +3,72 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.Views.DisclaimerWindow"
-        Title="{loc:Loc 'PackItPro Safety Notice'}" Width="500" Height="560"
+        Title="{loc:Loc 'PackItPro Safety Notice'}" Width="620" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <Grid Margin="20" RowDefinitions="Auto,*,Auto,Auto">
-    <StackPanel Margin="0,0,0,16" Spacing="4">
-      <TextBlock Classes="title" Text="{loc:Loc 'Packaging Disclaimer'}"/>
-      <TextBlock Classes="muted" Text="{loc:Loc 'Please read before proceeding.'}"/>
-    </StackPanel>
-
-    <ScrollViewer Grid.Row="1" Margin="0,0,0,14" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Spacing="8">
-        <Border Classes="card">
-          <StackPanel Spacing="6">
-            <TextBlock Classes="label" Text="{loc:Loc 'YOUR RESPONSIBILITY'}"/>
-            <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="{loc:Loc 'You are solely responsible for the content of any package you create. PackItPro bundles files as-is and does not inspect, modify, or validate their behaviour beyond hash verification and optional VirusTotal scanning.'}"/>
-          </StackPanel>
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader Icon="ShieldOutline" Title="{loc:Loc 'Packaging Disclaimer'}" Subtitle="{loc:Loc 'Please read before proceeding.'}"/>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,20" Spacing="14">
+        <!-- What is special about this package comes first -->
+        <Border x:Name="InfectedWarningBorder" Classes="card error" IsVisible="False">
+          <Grid ColumnDefinitions="Auto,*">
+            <mi:MaterialIcon Kind="AlertOutline" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AppStatusErrorColor}"/>
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading error" Text="{loc:Loc 'Infected files detected'}"/>
+              <TextBlock LineHeight="20" TextWrapping="Wrap"
+                         Text="{loc:Loc 'One or more files in your list were flagged by VirusTotal. Packaging infected files is strongly discouraged. Remove or review them before proceeding.'}"/>
+            </StackPanel>
+          </Grid>
         </Border>
-        <Border Classes="card">
-          <StackPanel Spacing="6">
-            <TextBlock Classes="label" Text="{loc:Loc 'LEGAL USE ONLY'}"/>
-            <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="{loc:Loc 'You confirm that you have the legal right to distribute every file included in this package. Distributing malware, unlicensed software, or files you do not own or have permission to redistribute may violate applicable laws. ZenQuant and PackItPro accept no liability for misuse.'}"/>
-          </StackPanel>
-        </Border>
-        <Border Classes="card">
-          <StackPanel Spacing="6">
-            <TextBlock Classes="label" Text="{loc:Loc 'SCANNING LIMITATIONS'}"/>
-            <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="{loc:Loc 'VirusTotal scanning reduces risk but does not guarantee safety. A clean result does not mean a file is safe — only that it was not detected by the engines queried at this time. New threats may not yet be in vendor databases.'}"/>
-          </StackPanel>
-        </Border>
-        <!-- Shown only when relevant -->
         <Border x:Name="UnscannedWarningBorder" Classes="card warning" IsVisible="False">
-          <StackPanel Spacing="6">
-            <TextBlock Classes="label warning" Text="{loc:Loc 'UNSCANNED FILES'}"/>
-            <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="{loc:Loc 'One or more files in your list have not been scanned. Consider running a VirusTotal scan before packaging.'}"/>
-          </StackPanel>
+          <Grid ColumnDefinitions="Auto,*">
+            <mi:MaterialIcon Kind="AlertOutline" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AppStatusWarningColor}"/>
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading warning" Text="{loc:Loc 'Unscanned files'}"/>
+              <TextBlock LineHeight="20" TextWrapping="Wrap"
+                         Text="{loc:Loc 'One or more files in your list have not been scanned. Consider running a VirusTotal scan before packaging.'}"/>
+            </StackPanel>
+          </Grid>
         </Border>
         <Border x:Name="AdminWarningBorder" Classes="card warning" IsVisible="False">
-          <StackPanel Spacing="6">
-            <TextBlock Classes="label warning" Text="{loc:Loc 'ADMINISTRATOR PRIVILEGES'}"/>
-            <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="{loc:Loc 'This package is configured to request administrator privileges on the target machine. Only proceed if elevated permissions are genuinely required by the bundled installers.'}"/>
-          </StackPanel>
+          <Grid ColumnDefinitions="Auto,*">
+            <mi:MaterialIcon Kind="AlertOutline" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AppStatusWarningColor}"/>
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading warning" Text="{loc:Loc 'Administrator privileges'}"/>
+              <TextBlock LineHeight="20" TextWrapping="Wrap"
+                         Text="{loc:Loc 'This package is configured to request administrator privileges on the target machine. Only proceed if elevated permissions are genuinely required by the bundled installers.'}"/>
+            </StackPanel>
+          </Grid>
         </Border>
-        <Border x:Name="InfectedWarningBorder" Classes="card error" IsVisible="False">
-          <StackPanel Spacing="6">
-            <TextBlock Classes="label error" Text="{loc:Loc 'INFECTED FILES DETECTED'}"/>
-            <TextBlock Classes="secondary" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Text="{loc:Loc 'One or more files in your list were flagged by VirusTotal. Packaging infected files is strongly discouraged. Remove or review them before proceeding.'}"/>
-          </StackPanel>
-        </Border>
+        <StackPanel Spacing="3">
+          <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Your responsibility'}"/>
+          <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+                     Text="{loc:Loc 'You are solely responsible for the content of any package you create. PackItPro bundles files as-is and does not inspect, modify, or validate their behaviour beyond hash verification and optional VirusTotal scanning.'}"/>
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Legal use only'}"/>
+          <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+                     Text="{loc:Loc 'You confirm that you have the legal right to distribute every file included in this package. Distributing malware, unlicensed software, or files you do not own or have permission to redistribute may violate applicable laws. ZenQuant and PackItPro accept no liability for misuse.'}"/>
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Scanning limitations'}"/>
+          <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+                     Text="{loc:Loc 'VirusTotal scanning reduces risk but does not guarantee safety. A clean result does not mean a file is safe — only that it was not detected by the engines queried at this time. New threats may not yet be in vendor databases.'}"/>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
-
-    <Border Grid.Row="2" Classes="card" Margin="0,0,0,14">
-      <TextBlock Classes="muted" TextWrapping="Wrap"
-                 Text="{loc:Loc 'By clicking Accept &amp; Continue you confirm you have read and understood the above.'}"/>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"
+                   Text="{loc:Loc 'By clicking Accept &amp; Continue you confirm you have read and understood the above.'}"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
+          <Button x:Name="AcceptButton" Classes="primary" Content="{loc:Loc 'Accept &amp; Continue'}" IsDefault="True" Click="Accept_Click"/>
+        </StackPanel>
+      </Grid>
     </Border>
-
-    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
-      <Button x:Name="AcceptButton" Classes="primary" Content="{loc:Loc 'Accept &amp; Continue'}" IsDefault="True" Click="Accept_Click"/>
-    </StackPanel>
   </Grid>
 </Window>

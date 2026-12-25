@@ -26,6 +26,7 @@
 > [!IMPORTANT]
 > A package runs the installers inside it. Only pack files you trust and may redistribute. Read [DISCLAIMER.md](DISCLAIMER.md) before use, and [PRIVACY.md](PRIVACY.md) to see every address the app contacts.
 
+<p align="center"><img src="docs/screenshots/demo.gif" alt="Four installers are added, packed into one .exe, and the package installs them" width="100%"></p>
 <p align="center"><img src="docs/screenshots/main-dark.webp" alt="PackItPro with four installers in the list, dark theme" width="100%"></p>
 <p align="center">
   <img src="docs/screenshots/package.webp" alt="The window of a finished package: apps to choose, one update, one already installed" width="49%">
@@ -47,6 +48,8 @@ installation, a silent run and Russian. The full list: [CHANGELOG.md](CHANGELOG.
 ## Download
 
 Get `PackItPro.exe` from the [Releases page](https://github.com/ZenQuantDev/PackItPro/releases), or `PackItPro-arm64.exe` for a PC with an ARM processor. No installation, .NET is included.
+With [Scoop](packaging/scoop/README.md), from v0.9.1 on: `scoop install https://github.com/ZenQuantDev/PackItPro/releases/latest/download/packitpro.json`
+
 It is not code-signed, so Windows SmartScreen may warn.
 
 `StubInstaller.exe` on the same page is only needed by the updater of versions before 0.9.0.
@@ -55,7 +58,7 @@ It is not code-signed, so Windows SmartScreen may warn.
 
 **Packing**
 
-- One .exe out of up to 50 installers (20 by default), added by button or drag and drop. They install in the order of the list.
+- One .exe out of up to 50 installers (20 by default), added by button or drag and drop, shown with their real icon, version and maker. They install in the order of the list.
 - Silent install arguments picked by installer type (MSI, Inno Setup, NSIS and others), or your own per file.
 - Installers by name from winget, Microsoft's app list, and a check for newer versions of them.
 - Save a package as a project and open it again later. Undo for removed files.
@@ -89,12 +92,14 @@ It is not code-signed, so Windows SmartScreen may warn.
 | Ctrl+S                     | Scan the files with VirusTotal           |
 | Ctrl+K                     | Pack now                                 |
 | Delete                     | Remove the selected file                 |
+| Alt+Up, Alt+Down           | Move the selected file up or down        |
+| F2                         | Edit the arguments of the selected file  |
 | Ctrl+Z                     | Undo Remove (in a text box: undo typing) |
 | Ctrl+T                     | Dark or light theme                      |
 
 ## Known limits
 
-- **Include Winget Updater** only puts the script into the package; the package does not run it.
+- **Offer updates with winget** only offers: a package never updates anything by itself, and a silent run leaves it out.
 - `.dll`, `.inf` and `.lnk` files can be packed but not installed by the package.
 - A file named like another one in the list cannot be added, and neither can a folder.
 - A package must stay below 4 GB; Windows cannot start a bigger .exe.

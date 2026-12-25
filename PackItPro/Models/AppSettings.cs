@@ -48,6 +48,13 @@ namespace PackItPro.Models
         }
 
         public bool RequiresAdmin { get; set; } = false;
+
+        // Which sections of Package Settings are open.
+        public bool ShowWindowSection { get; set; } = true;
+        public bool ShowSecuritySection { get; set; }
+        public bool ShowOptionsSection { get; set; }
+        public bool ShowSummarySection { get; set; }
+
         public bool ScanWithVirusTotal { get; set; } = true;
         public int MaxFilesInList { get; set; } = 20;
 

@@ -50,14 +50,15 @@ namespace PackItPro.Services
             CancellationToken ct = default,
             List<ShortcutEntry>? shortcuts = null,
             string? title = null,
-            string? welcomeText = null)
+            string? welcomeText = null,
+            IProgress<(int File, int Percent)>? fileProgress = null)
             => CreatePackageAsync(
                 filePaths.Select(e => e.Path).ToList(),
                 filePaths,
                 outputDirectory, packageName, requiresAdmin,
                 compressionLevel, includeWingetUpdateScript,
                 progress, log, ct,
-                shortcuts, title, welcomeText);
+                shortcuts, title, welcomeText, fileProgress);
 
         // ── Core implementation ───────────────────────────────────────────────
 
@@ -74,7 +75,8 @@ namespace PackItPro.Services
             CancellationToken ct,
             List<ShortcutEntry>? shortcuts,
             string? title,
-            string? welcomeText)
+            string? welcomeText,
+            IProgress<(int File, int Percent)>? fileProgress)
         {
             log ??= LogService.Instance;
 
@@ -133,18 +135,8 @@ namespace PackItPro.Services
                     }
                 }
 
-                // STEP 1b: Write update_all.bat when Winget Updater is enabled.
-                var allFiles = filePaths.ToList();
-                if (includeWingetUpdateScript)
-                {
-                    var batPath = Path.Combine(tempDir, "update_all.bat");
-                    await File.WriteAllTextAsync(batPath, WingetUpdaterScript(), ct);
-                    allFiles.Add(batPath);
-                    log.Info("  Winget updater script added: update_all.bat");
-                }
-
                 // The payload is one flat folder, so a second file with the same name would replace the first.
-                if (allFiles.GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } same)
+                if (filePaths.GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } same)
                     throw new InvalidOperationException(L.T("Two files are called '{0}'. Rename one of them and try again.", same.Key));
 
                 // ── STEP 2: GENERATE MANIFEST (no checksum yet) ───────────────
@@ -174,7 +166,7 @@ namespace PackItPro.Services
                 log.Info("STEP 3: Hashing installer files...");
 
                 string dirHash = await Task.Run(
-                    () => Convert.ToBase64String(FileHasher.ComputeFileListHash(allFiles, manifestPath)), ct);
+                    () => Convert.ToBase64String(FileHasher.ComputeFileListHash(filePaths, manifestPath, ct)), ct);
                 log.Info($"  Hash: {dirHash[..16]}...");
 
                 var manifestObj = JsonSerializer.Deserialize<PackageManifest>(manifestJson)
@@ -192,7 +184,7 @@ namespace PackItPro.Services
 
                 zipPath = Path.Combine(Path.GetTempPath(), $"payload_{Guid.NewGuid()}.zip");
 
-                long totalBytes = allFiles.Sum(f => new FileInfo(f).Length);
+                long totalBytes = filePaths.Sum(f => new FileInfo(f).Length);
                 int zipLevel = MapCompressionLevel(compressionLevel);
                 string compressionDesc = compressionLevel switch
                 {
@@ -203,7 +195,7 @@ namespace PackItPro.Services
                     _ => "Default"
                 };
 
-                log.Info($"  {allFiles.Count} file(s) | {FormatBytes(totalBytes)} | ZIP level {zipLevel} ({compressionDesc})");
+                log.Info($"  {filePaths.Count} file(s) | {FormatBytes(totalBytes)} | ZIP level {zipLevel} ({compressionDesc})");
 
                 long processedBytes = 0;
 
@@ -216,7 +208,7 @@ namespace PackItPro.Services
                     // Manifest goes first — stub reads it before extracting anything else
                     AddFileToZipSync(zip, manifestPath, "packitmeta.json", ZipEpoch, ct);
 
-                    var installers = allFiles
+                    var installers = filePaths
                         .Where(f => !Path.GetFileName(f).Equals("packitmeta.json", StringComparison.OrdinalIgnoreCase))
                         .ToList();
 
@@ -227,7 +219,7 @@ namespace PackItPro.Services
                         var entryName = Path.GetFileName(filePath);
                         long fileSize = new FileInfo(filePath).Length;
 
-                        AddFileToZipSync(zip, filePath, entryName, ZipEpoch, ct);
+                        AddFileToZipSync(zip, filePath, entryName, ZipEpoch, ct, percent => fileProgress?.Report((i, percent)));
 
                         processedBytes += fileSize;
                         int pct = 30 + (int)(processedBytes / (double)totalBytes * 35);
@@ -264,6 +256,7 @@ namespace PackItPro.Services
                 log.Info("  Injection verified ✓");
 
                 // ── STEP 6: MOVE TO FINAL LOCATION ────────────────────────────
+                ct.ThrowIfCancellationRequested();
                 Report(progress, 92, L.T("Step 6 of 6 — Finalizing..."));
                 log.Info("STEP 6: Writing output...");
 
@@ -309,35 +302,9 @@ namespace PackItPro.Services
                 throw new InvalidOperationException(L.T("The package would be {0}. Windows cannot start programs of 4 GB or more. Split the files into two packages.", L.FormatBytes(bytes)));
         }
 
-        // Embedded winget updater script — no external file dependency.
-        private static string WingetUpdaterScript() =>
-            """
-            @echo off
-            echo ============================================
-            echo  PackItPro - Winget Updater
-            echo  Updating all installed applications...
-            echo ============================================
-            echo.
-            where winget >nul 2>&1
-            if %ERRORLEVEL% NEQ 0 (
-                echo ERROR: winget is not installed or not in PATH.
-                echo Please install the App Installer from the Microsoft Store.
-                pause
-                exit /b 1
-            )
-            echo Running: winget upgrade --all --silent --accept-source-agreements
-            echo.
-            winget upgrade --all --silent --accept-source-agreements --accept-package-agreements
-            echo.
-            echo ============================================
-            echo  Update complete.
-            echo ============================================
-            pause
-            """;
-
         // Sync ZIP helper — must be called from inside Task.Run.
         private static void AddFileToZipSync(
-            ZipOutputStream zip, string filePath, string entryName, DateTime timestamp, CancellationToken ct)
+            ZipOutputStream zip, string filePath, string entryName, DateTime timestamp, CancellationToken ct, Action<int>? progress = null)
         {
             var entry = new ZipEntry(entryName)
             {
@@ -348,11 +315,14 @@ namespace PackItPro.Services
 
             using var src = File.OpenRead(filePath);
             var buffer = new byte[81920];
-            int read;
+            int read, percent = 0;
+            long done = 0;
             while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
             {
                 ct.ThrowIfCancellationRequested();
                 zip.Write(buffer, 0, read);
+                done += read;
+                if ((int)(done * 100 / entry.Size) is var now && now != percent) progress?.Invoke(percent = now);
             }
 
             zip.CloseEntry();

@@ -6,12 +6,53 @@
              xmlns:vm="using:PackItPro.ViewModels"
              x:Class="PackItPro.Views.PackSettingsPanel"
              x:DataType="vm:MainViewModel">
-  <Border Classes="panel" Padding="20">
+  <UserControl.Styles>
+    <Style Selector="Border.preview">
+      <Setter Property="Background" Value="{DynamicResource AppBackgroundColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorderLightColor}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="panel" Padding="20,20,20,12">
     <StackPanel Spacing="8">
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
         <mi:MaterialIcon Classes="accent" Kind="CogOutline" Width="20" Height="20"/>
         <TextBlock Classes="title" Text="{loc:Loc 'Package Settings'}"/>
       </StackPanel>
+
+      <!-- A small copy of the window of the package, with its own words -->
+      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'What the other person sees'}"/>
+      <Border x:Name="Preview" Classes="preview" IsHitTestVisible="False">
+        <Border CornerRadius="7" ClipToBounds="True"><StackPanel>
+          <Border Classes="band top" Padding="12,10">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <mi:MaterialIcon Classes="accent" Kind="PackageVariantClosed" Width="22" Height="22" Margin="0,0,10,0"/>
+              <StackPanel Grid.Column="1" Spacing="1">
+                <TextBlock Classes="heading" Text="{Binding Settings.ShownTitle}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="muted" FontSize="11" Text="{Binding Summary.AppsText}"/>
+              </StackPanel>
+              <Border Grid.Column="2" Classes="chip warning" Margin="8,0,0,0" IsVisible="{Binding Settings.RequiresAdmin}">
+                <TextBlock Text="{loc:Loc 'Requires Admin'}" MaxWidth="120" TextTrimming="CharacterEllipsis"/>
+              </Border>
+            </Grid>
+          </Border>
+          <StackPanel Margin="12,10" Spacing="8">
+            <TextBlock FontSize="12" Text="{Binding Settings.WelcomeText}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                       IsVisible="{Binding Settings.WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Width="13" Height="13" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource AppBorderLightColor}" VerticalAlignment="Center"/>
+              <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'I have read and accept these terms'}"/>
+            </StackPanel>
+          </StackPanel>
+          <Border Classes="band bottom" Padding="12,7">
+            <Border HorizontalAlignment="Right" Background="{DynamicResource AppPrimaryColor}" CornerRadius="{StaticResource RadiusSmall}" Padding="12,3">
+              <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppOnPrimaryColor}" Text="{loc:Loc 'Continue'}"/>
+            </Border>
+          </Border>
+        </StackPanel></Border>
+      </Border>
 
       <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Output File Name'}"/>
       <TextBox Text="{Binding Settings.OutputFileName}" AutomationProperties.Name="{loc:Loc 'Output File Name'}"/>
@@ -19,85 +60,93 @@
         <Run Text="{loc:Loc 'Will create: '}"/><Run Text="{Binding Settings.OutputPreview, Mode=OneWay}" FontFamily="{DynamicResource FontFamilyMono}"/>
       </TextBlock>
 
-      <Border Classes="divider" Margin="0,8"/>
+      <Border Classes="divider" Margin="0,4,0,0"/>
+      <Expander Classes="section" IsExpanded="{Binding Settings.ShowWindowSection}" AutomationProperties.Name="{loc:Loc 'Package Window'}">
+        <Expander.Header>
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Package Window'}"/>
+            <TextBlock Grid.Column="1" Classes="muted state" Text="{Binding Settings.ShownTitle}" TextTrimming="CharacterEllipsis" TextAlignment="Right" Margin="12,0,0,0"/>
+          </Grid>
+        </Expander.Header>
+        <StackPanel Spacing="8" Margin="0,4,0,4">
+          <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Title (optional)'}"/>
+          <TextBox Text="{Binding Settings.PackageTitle}" MaxLength="60" AutomationProperties.Name="{loc:Loc 'Title (optional)'}"
+                   PlaceholderText="{Binding Settings.OutputFileName}"
+                   ToolTip.Tip="{loc:Loc 'The headline the other person sees. Empty: the file name of the package.'}"/>
+          <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Welcome text (optional)'}"/>
+          <TextBox Text="{Binding Settings.WelcomeText}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="120"
+                   AutomationProperties.Name="{loc:Loc 'Welcome text (optional)'}"
+                   ToolTip.Tip="{loc:Loc 'Shown before the terms, for example who made the package and what it is for.'}"/>
+        </StackPanel>
+      </Expander>
 
-      <TextBlock Classes="heading" Text="{loc:Loc 'Package Window'}"/>
-      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Title (optional)'}"/>
-      <TextBox Text="{Binding Settings.PackageTitle}" MaxLength="60" AutomationProperties.Name="{loc:Loc 'Title (optional)'}"
-               PlaceholderText="{Binding Settings.OutputFileName}"
-               ToolTip.Tip="{loc:Loc 'The headline the other person sees. Empty: the file name of the package.'}"/>
-      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Welcome text (optional)'}"/>
-      <TextBox Text="{Binding Settings.WelcomeText}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="120"
-               AutomationProperties.Name="{loc:Loc 'Welcome text (optional)'}"
-               ToolTip.Tip="{loc:Loc 'Shown before the terms, for example who made the package and what it is for.'}"/>
+      <Border Classes="divider"/>
+      <Expander Classes="section" IsExpanded="{Binding Settings.ShowSecuritySection}" AutomationProperties.Name="{loc:Loc 'Security Options'}">
+        <Expander.Header>
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Security Options'}"/>
+            <TextBlock Grid.Column="1" Classes="muted state" Text="{Binding Settings.SecurityText}" TextTrimming="CharacterEllipsis" TextAlignment="Right" Margin="12,0,0,0"/>
+          </Grid>
+        </Expander.Header>
+        <StackPanel Spacing="8" Margin="0,4,0,4">
+          <StackPanel>
+            <CheckBox Content="{loc:Loc 'Scan with VirusTotal'}" IsChecked="{Binding Settings.ScanWithVirusTotal}" AutomationProperties.HelpText="{loc:Loc 'Scan Files (Ctrl+S) checks them with VirusTotal. Files it does not know are uploaded there.'}"/>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,4" Text="{loc:Loc 'Scan Files (Ctrl+S) checks them with VirusTotal. Files it does not know are uploaded there.'}"/>
+          </StackPanel>
+          <StackPanel>
+            <CheckBox Content="{loc:Loc 'Only scan executable files'}" IsChecked="{Binding Settings.OnlyScanExecutables}" AutomationProperties.HelpText="{loc:Loc 'Scans .exe, .msi, .dll and similar files and skips all others.'}"/>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,4" Text="{loc:Loc 'Scans .exe, .msi, .dll and similar files and skips all others.'}"/>
+          </StackPanel>
+          <StackPanel>
+            <CheckBox Content="{loc:Loc 'Auto remove infected files'}" IsChecked="{Binding Settings.AutoRemoveInfectedFiles}" AutomationProperties.HelpText="{loc:Loc 'Takes a file out of the list when VirusTotal flags it.'}"/>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,4" Text="{loc:Loc 'Takes a file out of the list when VirusTotal flags it.'}"/>
+          </StackPanel>
+        </StackPanel>
+      </Expander>
 
-      <Border Classes="divider" Margin="0,8"/>
+      <Border Classes="divider"/>
+      <Expander Classes="section" IsExpanded="{Binding Settings.ShowOptionsSection}" AutomationProperties.Name="{loc:Loc 'Package Options'}">
+        <Expander.Header>
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Package Options'}"/>
+            <TextBlock Grid.Column="1" Classes="muted state" Text="{Binding Settings.OptionsText}" TextTrimming="CharacterEllipsis" TextAlignment="Right" Margin="12,0,0,0"/>
+          </Grid>
+        </Expander.Header>
+        <StackPanel Spacing="8" Margin="0,4,0,4">
+          <StackPanel>
+            <CheckBox Content="{loc:Loc 'Offer updates with winget'}" IsChecked="{Binding Settings.IncludeWingetUpdateScript}" AutomationProperties.HelpText="{loc:Loc 'When all apps are installed, the package offers to update the apps on that PC with winget.'}"/>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,4" Text="{loc:Loc 'When all apps are installed, the package offers to update the apps on that PC with winget.'}"/>
+          </StackPanel>
 
-      <TextBlock Classes="heading" Text="{loc:Loc 'Security Options'}"/>
-      <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="{loc:Loc 'Scan with VirusTotal'}" IsChecked="{Binding Settings.ScanWithVirusTotal}"
-                  ToolTip.Tip="{loc:Loc 'Checks files against VirusTotal database for malware'}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
-                ToolTip.Tip="{loc:Loc 'Files will be checked against VirusTotal\'s database to ensure safety. If scanning fails, packaging continues with a warning.'}">
-          <mi:MaterialIcon Kind="InformationOutline"/>
-        </Button>
-      </Grid>
-      <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="{loc:Loc 'Only scan executable files'}" IsChecked="{Binding Settings.OnlyScanExecutables}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
-                ToolTip.Tip="{loc:Loc 'Only perform VirusTotal scan on files with extensions like .exe, .msi, .dll, etc. Skips other file types.'}">
-          <mi:MaterialIcon Kind="InformationOutline"/>
-        </Button>
-      </Grid>
-      <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="{loc:Loc 'Auto remove infected files'}" IsChecked="{Binding Settings.AutoRemoveInfectedFiles}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
-                ToolTip.Tip="{loc:Loc 'Automatically removes files from the list if they are detected as infected by VirusTotal during scanning.'}">
-          <mi:MaterialIcon Kind="InformationOutline"/>
-        </Button>
-      </Grid>
+          <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Compression Level'}" Margin="0,4,0,0"/>
+          <!-- Item order matches the CompressionLevel values 0 to 3 -->
+          <ComboBox x:Name="CompressionBox" SelectedIndex="{Binding Settings.CompressionLevel}" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc 'Compression Level'}"
+                    ToolTip.Tip="{loc:Loc 'Choose compression method for the final .exe package'}">
+            <ComboBoxItem Content="{loc:Loc 'None (Fastest)'}"
+                          ToolTip.Tip="{loc:Loc 'No compression. Fastest packing, largest output. Use when packaging already-compressed files (video, installers).'}"/>
+            <ComboBoxItem Content="{loc:Loc 'Fast (Recommended)'}"
+                          ToolTip.Tip="{loc:Loc 'Standard DEFLATE compression (level 6). Good balance between speed and output size. Recommended for most packages.'}"/>
+            <ComboBoxItem Content="{loc:Loc 'Normal'}"
+                          ToolTip.Tip="{loc:Loc 'DEFLATE compression (level 7). Slightly slower than Fast, somewhat smaller output.'}"/>
+            <ComboBoxItem Content="{loc:Loc 'Maximum (Smallest)'}"
+                          ToolTip.Tip="{loc:Loc 'Maximum DEFLATE compression (level 9). Slowest packing but best compression, especially for text/source files.'}"/>
+          </ComboBox>
 
-      <Border Classes="divider" Margin="0,8"/>
+          <StackPanel>
+            <CheckBox Content="{loc:Loc 'Require administrator rights'}" IsChecked="{Binding Settings.RequiresAdmin}" AutomationProperties.HelpText="{loc:Loc 'The package asks once at the start. Some installers need it.'}"/>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,4" Text="{loc:Loc 'The package asks once at the start. Some installers need it.'}"/>
+          </StackPanel>
 
-      <TextBlock Classes="heading" Text="{loc:Loc 'Package Options'}"/>
-      <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="{loc:Loc 'Include Winget Updater'}" IsChecked="{Binding Settings.IncludeWingetUpdateScript}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
-                ToolTip.Tip="{loc:Loc 'Adds update_all.bat script for automatic app updates via Windows Package Manager (Winget) after installation completes.'}">
-          <mi:MaterialIcon Kind="InformationOutline"/>
-        </Button>
-      </Grid>
-
-      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Compression Level'}" Margin="0,4,0,0"/>
-      <!-- Item order matches the CompressionLevel values 0 to 3 -->
-      <ComboBox x:Name="CompressionBox" SelectedIndex="{Binding Settings.CompressionLevel}" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc 'Compression Level'}"
-                ToolTip.Tip="{loc:Loc 'Choose compression method for the final .exe package'}">
-        <ComboBoxItem Content="{loc:Loc 'None (Fastest)'}"
-                      ToolTip.Tip="{loc:Loc 'No compression. Fastest packing, largest output. Use when packaging already-compressed files (video, installers).'}"/>
-        <ComboBoxItem Content="{loc:Loc 'Fast (Recommended)'}"
-                      ToolTip.Tip="{loc:Loc 'Standard DEFLATE compression (level 6). Good balance between speed and output size. Recommended for most packages.'}"/>
-        <ComboBoxItem Content="{loc:Loc 'Normal'}"
-                      ToolTip.Tip="{loc:Loc 'DEFLATE compression (level 7). Slightly slower than Fast, somewhat smaller output.'}"/>
-        <ComboBoxItem Content="{loc:Loc 'Maximum (Smallest)'}"
-                      ToolTip.Tip="{loc:Loc 'Maximum DEFLATE compression (level 9). Slowest packing but best compression, especially for text/source files.'}"/>
-      </ComboBox>
-
-      <Grid ColumnDefinitions="*,Auto">
-        <CheckBox Content="{loc:Loc 'Require administrator rights'}" IsChecked="{Binding Settings.RequiresAdmin}"/>
-        <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{loc:Loc 'More information'}"
-                ToolTip.Tip="{loc:Loc 'Requests administrator privileges for the entire installation process. May be required by some bundled installers.'}">
-          <mi:MaterialIcon Kind="InformationOutline"/>
-        </Button>
-      </Grid>
-
-      <Border Classes="card warning" IsVisible="{Binding Settings.RequiresAdmin}">
-        <Grid ColumnDefinitions="Auto,*">
-          <mi:MaterialIcon Kind="AlertOutline" Foreground="{DynamicResource AppStatusWarningColor}" VerticalAlignment="Top" Margin="0,0,8,0"/>
-          <TextBlock Grid.Column="1" Classes="warning" FontSize="12" TextWrapping="Wrap">
-            <Run Text="{loc:Loc 'StubInstaller will request'}" FontWeight="SemiBold"/><Run Text="{loc:Loc ' UAC elevation on the end-user\'s machine. Only enable if the bundled installers genuinely require administrator privileges.'}"/>
-          </TextBlock>
-        </Grid>
-      </Border>
+          <Border Classes="card warning" IsVisible="{Binding Settings.RequiresAdmin}">
+            <Grid ColumnDefinitions="Auto,*">
+              <mi:MaterialIcon Kind="AlertOutline" Foreground="{DynamicResource AppStatusWarningColor}" VerticalAlignment="Top" Margin="0,0,8,0"/>
+              <TextBlock Grid.Column="1" Classes="warning" FontSize="12" TextWrapping="Wrap">
+                <Run Text="{loc:Loc 'StubInstaller will request'}" FontWeight="SemiBold"/><Run Text="{loc:Loc ' UAC elevation on the end-user\'s machine. Only enable if the bundled installers genuinely require administrator privileges.'}"/>
+              </TextBlock>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Expander>
     </StackPanel>
   </Border>
 </UserControl>
