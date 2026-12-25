@@ -87,6 +87,12 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - **"Default file name"** in the settings is kept, and each new package starts with it.
 - The updater downloads only `PackItPro.exe`; the installer program is inside it.
 - A file just below 1 MB is shown as "1 MB", not as "1024 KB"; the same in the installer window.
+- **Installers cannot change while they are packed.** One that was replaced in the middle made a package that refused to install as administrator.
+- A package can no longer replace one of its own installers when it gets the same name in the same folder.
+- **Remove trust** also works when the file was changed or deleted since. Before, the old content stayed trusted.
+- Saving the settings no longer changes the name of the package you are making, or of the open project.
+- No update can start while a package is being made or a scan runs; it would close PackItPro in the middle.
+- A detection limit of 0 in a `settings.json` edited by hand no longer marks every file as infected.
 - The updater no longer offers 0.9.0.0 as an update for 0.9.0.
 - The updater needs a matching `SHA256SUMS.txt` in the release and refuses a file that differs.
 
@@ -107,6 +113,10 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - Exit code 8 counts as "already installed" only for the Visual C++ bundle; from an Inno Setup installer that needs a restart first, or an
   unknown `.exe`, it is now a failure.
 - Free disk space is checked before anything is unpacked, not after.
+- **`.bat` and `.cmd` files with `pause` in them no longer hang** until the time limit and then count as failed. Nobody could see the question.
+  A script that uses `timeout` keeps its input, because that command needs one.
+- **When Windows Installer is busy** with another installation (exit code 1618), the package tries again every 10 seconds, for two minutes.
+- The log has the last lines a failed app printed; some could be missing.
 - The log is found on a Desktop moved by OneDrive.
 
 ## v0.8.0

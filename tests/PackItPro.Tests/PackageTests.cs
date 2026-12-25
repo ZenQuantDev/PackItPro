@@ -118,9 +118,26 @@ public class PackageTests
         Assert.DoesNotContain("the run before", File.ReadAllText(log));
     }
 
-    private static async Task<int> Start(string exe, params string[] args)
+    /// <summary>As after a double click: "pause" must not wait for a key nobody can press, "timeout" must still wait.</summary>
+    [Fact]
+    public async Task Scripts_that_wait_do_not_stop_a_real_package()
     {
-        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = false })!;
+        var dir = TestHome.NewDir();
+        var exe = await Pack(dir,
+        [
+            new(TestHome.File(dir, "pause.bat", "@pause\r\n@exit /b 0")),
+            new(TestHome.File(dir, "timeout.bat", "@%SystemRoot%\\System32\\timeout.exe /t 2 /nobreak\r\n@exit /b %errorlevel%")),
+        ]);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(0, await Start(exe, shell: true, "/quiet"));
+        Assert.InRange(watch.Elapsed.TotalSeconds, 1, 40);
+    }
+
+    private static Task<int> Start(string exe, params string[] args) => Start(exe, shell: false, args);
+
+    private static async Task<int> Start(string exe, bool shell, params string[] args)
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = shell })!;
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         try { await process.WaitForExitAsync(limit.Token); }
         catch (OperationCanceledException) { process.Kill(); throw new TimeoutException($"{Path.GetFileName(exe)} {string.Join(' ', args)} did not end"); }
@@ -160,6 +177,36 @@ public class PackageTests
 
         // The name of the Winget script counts too.
         await Assert.ThrowsAsync<InvalidOperationException>(() => Pack(one, [new(TestHome.File(one, "update_all.bat"))], winget: true));
+    }
+
+    [Fact]
+    public async Task A_package_never_replaces_one_of_its_own_installers()
+    {
+        var dir = TestHome.NewDir();
+        var setup = TestHome.File(dir, "TEST_.exe", "the only copy");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Pack(dir, [new(setup)]));
+        Assert.Equal("the only copy", File.ReadAllText(setup));
+    }
+
+    private sealed class Now<T>(Action<T> report) : IProgress<T> { public void Report(T value) => report(value); }
+
+    /// <summary>The package holds the hash of the files. One that changes between the hash and the ZIP would be refused on the other PC.</summary>
+    [Fact]
+    public async Task Installers_cannot_change_while_they_are_packed()
+    {
+        var dir = TestHome.NewDir();
+        var file = TestHome.File(dir, "a.bat", "first");
+        int refused = 0, written = 0;
+        await Packager.CreatePackageAsync([new(file)], dir, "t", requiresAdmin: false, compressionLevel: 0, includeWingetUpdateScript: false,
+            progress: new Now<(int Percent, string)>(p =>
+            {
+                if (p.Percent is < 20 or > 65) return;
+                try { File.WriteAllText(file, "second"); written++; }
+                catch (IOException) { refused++; }
+            }));
+        Assert.Equal(0, written);
+        Assert.InRange(refused, 1, 100);
+        File.WriteAllText(file, "second"); // free again
     }
 
     [Fact]

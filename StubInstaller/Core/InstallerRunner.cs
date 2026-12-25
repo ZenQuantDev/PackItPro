@@ -344,10 +344,19 @@ namespace StubInstaller.Core
                 WorkingDirectory = workingDir,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
+                RedirectStandardInput = WaitsForAKey(filePath),
             };
 
             return await RunProcessWithOutputCaptureAsync(psi, installerName, installType, timeoutMs, logInfo, logError);
         }
+
+        /// <summary>
+        /// Nobody sees the window of a script, so "pause" in it would wait until the time limit. Without an input it goes on
+        /// at once. "timeout" refuses to work without one, so a script with it keeps its input.
+        /// </summary>
+        private static bool WaitsForAKey(string filePath) =>
+            Path.GetExtension(filePath).ToLowerInvariant() is ".bat" or ".cmd"
+            && !File.ReadAllText(filePath).Contains("timeout", StringComparison.OrdinalIgnoreCase);
 
         // ── Process runners ───────────────────────────────────────────────────
 
@@ -421,6 +430,7 @@ namespace StubInstaller.Core
             });
 
             process.Start();
+            if (psi.RedirectStandardInput) process.StandardInput.Close();
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
             logInfo($"  PID: {process.Id}");
@@ -428,10 +438,17 @@ namespace StubInstaller.Core
             int exitCode = await tcs.Task; // throws OperationCanceledException on timeout
             logInfo($"  Exited with code: {exitCode}");
 
+            bool succeeded = ExitCodeClassifier.IsSuccess(ExitCodeClassifier.Classify(exitCode, installType));
+            if (!succeeded)
+            {
+                // The last lines arrive after the exit. Not for ever: a program it left running keeps the output open.
+                using var limit = new CancellationTokenSource(2000);
+                try { await process.WaitForExitAsync(limit.Token); }
+                catch (OperationCanceledException) { }
+            }
+
             List<string> captured;
             lock (bufferLock) { captured = new List<string>(outputBuffer); }
-
-            bool succeeded = ExitCodeClassifier.IsSuccess(ExitCodeClassifier.Classify(exitCode, installType));
 
             if (captured.Count == 0)
             {

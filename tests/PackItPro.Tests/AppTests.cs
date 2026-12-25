@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.ViewModels;
@@ -90,6 +92,71 @@ public class AppTests
 
         await list.ForgetOutdatedScansAsync();
         Assert.Equal([before, FileStatusEnum.Pending], list.Items.Select(i => i.Status));
+    }
+
+    [Fact]
+    public async Task Removing_the_trust_works_for_a_changed_or_deleted_file()
+    {
+        var dir = TestHome.NewDir();
+        var store = new TrustStore(Path.Combine(dir, "trust.json"));
+        using var handler = new PackItPro.ViewModels.CommandHandlers.MarkTrustCommandHandler(store, LogService.Instance);
+        foreach (bool deleted in new[] { false, true })
+        {
+            var item = new FileItemViewModel { FileName = "a.bat", FilePath = TestHome.File(dir, "a.bat", $"flagged {deleted}") };
+            handler.MarkAsTrustedCommand.Execute(item);
+            await Ui.WaitFor(() => item.IsTrustedFalsePositive, "not marked");
+            if (deleted) File.Delete(item.FilePath); else File.WriteAllText(item.FilePath, "other");
+            handler.RemoveTrustCommand.Execute(item);
+            await Ui.WaitFor(() => !item.IsTrustedFalsePositive, "still trusted");
+            Assert.Empty(store.GetAll());
+        }
+    }
+
+    [Fact]
+    public Task Saving_the_settings_keeps_the_name_of_the_package() => Ui.Run(Ui.App, async () =>
+    {
+        var window = new MainWindow();
+        Dialogs.MainWindow = window;
+        window.Show();
+        var vm = (MainViewModel)window.DataContext!;
+        await Ui.WaitFor(() => vm.IsInitialized, "PackItPro did not finish starting");
+        async Task Save(string defaultName)
+        {
+            vm.PackItProSettingsCommand.Execute(null);
+            await Ui.WaitFor(() => window.OwnedWindows.Count == 1, "no settings window");
+            var settings = window.OwnedWindows[0];
+            settings.FindControl<Avalonia.Controls.TextBox>("OutputFileNameBox")!.Text = defaultName;
+            settings.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => b.IsDefault)
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            await Ui.WaitFor(() => window.OwnedWindows.Count == 0 && vm.PackItProSettingsCommand.CanExecute(null), "not saved");
+        }
+
+        string usual = vm.Settings.SettingsModel.DefaultFileName;
+        vm.Settings.OutputFileName = "For Anna";
+        await Save("Other");
+        Assert.Equal(("For Anna", "Other"), (vm.Settings.OutputFileName, vm.Settings.SettingsModel.DefaultFileName));
+        vm.Settings.OutputFileName = "Other"; // nobody chose a name: it follows
+        await Save(usual);
+        Assert.Equal(usual, vm.Settings.OutputFileName);
+
+        vm.Status.SetStatusPacking(); // an update would close PackItPro in the middle
+        Assert.False(vm.CheckUpdatesCommand.CanExecute(null));
+        vm.Status.SetStatusReady();
+        Assert.True(vm.CheckUpdatesCommand.CanExecute(null));
+        window.Close();
+        Dialogs.MainWindow = null;
+    });
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(-5, 1)]
+    [InlineData(5, 5)]
+    [InlineData(1000, 72)]
+    public async Task A_strange_detection_limit_does_not_flag_every_file(int saved, int expected)
+    {
+        var settings = new SettingsViewModel(TestHome.File(TestHome.NewDir(), "s.json", $"{{\"MinimumDetectionsToFlag\":{saved}}}"));
+        await settings.LoadSettingsAsync();
+        Assert.Equal(expected, settings.MinimumDetectionsToFlag);
     }
 
     [Fact]

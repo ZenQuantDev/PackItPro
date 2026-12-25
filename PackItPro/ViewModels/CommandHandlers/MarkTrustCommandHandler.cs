@@ -54,10 +54,8 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         private async Task ExecuteRemoveTrustAsync(object? parameter)
         {
-            if (parameter is not FileItemViewModel item) return;
-
-            string hash = await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath));
-            // TrustStore.UntrustAsync is the correct method name (not RemoveAsync)
+            // The hash that was trusted: the file can be changed or gone by now.
+            if (parameter is not FileItemViewModel { ScannedHash: { } hash } item) return;
             await _trustStore.UntrustAsync(hash);
 
             item.IsTrustedFalsePositive = false;

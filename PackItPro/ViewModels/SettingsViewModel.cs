@@ -192,7 +192,7 @@ namespace PackItPro.ViewModels
                         SettingsModel.OutputFileName = loadedSettings.DefaultFileName;
                         SettingsModel.OnlyScanExecutables = loadedSettings.OnlyScanExecutables;
                         SettingsModel.AutoRemoveInfectedFiles = loadedSettings.AutoRemoveInfectedFiles;
-                        SettingsModel.MinimumDetectionsToFlag = loadedSettings.MinimumDetectionsToFlag;
+                        SettingsModel.MinimumDetectionsToFlag = Math.Clamp(loadedSettings.MinimumDetectionsToFlag, 1, AppConstants.MaxDetectionsToFlag);
                         SettingsModel.IncludeWingetUpdateScript = loadedSettings.IncludeWingetUpdateScript;
                         SettingsModel.RequiresAdmin = loadedSettings.RequiresAdmin;
                         SettingsModel.ScanWithVirusTotal = loadedSettings.ScanWithVirusTotal;

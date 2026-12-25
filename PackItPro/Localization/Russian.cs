@@ -226,6 +226,7 @@ namespace PackItPro.Localization
             ["Cannot read '{0}': {1}\nEnsure the file is not locked by another program."] = "Не удаётся прочитать «{0}»: {1}\nУбедитесь, что файл не занят другой программой.",
             ["The package would be {0}. Windows cannot start programs of 4 GB or more. Split the files into two packages."] = "Размер пакета был бы {0}. Windows не запускает программы размером 4 ГБ и больше. Разделите файлы на два пакета.",
             ["Two files are called '{0}'. Rename one of them and try again."] = "Два файла называются «{0}». Переименуйте один из них и попробуйте снова.",
+            ["The package would replace '{0}', which is one of its own installers. Choose another name or folder."] = "Пакет заменил бы «{0}», а это один из его же установщиков. Выберите другое имя или папку.",
             ["Cannot overwrite '{0}'. It may be open in another program."] = "Не удаётся перезаписать «{0}». Возможно, файл открыт в другой программе.",
             ["Cannot create package: {0} shortcut(s) have validation errors:\n\n{1}"] = "Не удаётся создать пакет. Ярлыков с ошибками: {0}\n\n{1}",
             ["Cannot create package: a file is locked by another program.\n\nClose any programs using your installer files and try again."] = "Не удаётся создать пакет: файл занят другой программой.\n\nЗакройте программы, которые используют эти файлы, и попробуйте снова.",

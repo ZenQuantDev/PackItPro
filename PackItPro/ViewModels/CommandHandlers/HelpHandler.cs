@@ -44,7 +44,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             AboutCommand = new AsyncRelayCommand(_ => new AboutWindow().ShowModalAsync<object>(null));
             CheckUpdatesCommand = new RelayCommand(
                 _ => _ = CheckUpdatesAsync(userInitiated: true),
-                _ => !_checkInProgress);
+                _ => !_checkInProgress && !_status.IsBusy); // an update closes PackItPro
         }
 
         // ---- Report Issue ----------------------------------------------------
@@ -161,7 +161,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                 _log.Info("Background update check (startup)...");
                 var result = await _updateService.CheckAsync(ct);
 
-                if (!result.Success || !result.UpdateAvailable) return;
+                if (!result.Success || !result.UpdateAvailable || _status.IsBusy) return;
 
                 _log.Info($"Startup update check: {result.LatestVersion} available.");
 

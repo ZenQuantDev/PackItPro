@@ -51,6 +51,67 @@ public class StubTests
         Assert.Equal(-1, await InstallerRunner.RunSingleInstallerAsync(missing, Path.Combine(dir, "gone.exe"), [], dir, _ => { }, _ => { }));
     }
 
+    private static async Task<(int Code, string Log)> RunScript(string content)
+    {
+        var dir = TestHome.NewDir();
+        var log = new System.Text.StringBuilder();
+        int code = await InstallerRunner.RunSingleInstallerAsync(new ManifestFile { Name = "a.bat", InstallType = "file", TimeoutMinutes = 1 },
+            TestHome.File(dir, "a.bat", content), [], dir, line => { lock (log) log.AppendLine(line); }, _ => { });
+        lock (log) return (code, log.ToString());
+    }
+
+    [Fact]
+    public async Task A_script_that_waits_for_a_key_does_not_wait_for_ever()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(7, (await RunScript("@pause\r\n@exit /b 7")).Code);
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 20);
+    }
+
+    [Fact]
+    public async Task An_app_waits_for_another_installation_to_end()
+    {
+        var dir = TestHome.NewDir();
+        // The first two starts find Windows Installer busy.
+        TestHome.File(dir, "a.bat", "@if exist two exit /b 0\r\n@if exist one (echo.>two) else (echo.>one)\r\n@exit /b 1618");
+        TestHome.File(dir, "busy.bat", "@echo x>>count\r\n@exit /b 1618");
+        ManifestFile a = new() { Name = "a.bat", InstallType = "file", TimeoutMinutes = 1 }, busy = new() { Name = "busy.bat", InstallType = "file", TimeoutMinutes = 1 };
+        var wait = InstallRun.BusyWait;
+        try
+        {
+            InstallRun.BusyWait = TimeSpan.FromMilliseconds(1);
+            var result = await InstallRun.RunAsync(new PackageManifest(), dir, [a, busy], null, null, default, (_, _) => false);
+            Assert.Equal((2, 1), (result.Done, result.Failed));
+            Assert.Equal(13, File.ReadAllLines(Path.Combine(dir, "count")).Length); // it gives up in the end
+
+            InstallRun.BusyWait = TimeSpan.FromMinutes(5);
+            using var cancel = new CancellationTokenSource(500);
+            result = await InstallRun.RunAsync(new PackageManifest(), dir, [busy, a], null, null, cancel.Token, (_, _) => false).WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.Equal((1, 1, true), (result.Done, result.Failed, result.Cancelled));
+        }
+        finally { InstallRun.BusyWait = wait; }
+    }
+
+    /// <summary>The reason of a failure usually stands in the last line.</summary>
+    [Fact]
+    public async Task The_last_lines_of_a_failed_app_are_in_the_log()
+    {
+        await Parallel.ForEachAsync(Enumerable.Range(0, 150), new ParallelOptions { MaxDegreeOfParallelism = 30 }, async (_, _) =>
+        {
+            var (_, log) = await RunScript("@for /l %%i in (1,1,400) do @echo line %%i\r\n@echo the reason\r\n@exit /b 5");
+            Assert.Contains("the reason", log);
+        });
+    }
+
+    /// <summary>A program it leaves running holds the output open; the next app must not wait for that one.</summary>
+    [Fact]
+    public async Task A_failed_app_that_leaves_a_program_running_does_not_hold_up_the_rest()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(5, (await RunScript("@start /b ping -n 25 127.0.0.1\r\n@exit /b 5")).Code);
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 15);
+    }
+
     [Fact]
     public void Too_little_disk_space_stops_the_package_before_it_unpacks()
     {

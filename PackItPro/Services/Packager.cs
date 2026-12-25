@@ -88,9 +88,15 @@ namespace PackItPro.Services
             var tempDir = Path.Combine(Path.GetTempPath(), $"PackItPro_{Guid.NewGuid()}");
             string? zipPath = null;
             string? finalTemp = null;
+            string outputPath = Path.Combine(outputDirectory, $"{packageName}.exe");
+            // Open until the end: a file that changes between the hash and the ZIP would make a package that refuses to install.
+            var locks = new List<FileStream>();
 
             try
             {
+                if (filePaths.Any(f => Path.GetFullPath(f).Equals(Path.GetFullPath(outputPath), StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException(L.T("The package would replace '{0}', which is one of its own installers. Choose another name or folder.", Path.GetFileName(outputPath)));
+
                 Directory.CreateDirectory(tempDir);
                 Report(progress, 5, L.T("Step 1 of 6 — Preparing files..."));
                 log.Info("========== PACKAGE CREATION START ==========");
@@ -108,7 +114,7 @@ namespace PackItPro.Services
                     string src = filePaths[i];
                     try
                     {
-                        using (File.Open(src, FileMode.Open, FileAccess.Read, FileShare.Read)) { }
+                        locks.Add(File.Open(src, FileMode.Open, FileAccess.Read, FileShare.Read));
                         log.Info($"  [{i + 1}/{filePaths.Count}] {Path.GetFileName(src)} ({FormatBytes(new FileInfo(src).Length)})");
                         Report(progress, 8 + (int)((i + 1.0) / filePaths.Count * 12),
                             L.T("Step 1 of 6 — Verifying files ({0}/{1})...", i + 1, filePaths.Count));
@@ -261,8 +267,6 @@ namespace PackItPro.Services
                 Report(progress, 92, L.T("Step 6 of 6 — Finalizing..."));
                 log.Info("STEP 6: Writing output...");
 
-                string outputPath = Path.Combine(outputDirectory, $"{packageName}.exe");
-
                 try { File.Move(finalTemp, outputPath, overwrite: true); }
                 catch (Exception ex) when (File.Exists(outputPath) && ex is IOException or UnauthorizedAccessException)
                 {
@@ -289,6 +293,7 @@ namespace PackItPro.Services
             }
             finally
             {
+                locks.ForEach(f => f.Dispose());
                 TryDelete(tempDir, isDir: true, log);
                 TryDelete(zipPath, isDir: false, log);
                 TryDelete(finalTemp, isDir: false, log);

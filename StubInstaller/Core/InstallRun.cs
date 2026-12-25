@@ -21,6 +21,10 @@ namespace StubInstaller.Core
     /// <summary>Installs apps one after the other. Shared by the window and the silent run.</summary>
     internal static class InstallRun
     {
+        // Another installation holds Windows Installer, often what the app before left running: nothing was installed, so it is safe to try again.
+        private const int AnotherInstallRunning = 1618, BusyRetries = 12;
+        internal static TimeSpan BusyWait { get; set; } = TimeSpan.FromSeconds(10);
+
         public static async Task<RunResult> RunAsync(
             PackageManifest manifest, string tempDir, IReadOnlyList<ManifestFile> files,
             Action<ManifestFile>? started, Action<AppResult>? finished, CancellationToken ct,
@@ -45,10 +49,21 @@ namespace StubInstaller.Core
 
                 int exitCode = -1;
                 if (InstallerRunner.TryResolveSafePath(tempDir, file.Name, out string filePath, out string? pathError))
-                    exitCode = await InstallerRunner.RunSingleInstallerAsync(
+                {
+                    Task<int> Install() => InstallerRunner.RunSingleInstallerAsync(
                         file, filePath, InstallerRunner.ResolveSilentArgs(file, StubLogger.Log), tempDir,
                         StubLogger.Log,
                         msg => StubLogger.LogError(msg, null));
+
+                    exitCode = await Install();
+                    for (int retry = 1; exitCode == AnotherInstallRunning && retry <= BusyRetries; retry++)
+                    {
+                        StubLogger.Log($"  Another installation is running; trying again in {BusyWait.TotalSeconds:0} s ({retry}/{BusyRetries})");
+                        try { await Task.Delay(BusyWait, ct); }
+                        catch (OperationCanceledException) { break; }
+                        exitCode = await Install();
+                    }
+                }
                 else
                     StubLogger.LogError($"SECURITY: {pathError}", null);
 
