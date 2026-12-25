@@ -494,6 +494,7 @@ namespace StubInstaller.Core
                 UseShellExecute = true,
                 Verb = "runas",
                 CreateNoWindow = false,
+                WorkingDirectory = Path.GetDirectoryName(filePath) ?? "", // as in RunExeAsync: arguments can name files next to it
             };
 
             return await RunProcessWithoutCaptureAsync(psi, timeoutMs, logInfo, logError);

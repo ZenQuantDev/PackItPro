@@ -90,7 +90,7 @@ public class ViewTests
             "ConfirmDialog" => ConfirmDialog.ShowAsync(owner, "Title", "Message", "Go", "Halt"),
             "DisclaimerWindow" => DisclaimerWindow.ShowAsync(owner, requiresAdmin: true, hasInfectedFiles: true, hasUnscannedFiles: true),
             "FileAddResultWindow" => FileAddResultWindow.ShowAsync(owner, 1, 1, ["a.zip: not supported"]),
-            "ScanResultsWindow" => ScanResultsWindow.ShowInfectedAsync(owner, 1, 3, autoRemoved: false),
+            "ScanResultsWindow" => ScanResultsWindow.ShowInfectedAsync(owner, 1, 2, 3, autoRemoved: false),
             "UpdateAvailableWindow" => UpdateAvailableWindow.ShowAsync(owner, new UpdateService(new HttpClient()),
                 new UpdateCheckResult { LatestVersion = "v99.0.0", CurrentVersion = "v0.9.0", DownloadUrl = "https://example.invalid/a", PublishedAt = DateTimeOffset.UtcNow }),
             _ => throw new ArgumentOutOfRangeException(nameof(name), name, "No way to open it is written here."),

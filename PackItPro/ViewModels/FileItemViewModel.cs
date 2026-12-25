@@ -86,6 +86,7 @@ namespace PackItPro.ViewModels
             set
             {
                 _status = value;
+                if (value is FileStatusEnum.Pending or FileStatusEnum.ScanFailed) Positives = TotalScans = 0; // those of an earlier scan
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(StatusDisplay));
             }

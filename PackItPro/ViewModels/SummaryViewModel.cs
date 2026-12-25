@@ -2,7 +2,6 @@
 using PackItPro.Localization;
 using System;
 using System.ComponentModel;
-using System.IO;
 using System.Runtime.CompilerServices;
 
 namespace PackItPro.ViewModels
@@ -197,11 +196,9 @@ namespace PackItPro.ViewModels
 
             try
             {
-                // Ask the same locator the Packager uses — consistent path resolution.
                 // If it throws (stub not built yet), we return 0 and don't cache,
                 // so it retries on the next property access.
-                var stubPath = Services.StubLocator.FindStubInstaller(null);
-                _cachedStubBytes = new FileInfo(stubPath).Length;
+                _cachedStubBytes = Services.StubLocator.StubSize();
                 return _cachedStubBytes.Value;
             }
             catch

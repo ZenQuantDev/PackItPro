@@ -1,3 +1,5 @@
+using Avalonia.Headless;
+using Avalonia.VisualTree;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.ViewModels;
@@ -57,6 +59,30 @@ public class ProjectTests
         var file = TestHome.File(TestHome.NewDir(), "x.packitpro", content);
         Assert.Contains(word, Assert.Throws<InvalidDataException>(() => ProjectStore.Load(file)).Message);
     }
+
+    /// <summary>Ctrl+Shift+S does not take the focus out of the box, a click on a button does.</summary>
+    [Fact]
+    public Task A_shortcut_key_saves_what_is_still_being_typed() => InWindow(async (window, vm) =>
+    {
+        var folder = TestHome.NewDir();
+        TestHome.File(folder, "a.bat");
+        var file = TestHome.File(folder, "x.packitpro", """{"Format":1,"Name":"n","Files":[{"Path":"a.bat"}]}""");
+        await vm.Project.OpenAsync(file);
+        window.UpdateLayout();
+        foreach (var (name, text) in new[] { ("Custom Args", "/S"), ("Output File Name", "New name") })
+        {
+            var box = window.GetVisualDescendants().OfType<Avalonia.Controls.TextBox>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == name);
+            Assert.True(box.Focus());
+            box.SelectAll();
+            window.KeyTextInput(text);
+            Assert.Equal(text, box.Text);
+            var before = File.GetLastWriteTimeUtc(file);
+            window.KeyPress(Avalonia.Input.Key.S, Avalonia.Input.RawInputModifiers.Control | Avalonia.Input.RawInputModifiers.Shift, Avalonia.Input.PhysicalKey.S, null);
+            await Ui.WaitFor(() => File.GetLastWriteTimeUtc(file) != before, "not saved");
+        }
+        var saved = ProjectStore.Load(file);
+        Assert.Equal(("/S", "New name"), (saved.Files[0].CustomArgs, saved.Name));
+    });
 
     [Fact]
     public Task Missing_values_are_filled_in() => InWindow(async (window, vm) =>

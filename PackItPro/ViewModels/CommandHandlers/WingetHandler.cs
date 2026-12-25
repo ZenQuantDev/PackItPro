@@ -53,7 +53,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                 {
                     _status.Message = L.T("Looking for a newer {0}...", item.FileName);
                     var app = (await _winget.SearchAsync(item.Source!.WingetId, exactId: true, _closing.Token)).FirstOrDefault();
-                    if (app != null && VersionText.Compare(app.Version, item.Source.Version) > 0) newer.Add((item, app));
+                    // winget gives the newest one, so a different version that cannot be compared, such as "27.0-beta", counts as newer.
+                    if (app != null && app.Version != item.Source.Version && VersionText.Compare(app.Version, item.Source.Version) is null or > 0) newer.Add((item, app));
                 }
                 if (newer.Count == 0)
                 {

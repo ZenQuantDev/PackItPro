@@ -14,7 +14,7 @@
       </StackPanel>
 
       <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Output File Name'}"/>
-      <TextBox Text="{Binding Settings.OutputFileName, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{loc:Loc 'Output File Name'}"/>
+      <TextBox Text="{Binding Settings.OutputFileName}" AutomationProperties.Name="{loc:Loc 'Output File Name'}"/>
       <TextBlock Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Settings.OutputPreview}">
         <Run Text="{loc:Loc 'Will create: '}"/><Run Text="{Binding Settings.OutputPreview, Mode=OneWay}" FontFamily="{DynamicResource FontFamilyMono}"/>
       </TextBlock>

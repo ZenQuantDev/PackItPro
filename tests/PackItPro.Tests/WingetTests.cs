@@ -166,6 +166,14 @@ public class WingetTests
         Assert.Equal(["own.bat", "Some App_27.0.bat", "last.bat"], vm.FileList.Items.Select(i => i.FileName));
         Assert.Equal(("/mine", true, FileStatusEnum.Pending, "27.0"), (row.CustomArgs, row.Options.MustWork, row.Status, row.Source.Version));
 
+        row.Source = new("Some.App", "27.0-beta", null); // cannot be compared, but it is not the one winget has
+        check = handler.CheckInstallersAsync();
+        question = await ProjectTests.Question<ConfirmDialog>(window);
+        Assert.Contains("27.0-beta → 27.0", question.MessageText.Text);
+        question.Close(false);
+        await check;
+
+        row.Source = new("Some.App", "27.0", null);
         check = handler.CheckInstallersAsync(); // now the newest: only told so
         (await ProjectTests.Question<AlertDialog>(window)).Close();
         await check;

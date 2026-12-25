@@ -96,6 +96,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             if (!CanExecuteScan(parameter)) return;
 
             string? endMessage = null;
+            var scanned = _fileList.Items.ToHashSet();
             _scanCts = new CancellationTokenSource(); // before the status change: CancelScanCommand looks at both
             var ct = _scanCts.Token;
             try
@@ -124,6 +125,10 @@ namespace PackItPro.ViewModels.CommandHandlers
                 _scanCts = null;
                 await _virusTotalClient.SaveCacheAsync(_logService);
             }
+
+            // Added while the scan ran, when no second one could start.
+            if (_status.IsSuccess && _settings.ScanOnAdd && _fileList.Items.Any(f => f.Status == FileStatusEnum.Pending && !scanned.Contains(f)))
+                await ExecuteScanFilesCommandAsync(parameter);
         }
 
         private async Task ExecuteScanFilesWithVirusTotalAsync(CancellationToken ct)
@@ -154,7 +159,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             ToastService.NotifyScanStarted(totalFiles);
             _status.Message = L.T("Scanning {0} file(s) with VirusTotal...", totalFiles);
 
-            int processed = 0, failedCount = 0, skippedCount = 0, trustedCount = 0;
+            int processed = 0, failedCount = 0, skippedCount = 0, trustedCount = 0, cleanCount = 0;
             var infectedFiles = new List<FileItemViewModel>();
             string? refused = null;
 
@@ -162,9 +167,16 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 ct.ThrowIfCancellationRequested();
 
+                bool wanted = !_settings.OnlyScanExecutables || AppConstants.ExecutableExtensions.Contains(Path.GetExtension(item.FilePath));
+                if (!_fileList.Items.Contains(item)) // removed since the start: not sent to VirusTotal any more
+                {
+                    if (wanted) totalFiles--;
+                    processed++;
+                    continue;
+                }
+
                 // ── Extension filter ─────────────────────────────────────────
-                if (_settings.OnlyScanExecutables &&
-                    !AppConstants.ExecutableExtensions.Contains(Path.GetExtension(item.FilePath)))
+                if (!wanted)
                 {
                     item.Status = FileStatusEnum.Skipped;
                     skippedCount++;
@@ -209,6 +221,8 @@ namespace PackItPro.ViewModels.CommandHandlers
 
                     if (result.IsInfected)
                         infectedFiles.Add(item);
+                    else
+                        cleanCount++;
 
                     _logService.Info($"Scanned '{item.FileName}': {result.Positives}/{result.TotalScans} detections — {item.Status}{(result.TrustedEngine == null ? "" : $", flagged by {result.TrustedEngine}")}");
                 }
@@ -222,8 +236,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                     item.Status = FileStatusEnum.ScanFailed;
                     failedCount++;
 
-                    // A refused key or a used-up quota fails for every other file too.
-                    if (ex.InnerException is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden })
+                    // A refused key or a used-up quota (429 after a minute's wait) fails for every other file too.
+                    if (ex.InnerException is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests })
                     {
                         refused = ex.Message;
                         break;
@@ -237,6 +251,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             }
 
             // ── Results summary ───────────────────────────────────────────────
+            if (totalFiles == 0) return; // all removed meanwhile
+
             if (infectedFiles.Count > 0)
             {
                 if (_settings.AutoRemoveInfectedFiles)
@@ -244,17 +260,16 @@ namespace PackItPro.ViewModels.CommandHandlers
                         _fileList.Items.Remove(file);
 
                 ToastService.NotifyScanThreatsFound(infectedFiles.Count, totalFiles);
-                await ScanResultsWindow.ShowInfectedAsync(Dialogs.Owner, infectedFiles.Count, totalFiles, _settings.AutoRemoveInfectedFiles);
+                await ScanResultsWindow.ShowInfectedAsync(Dialogs.Owner, infectedFiles.Count, cleanCount, totalFiles, _settings.AutoRemoveInfectedFiles);
             }
             else if (failedCount > 0 && refused == null)
             {
-                await ScanResultsWindow.ShowErrorsAsync(Dialogs.Owner, failedCount, totalFiles);
+                await ScanResultsWindow.ShowErrorsAsync(Dialogs.Owner, failedCount, cleanCount, totalFiles);
             }
             else if (refused == null)
             {
-                // Exclude both extension-skipped and trust-skipped from the "clean" count
-                ToastService.NotifyScanClean(totalFiles - skippedCount - trustedCount);
-                await ScanResultsWindow.ShowCleanAsync(Dialogs.Owner, totalFiles, skippedCount + trustedCount);
+                ToastService.NotifyScanClean(cleanCount);
+                await ScanResultsWindow.ShowCleanAsync(Dialogs.Owner, cleanCount, totalFiles, skippedCount, trustedCount);
             }
 
             if (refused != null)

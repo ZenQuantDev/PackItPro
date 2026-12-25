@@ -241,6 +241,16 @@ namespace PackItPro.ViewModels
             }
         }
 
+        /// <summary>The trust in this content is gone: rows with it, removed ones too, need a scan again.</summary>
+        internal void ForgetTrust(string hash)
+        {
+            foreach (var item in _items.Concat(_removed.SelectMany(step => step.Select(r => r.Item))).Where(i => i.IsTrustedFalsePositive && i.ScannedHash == hash).ToList())
+            {
+                item.IsTrustedFalsePositive = false;
+                item.Status = FileStatusEnum.Pending;
+            }
+        }
+
         /// <summary>
         /// Validates and adds files to the list, respecting the file limit and filtering invalid types.
         /// </summary>

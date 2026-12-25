@@ -13,7 +13,6 @@ namespace PackItPro.Services
     {
         private readonly string _filePath;
         private readonly ConcurrentDictionary<string, TrustEntry> _entries = new(StringComparer.OrdinalIgnoreCase);
-        private readonly object _saveLock = new();
 
         public TrustStore(string filePath)
         {
@@ -38,10 +37,14 @@ namespace PackItPro.Services
             await SaveAsync();
         }
 
+        /// <summary>Raised with the hash that is not trusted any more.</summary>
+        public event Action<string>? Untrusted;
+
         /// <summary>Removes a hash from the trust store. Persists immediately.</summary>
         public async Task UntrustAsync(string sha256Hash)
         {
             _entries.TryRemove(sha256Hash, out _);
+            Untrusted?.Invoke(sha256Hash);
             await SaveAsync();
         }
 

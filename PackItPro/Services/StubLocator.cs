@@ -17,6 +17,13 @@ namespace PackItPro.Services
         private static readonly string CachedStubPath =
             Path.Combine(CacheDir, "StubInstaller.exe");
 
+        /// <summary>The size without unpacking or reading the file.</summary>
+        public static long StubSize()
+        {
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName);
+            return stream?.Length ?? new FileInfo(FindStubInstaller(null)).Length;
+        }
+
         /// <summary>
         /// Returns the path to a ready-to-use StubInstaller.exe.
         /// Strategy (in order):

@@ -248,7 +248,7 @@ namespace PackItPro.Services
                 Report(progress, 68, L.T("Step 5 of 6 — Injecting payload into stub..."));
                 log.Info("STEP 5: Injecting payload...");
 
-                string stubPath = StubLocator.FindStubInstaller(log);
+                string stubPath = await Task.Run(() => StubLocator.FindStubInstaller(log), ct); // unpacks and hashes 48 MB
                 log.Info($"  Stub: {stubPath} ({FormatBytes(new FileInfo(stubPath).Length)})");
                 CheckPackageSize(new FileInfo(stubPath).Length + zipInfo.Length);
 

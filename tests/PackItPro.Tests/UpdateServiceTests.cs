@@ -55,6 +55,20 @@ public class UpdateServiceTests
         Assert.False((await Releases("<html>").CheckAsync()).Success);
     }
 
+    /// <summary>HttpClient reports its time limit like a cancellation. Nobody cancelled: the window must get an answer, or it stays locked.</summary>
+    [Fact]
+    public async Task A_server_that_does_not_answer_is_an_error_not_a_cancellation()
+    {
+        var service = Service(_ => throw new TaskCanceledException("time limit"));
+        Assert.False((await service.CheckAsync()).Success);
+        var update = new UpdateCheckResult { DownloadUrl = Host + "PackItPro.exe", ChecksumsUrl = Host + "SHA256SUMS.txt" };
+        Assert.False((await service.DownloadUpdateAsync(update)).Success);
+
+        using var closed = new CancellationTokenSource();
+        closed.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.DownloadUpdateAsync(update, ct: closed.Token));
+    }
+
     private static string Sums(byte[] app) => $"{Convert.ToHexString(SHA256.HashData(app)).ToLowerInvariant()}  PackItPro.exe\n{new string('0', 64)} *StubInstaller.exe\n";
 
     private static Task<DownloadResult> Download(string sums, string? sumsUrl = Host + "SHA256SUMS.txt") =>

@@ -147,6 +147,37 @@ public class AppTests
         Dialogs.MainWindow = null;
     });
 
+    /// <summary>In the settings window, while the file is in the list or waits for Undo.</summary>
+    [Fact]
+    public Task Trust_removed_in_the_settings_also_ends_in_the_list() => ProjectTests.InWindow(async (window, vm) =>
+    {
+        var dir = TestHome.NewDir();
+        string content = Guid.NewGuid().ToString();
+        vm.FileList.AddFilesWithValidation([TestHome.File(dir, "a.bat", content), TestHome.File(dir, "b.bat", content)]);
+        var items = vm.FileList.Items.ToList();
+        foreach (var item in items)
+        {
+            vm.MarkAsTrustedCommand.Execute(item);
+            await Ui.WaitFor(() => item.Status == FileStatusEnum.Trusted, "not marked");
+            await Task.Delay(50); // the command is free again
+        }
+        items[1].RemoveCommand!.Execute(null);
+
+        vm.PackItProSettingsCommand.Execute(null);
+        await Ui.WaitFor(() => window.OwnedWindows.Count == 1, "no settings window");
+        var settings = window.OwnedWindows[0];
+        settings.UpdateLayout();
+        string hash = items[0].ScannedHash!;
+        settings.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => hash.Equals(b.Tag))
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        await Ui.WaitFor(() => settings.OwnedWindows.Count == 1, "no question");
+        ((PackItPro.Views.ConfirmDialog)settings.OwnedWindows[0]).Close(true);
+        await Task.Delay(300);
+        settings.Close(false);
+        vm.FileList.UndoRemoveCommand.Execute(null);
+        Assert.Equal([(FileStatusEnum.Pending, false), (FileStatusEnum.Pending, false)], vm.FileList.Items.Select(i => (i.Status, i.IsTrustedFalsePositive)));
+    });
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(-5, 1)]

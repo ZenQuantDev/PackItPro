@@ -99,7 +99,7 @@ namespace PackItPro.Services
                     ChecksumsUrl = stable.Assets?.FirstOrDefault(a => a.Name == ChecksumsName)?.BrowserDownloadUrl,
                 };
             }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; } // a time limit of HttpClient looks the same
             catch (HttpRequestException ex) when (ex.Message.Contains("404"))
             {
                 return UpdateCheckResult.NoReleasesYet();
@@ -161,7 +161,7 @@ namespace PackItPro.Services
 
                 return DownloadResult.Ok(mainTemp);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 TryDelete(mainTemp);
                 throw;

@@ -121,7 +121,7 @@
                           Classes.info="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Trusted}}">
                     <TextBlock Text="{Binding StatusDisplay}"/>
                   </Border>
-                  <TextBox Grid.Column="4" Classes="quiet" Text="{Binding CustomArgs, UpdateSourceTrigger=LostFocus}"
+                  <TextBox Grid.Column="4" Classes="quiet" Text="{Binding CustomArgs}"
                            PlaceholderText="{loc:Loc 'Override args…'}" AutomationProperties.Name="{loc:Loc 'Custom Args'}" MaxLength="120" MinWidth="0" VerticalAlignment="Center"
                            ToolTip.Tip="{loc:Loc 'Override auto-detected silent args (e.g. /S /D=C:\\MyApp)'}"/>
                   <Button Grid.Column="5" Classes="icon" Click="AppOptions_Click"

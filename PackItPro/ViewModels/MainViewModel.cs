@@ -217,6 +217,7 @@ namespace PackItPro.ViewModels
                 _logService.Info("VirusTotal initialized");
 
                 _trustStore = new TrustStore(_trustStorePath);
+                _trustStore.Untrusted += FileList.ForgetTrust;
                 await _trustStore.LoadAsync(_logService);
                 _logService.Info("TrustStore initialized");
 

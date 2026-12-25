@@ -73,7 +73,8 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - `.msp`, `.msix`, `.msixbundle`, `.appx` and `.appxbundle` can be added.
 - **A package of 4 GB or more is refused with a clear message.** Windows cannot start such a file.
 - **A file that changed after its scan is no longer called clean** in the package, and the warning before packing also counts failed scans.
-- After a wrong VirusTotal key or a used-up quota the scan stops at once instead of trying every other file.
+- After a wrong VirusTotal key or a used-up quota the scan stops instead of trying every other file.
+- A file removed from the list during a scan is no longer sent to VirusTotal.
 - A file whose trust was removed in the settings no longer keeps the "Trusted" label after a new scan.
 - Folders are refused with a clear reason, and the start screen no longer offers to drop them.
 - The message after saving the VirusTotal key says that the key is sent to VirusTotal.
@@ -92,8 +93,15 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - **Remove trust** also works when the file was changed or deleted since. Before, the old content stayed trusted.
 - Saving the settings no longer changes the name of the package you are making, or of the open project.
 - No update can start while a package is being made or a scan runs; it would close PackItPro in the middle.
+- Trust that is removed in the settings window also ends for the files in the list. Before, they still counted as trusted.
+- Ctrl+K and Ctrl+Shift+S use the name and arguments you are still typing. Before, the last box was only read after a click somewhere else.
+- The scan result counts only clean files as "Clean", not failed and trusted ones. An exported list no longer shows the numbers of an earlier scan.
+- With "Scan on add", files added while a scan runs are scanned after it. Before, they were never scanned.
 - A detection limit of 0 in a `settings.json` edited by hand no longer marks every file as infected.
 - The updater no longer offers 0.9.0.0 as an update for 0.9.0.
+- When GitHub does not answer, the update window shows an error and can be used again. Before, it stayed locked at "Downloading".
+- **Check Installers for Updates** also offers versions that are not made of numbers only, such as "26.02-v1.5.7". Before, it called the old one the newest.
+- Adding the first file no longer unpacks the installer program just to know its size.
 - The updater needs a matching `SHA256SUMS.txt` in the release and refuses a file that differs.
 
 ### Fixed in the installer (StubInstaller)
@@ -117,6 +125,7 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
   A script that uses `timeout` keeps its input, because that command needs one.
 - **When Windows Installer is busy** with another installation (exit code 1618), the package tries again every 10 seconds, for two minutes.
 - The log has the last lines a failed app printed; some could be missing.
+- An old setup that Windows itself wants to run as administrator starts in the folder of its files too, so arguments can name a file next to it.
 - The log is found on a Desktop moved by OneDrive.
 
 ## v0.8.0
