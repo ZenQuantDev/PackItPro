@@ -1,10 +1,12 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/HelpHandler.cs
 using PackItPro.Localization;
 using PackItPro.Services;
+using PackItPro.Services.Logging;
 using PackItPro.Views;
 using Avalonia.Threading;
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -26,7 +28,6 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         private const string DocsUrl = GitHubUrl + "#readme";
         private const string GitHubUrl = $"https://github.com/{AppConstants.GitHubOwner}/{AppConstants.GitHubRepo}";
-        private const string IssuesUrl = GitHubUrl + "/issues/new/choose";
 
         public HelpHandler(
             UpdateService updateService,
@@ -39,11 +40,36 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             DocumentationCommand = new RelayCommand(_ => OpenUrl(DocsUrl));
             GitHubCommand = new RelayCommand(_ => OpenUrl(GitHubUrl));
-            ReportIssueCommand = new RelayCommand(_ => OpenUrl(IssuesUrl));
+            ReportIssueCommand = new AsyncRelayCommand(_ => ReportIssueAsync());
             AboutCommand = new AsyncRelayCommand(_ => new AboutWindow().ShowModalAsync<object>(null));
             CheckUpdatesCommand = new RelayCommand(
                 _ => _ = CheckUpdatesAsync(userInitiated: true),
                 _ => !_checkInProgress);
+        }
+
+        // ---- Report Issue ----------------------------------------------------
+
+        /// <summary>The address of the bug form with the two versions filled in, and nothing else about this PC.</summary>
+        internal static string BugFormUrl() =>
+            $"{GitHubUrl}/issues/new?template=bug_report.yml&version={UpdateService.CurrentVersion.TrimStart('v')}" +
+            $"&os={Uri.EscapeDataString($"Windows {(Environment.OSVersion.Version.Build >= 22000 ? 11 : 10)}, build {Environment.OSVersion.Version.Build}")}";
+
+        private async Task ReportIssueAsync()
+        {
+            bool go = await ConfirmDialog.ShowAsync(Dialogs.Owner, L.T("Report a problem"),
+                L.T("PackItPro puts a copy of its log on your Desktop and opens the bug form on GitHub. Your VirusTotal key and user folder are not in the log, file names are.\n\nNothing is sent by itself: look through the log and attach it if you want."),
+                confirmLabel: L.T("Continue"), cancelLabel: L.T("Cancel"), kind: ConfirmDialog.Kind.Info);
+            if (!go) return;
+            try
+            {
+                if (LogConfig.CurrentFile() is { } log)
+                    File.Copy(log, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"PackItPro_Log_{DateTime.Now:yyyyMMdd_HHmmss}.log"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _log.Warning($"The log could not be copied to the Desktop: {ex.Message}");
+            }
+            OpenUrl(BugFormUrl());
         }
 
         // ---- Manual check ---------------------------------------------------
