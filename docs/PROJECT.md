@@ -42,7 +42,15 @@ with `PACKITPRO_HOME` turns it on; the flag alone does nothing, so it can never 
 - No Windows notifications, because Windows registers every app that shows one.
 - No update check at the start, and the update window cannot install: the launcher waits for the running program, which must not be replaced under it.
 - An output folder that does not exist on this PC becomes the Desktop.
-- The VirusTotal key stays encrypted for one Windows account (DPAPI), so it has to be entered again on another PC.
+- The VirusTotal key stays encrypted for one Windows account (DPAPI), so it has to be entered again on another PC. Reading never changes the key file; a new
+  key sets an unreadable file aside instead of overwriting it.
+
+## Key file
+
+`credentials.dat` follows NullWave's key store: marker `PIPK`, format version, number of the encryption (2 = DPAPI), encrypted JSON with named
+keys. Older files hold only the encrypted key and get this layout with the next save. A file of a newer version is never overwritten.
+Not taken over from NullWave: the Linux keyring, its old format and its settings tab, because PackItPro has one key and runs only on Windows.
+PackItPro 0.8.0 cannot read the new layout; after going back the key has to be entered again.
 
 ## Must stay the same
 

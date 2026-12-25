@@ -1,6 +1,7 @@
 // PackItPro/Views/VirusApiKeyWindow.axaml.cs
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using PackItPro.Services;
 
 namespace PackItPro.Views
 {
@@ -13,6 +14,7 @@ namespace PackItPro.Views
         {
             InitializeComponent();
             ApiKeyBox.Text = currentKey;
+            UnreadableText.IsVisible = CredentialStore.IsUnreadable();
         }
 
         private void Save_Click(object? sender, RoutedEventArgs e) => Close(true);

@@ -269,6 +269,8 @@ namespace PackItPro.Localization
             // ── VirusTotal ────────────────────────────────────────────────────
             ["VirusTotal API Key"] = "Ключ API VirusTotal",
             ["Enter your VirusTotal API Key"] = "Введите ключ API VirusTotal",
+            ["The saved key cannot be read on this PC. Enter it again."] = "Сохранённый ключ не читается на этом компьютере. Введите его снова.",
+            ["The key file could not be changed: {0}"] = "Не удалось изменить файл ключа: {0}",
             ["API key cannot be empty."] = "Ключ API не может быть пустым.",
             ["VirusTotal API keys must be exactly 64 characters long.\n\nGet your free key at: https://www.virustotal.com/gui/user-settings/apikey"] = "Ключ API VirusTotal состоит ровно из 64 символов.\n\nБесплатный ключ можно получить здесь: https://www.virustotal.com/gui/user-settings/apikey",
             ["API Key Saved"] = "Ключ API сохранён",

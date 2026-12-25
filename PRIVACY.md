@@ -9,7 +9,7 @@ Everything lies in `%LocalAppData%\PackItPro`, except your own color themes in `
 | What | Why |
 | --- | --- |
 | Settings | your choices in the app |
-| VirusTotal key | only if you enter one; encrypted for your Windows account (DPAPI) |
+| VirusTotal key | only if you enter one; encrypted for your Windows account (DPAPI). A key file that cannot be read is kept as `credentials.dat.bad-<date>` when you save a new key; **Delete VirusTotal API Key** removes both |
 | Scan cache and trusted files | SHA-256 hashes of files with their scan result or your trust mark |
 | Logs | 7 days, errors 14 days. Your VirusTotal key and the path of your user folder are taken out; file names stay in |
 

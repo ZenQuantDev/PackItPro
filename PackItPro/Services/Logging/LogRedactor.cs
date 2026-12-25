@@ -1,5 +1,6 @@
 // PackItPro/Services/Logging/LogRedactor.cs
 using System;
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 
 namespace PackItPro.Services.Logging;
@@ -14,20 +15,20 @@ internal static class LogRedactor
         @"([?&](?:key|api_?key|token|access_token|secret|password)=)[^&#\s""']+",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    private static string? _apiKey;
+    private static readonly ConcurrentDictionary<string, bool> ApiKeys = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The VirusTotal key. It has to be known here: it looks exactly like a SHA-256 hash, and hashes must stay readable.
-    /// A deleted key stays hidden until the app closes.
+    /// The VirusTotal keys used since the start. A key has to be known here: it looks exactly like a SHA-256 hash, and hashes must stay readable.
+    /// A deleted or replaced key stays hidden until the app closes.
     /// </summary>
     public static void HideApiKey(string? key)
     {
-        if (!string.IsNullOrWhiteSpace(key)) _apiKey = key.Trim();
+        if (!string.IsNullOrWhiteSpace(key)) ApiKeys.TryAdd(key.Trim(), true);
     }
 
     public static string Redact(string text)
     {
-        if (_apiKey is { } key) text = text.Replace(key, "[REDACTED_API_KEY]", StringComparison.OrdinalIgnoreCase);
+        foreach (var (key, _) in ApiKeys) text = text.Replace(key, "[REDACTED_API_KEY]", StringComparison.OrdinalIgnoreCase);
         if (text.Contains('=')) text = QueryCredential.Replace(text, "$1[REDACTED]");
         if (UserProfile.Length > 0) text = text.Replace(UserProfile, "%UserProfile%", StringComparison.OrdinalIgnoreCase);
         return text;

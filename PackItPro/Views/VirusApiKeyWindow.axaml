@@ -9,7 +9,9 @@
   <Border Classes="panel" Margin="12" Padding="18">
     <StackPanel Spacing="14">
       <TextBlock Classes="title" Text="{loc:Loc 'Enter your VirusTotal API Key'}"/>
-      <TextBox x:Name="ApiKeyBox" AutomationProperties.Name="{loc:Loc 'VirusTotal API Key'}"/>
+      <TextBlock x:Name="UnreadableText" TextWrapping="Wrap" IsVisible="False"
+                 Text="{loc:Loc 'The saved key cannot be read on this PC. Enter it again.'}"/>
+      <TextBox x:Name="ApiKeyBox" PasswordChar="●" AutomationProperties.Name="{loc:Loc 'VirusTotal API Key'}"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
         <Button Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="Save_Click"/>

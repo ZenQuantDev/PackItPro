@@ -13,7 +13,7 @@ Only the latest release gets fixes.
   flagged. If no antivirus answers, or a file cannot be checked, the installation goes on and the log says so.
 - The updater installs a new version only if it matches `SHA256SUMS.txt` of the same release. Both come from GitHub, so this finds damaged downloads, not a taken-over account.
 - A VirusTotal scan lowers the risk. A clean result is not a guarantee.
-- The VirusTotal API key is stored encrypted for your Windows account (DPAPI).
+- The VirusTotal API key is stored encrypted for your Windows account (DPAPI). Other programs that run under your account can still read it.
 
 Only run packages from people you trust.
 

@@ -26,9 +26,9 @@ namespace PackItPro.ViewModels
             get => _virusTotalApiKey ?? "";
             set
             {
-                _virusTotalApiKey = value;
                 LogRedactor.HideApiKey(value);
-                CredentialStore.SaveVirusTotalKey(value);
+                CredentialStore.SaveVirusTotalKey(value); // throws when it fails; the old key then stays
+                _virusTotalApiKey = value;
                 OnPropertyChanged();
             }
         }

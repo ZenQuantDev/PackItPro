@@ -168,7 +168,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                 return;
             }
 
-            _settings.VirusTotalApiKey = key;
+            if (!TryStoreKey(key)) return;
             _virusTotalClient?.SetApiKey(key);
             _settings.SaveSettings();
 
@@ -180,6 +180,21 @@ namespace PackItPro.ViewModels.CommandHandlers
                 kind: AlertDialog.Kind.Success);
 
             _log.Info("VirusTotal API key updated.");
+        }
+
+        private bool TryStoreKey(string key)
+        {
+            try
+            {
+                _settings.VirusTotalApiKey = key;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _log.Error("The VirusTotal key file could not be changed", ex);
+                _error.ShowError(L.T("The key file could not be changed: {0}", ex.Message));
+                return false;
+            }
         }
 
         // ── Delete VirusTotal API Key ─────────────────────────────────────────
@@ -207,8 +222,7 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             if (!confirmed) return;
 
-            CredentialStore.SaveVirusTotalKey("");
-            _settings.VirusTotalApiKey = "";
+            if (!TryStoreKey("")) return;
             _virusTotalClient?.SetApiKey("");
             _settings.SaveSettings();
 
