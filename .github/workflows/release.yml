@@ -3,9 +3,16 @@ on:
   push:
     tags: ["v*"] # only a tag creates a GitHub Release
   workflow_dispatch: {} # branch test: builds + uploads artifacts, publishes nothing
+  pull_request: # the same test for changes to the release itself, before they are merged
+    paths: [".github/workflows/release.yml", "build.ps1", "build-release.ps1", "packaging/portableapps/**"]
 
 permissions:
   contents: read # only the release jobs may write
+
+# A newer push to a pull request replaces its test. A release is never interrupted.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # A tag that does not match the project version, or has no notes, must not reach a release.
@@ -34,6 +41,7 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           if [ -s "docs/RELEASE-NOTES-$v.md" ]; then cp "docs/RELEASE-NOTES-$v.md" notes.md
           else awk -v h="## $GITHUB_REF_NAME" '{sub(/\r$/,"")} $0==h||index($0,h" ")==1{on=1;next} on&&/^## /{exit} on' CHANGELOG.md > notes.md; fi
+          ! grep -q '^Not released yet' CHANGELOG.md || { echo "CHANGELOG.md still says 'Not released yet': put the date there"; exit 1; }
           grep -q '[^[:space:]]' notes.md || { echo "No docs/RELEASE-NOTES-$v.md and no '## $GITHUB_REF_NAME' section in CHANGELOG.md"; exit 1; }
       - uses: actions/upload-artifact@v7
         if: startsWith(github.ref, 'refs/tags/v')
@@ -49,9 +57,11 @@ jobs:
         with: { global-json-file: global.json }
       # Code that fails its tests must not reach a release. Here and not in "verify": the tests need Windows.
       - run: dotnet test tests/PackItPro.Tests -c Release
-      # Both processors on one machine: cross-published, building never runs the app.
-      - run: ./build-release.ps1
-        shell: pwsh
+      # Both processors on one machine: cross-published, building never runs the app. With the portable version (.paf.exe).
+      - shell: pwsh
+        run: |
+          ./packaging/portableapps/get-tools.ps1 -Out "$env:RUNNER_TEMP\PortableApps"
+          ./build-release.ps1 -PortableTools "$env:RUNNER_TEMP\PortableApps"
       # The exact file people will download: every window in both themes, then a package from it.
       - name: Smoke test of the finished PackItPro.exe
         shell: bash

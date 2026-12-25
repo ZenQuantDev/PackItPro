@@ -63,6 +63,13 @@ jobs:
         env: { PACKITPRO_EXE: "${{ github.workspace }}/PackItPro/bin/Release/net10.0-windows10.0.17763.0/win-x64/PackItPro.exe" }
         run: dotnet run --project tools/PackItPro.DevMcp --no-build -c Release -- --home .dev-scratch --smoke | tee smoke-report.json
 
+      # For the ARM64 job below: it is built here as for a release, and only started there.
+      - name: Build for ARM64
+        shell: pwsh
+        run: ./build.ps1 -SkipStub -Rid win-arm64 -NoPause
+      - uses: actions/upload-artifact@v7
+        with: { name: arm64, path: PackItPro/publish/PackItPro.exe, if-no-files-found: error }
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
@@ -74,3 +81,19 @@ jobs:
             .dev-scratch/dev-screenshots/**
           include-hidden-files: true # .dev-scratch
           if-no-files-found: ignore
+
+  # Starts the ARM64 build on a real ARM64 machine: every window, then packing two files.
+  smoke-arm64:
+    needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { global-json-file: global.json }
+      - uses: actions/download-artifact@v8
+        with: { name: arm64, path: package }
+      - name: Smoke test
+        shell: bash
+        env: { PACKITPRO_EXE: "${{ github.workspace }}/package/PackItPro.exe" }
+        run: dotnet run --project tools/PackItPro.DevMcp -- --home .dev-scratch --smoke

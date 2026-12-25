@@ -5,10 +5,12 @@
 
 ## Build it
 
+`release.yml` does this for every release. By hand:
+
 1. `.\build.ps1` in the top folder.
-2. Get the current **PortableApps.com Launcher** and **PortableApps.com Installer** from portableapps.com or from its
-   [SourceForge page](https://sourceforge.net/projects/portableapps/files/), and install both into one folder, for example `X:\PortableApps`.
-   Each release has to be built with the newest Installer. Tried on 25-Dec-2026: Launcher 2.2.9, Installer 3.9.26.
+2. `.\packaging\portableapps\get-tools.ps1 -Out X:\PortableApps` downloads the PortableApps.com Launcher and Installer from
+   [SourceForge](https://sourceforge.net/projects/portableapps/files/) and checks them. PortableApps.com wants each release built with the newest
+   Installer: when there is a newer one, change its version and hash in that script (25-Dec-2026: Launcher 2.2.9, Installer 3.9.26).
 3. `.\packaging\portableapps\build.ps1 -Tools X:\PortableApps`
 
 The result is in `packaging/portableapps/publish/`, which git ignores. The version comes from `PackItPro.exe`.
