@@ -53,7 +53,8 @@ namespace PackItPro.Localization
             string[] units = [T("B"), T("KB"), T("MB"), T("GB"), T("TB")];
             double size = Math.Max(bytes, 0);
             int i = 0;
-            while (size >= 1024 && i < units.Length - 1) { size /= 1024; i++; }
+            // Rounded first: a file just below 1 MB is "1 MB", not "1024 KB".
+            while (Math.Round(size, 2) >= 1024 && i < units.Length - 1) { size /= 1024; i++; }
             return $"{size:0.##} {units[i]}";
         }
 

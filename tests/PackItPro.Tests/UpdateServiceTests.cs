@@ -43,6 +43,7 @@ public class UpdateServiceTests
     {
         Assert.False((await Releases($"[{Release(UpdateService.CurrentVersion)}]").CheckAsync()).UpdateAvailable);
         Assert.False((await Releases($"[{Release("v0.0.1")}]").CheckAsync()).UpdateAvailable);
+        Assert.False((await Releases($"[{Release(UpdateService.CurrentVersion + ".0")}]").CheckAsync()).UpdateAvailable); // the same number
         Assert.True((await Releases("[]").CheckAsync()).NoReleasesPublished);
     }
 

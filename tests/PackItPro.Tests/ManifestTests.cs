@@ -74,6 +74,32 @@ public class ManifestTests
     public void Own_arguments_are_split_outside_quotes(string typed, string expected) =>
         Assert.Equal(expected.Split('|'), Generate(new ManifestGenerator.FileEntry(Exe("Nullsoft"), CustomArgs: typed)).Files[0].SilentArgs!);
 
+    /// <summary>Nothing typed gets lost, parts end only at a space outside quotes, and splitting the result again changes nothing.</summary>
+    [Fact]
+    public void Splitting_own_arguments_loses_nothing()
+    {
+        var exe = Exe("Nullsoft");
+        string[] Split(string typed) => Generate(new ManifestGenerator.FileEntry(exe, CustomArgs: typed)).Files[0].SilentArgs!;
+        Law.ForRandom(200, random =>
+        {
+            string typed = "/" + random.Text("aS/=\\\"\"   й", 30);
+            var parts = Split(typed);
+            Assert.Equal(typed.Replace(" ", ""), string.Concat(parts).Replace(" ", ""));
+            Assert.All(parts, part => Assert.DoesNotContain(part.Split('"').Where((_, i) => i % 2 == 0), outside => outside.Contains(' ')));
+            Assert.All(parts.SkipLast(1), part => Assert.True(part.Count(c => c == '"') % 2 == 0, part)); // a quoted text stays in one piece
+            Assert.Equal(parts, Split(string.Join(' ', parts)));
+        });
+    }
+
+    /// <summary>The place of the mark in the file does not matter.</summary>
+    [Fact]
+    public void An_installer_is_recognized_wherever_its_mark_is() => Law.ForRandom(60, random =>
+    {
+        var (mark, type, utf16) = random.Pick(("Nullsoft", "nsis", false), (".wixburn", "burn", false), ("Inno Setup Setup Data", "inno", true), ("SquirrelSetup", "squirrel", true));
+        int at = random.Next(64, 200_000);
+        Assert.Equal((type, at), (ManifestGenerator.DetectInstallType(Exe(mark, at, utf16 && random.Next(2) == 0)), at));
+    });
+
     /// <summary>The two programs keep their own list; both comments say that they must stay in sync.</summary>
     [Fact]
     public void Packager_and_installer_use_the_same_silent_arguments()

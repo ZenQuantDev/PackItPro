@@ -16,10 +16,40 @@ The tests build real packages and open them with StubInstaller's code. VirusTota
 | `ThemeTests` | text with too little contrast, missing colors, custom color files |
 | `ManifestTests`, `PackageTests`, `StubTests` | installer detection, arguments, package content, installed apps, running and exit codes; a finished package is started with `/quiet` |
 | `ProjectTests`, `WingetTests` | damaged or strange project files, lost installers; what winget prints and writes, without starting it |
+| `LawTests`, `StubLawTests` | rules that must hold for every input, see [below](#rules-instead-of-examples) |
 | `StorageTests`, `UpdateServiceTests`, `VirusTotalClientTests` | damaged or hostile files, updates, scans |
 | `DocsTruthTests`, `NoticesTests` | documents and workflows that no longer match the code: versions, servers in PRIVACY.md, links, licenses |
 
 A new window needs a line in `ViewTests`; a test fails until it has one.
+
+### Rules instead of examples
+
+An example says "for this file the answer is 3". A rule says "for every file, unpacking gives back what was packed". Rules find the cases nobody
+thought of. `LawTests` (PackItPro and the shared code), `StubLawTests` (StubInstaller) and two tests in `ManifestTests` work like this.
+
+How the inputs are chosen:
+
+- **All of them**, when there are few: every order of up to five command line words, every byte of a small package, all 216 mixes of three apps.
+- **At the edges**, for numbers: just below, at and just above each limit.
+- **Random**, when there are too many: `Law.ForRandom(cases, random => ...)` uses the seeds 0, 1, 2..., so each run tests the same cases.
+  A failure names its seed; `new Random(seed)` brings the case back.
+
+| Kind of rule | In math | Where |
+| --- | --- | --- |
+| There and back | open(save(x)) = x | package and its files, project file, Undo after Remove |
+| Order | x = x; a swap turns the sign; x ≤ y and y ≤ z give x ≤ z | versions |
+| Bigger stays bigger | a ≤ b gives f(a) ≤ f(b), and the error is at most half of the last digit | sizes on the screen |
+| One limit | enough space passes, less does not, nothing in between flips back | disk check |
+| Always true | order numbers are 0..n-1, no name twice, count ≤ limit, total = sum of the files | file list after any clicks |
+| Twice is once | f(f(x)) = f(x) | key removal in logs, splitting of arguments |
+| Order does not matter | hash(any order) = the same; any change gives another hash | files in both programs |
+| Same as a simple version | the code = a slow, obvious way to get the answer | the window on the payload, paths, command lines, exit codes, "must work" |
+| Nothing gets through | one changed, missing or extra byte is refused | the end of a package |
+
+A new rule: say in one sentence what must always hold, get the expected answer in another way than the code does (a copy of the code proves
+nothing), then break the code once and see the test fail.
+
+The bytes of the installer program at the start of a package have no check of their own; only the packed files and what follows them do.
 
 ### On GitHub
 

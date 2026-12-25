@@ -267,7 +267,8 @@ namespace PackItPro.Services
         private static Version? ParseVersion(string tag)
         {
             var clean = tag.TrimStart('v', 'V').Trim();
-            return Version.TryParse(clean, out var v) ? v : null;
+            // Version calls 0.9.0.0 newer than 0.9.0
+            return Version.TryParse(clean, out var v) ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0), Math.Max(v.Revision, 0)) : null;
         }
 
         private static void TryDelete(string? path)

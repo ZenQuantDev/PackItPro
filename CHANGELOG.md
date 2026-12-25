@@ -86,6 +86,8 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - Packing works when the saved output folder is gone; the folder is chosen in the save dialog anyway.
 - **"Default file name"** in the settings is kept, and each new package starts with it.
 - The updater downloads only `PackItPro.exe`; the installer program is inside it.
+- A file just below 1 MB is shown as "1 MB", not as "1024 KB"; the same in the installer window.
+- The updater no longer offers 0.9.0.0 as an update for 0.9.0.
 - The updater needs a matching `SHA256SUMS.txt` in the release and refuses a file that differs.
 
 ### Fixed in the installer (StubInstaller)
