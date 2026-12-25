@@ -36,6 +36,18 @@ The rules below were carried over from the maintainer's NullWave project on 24-D
 - Log with `ILogService`, or `Serilog.Log` where none is passed in; never `Debug.WriteLine`. New secrets go through `LogRedactor`. StubInstaller keeps its own `StubLogger`.
 - Prefer UTC (`DateTime.UtcNow`) in new code; older code still uses `DateTime.Now`. Docs dates are DD-Mon-YYYY.
 
+## Where things stand (26-Dec-2026)
+- v0.9.1 is frozen. GitHub releases it by itself on 02-Jan-2027 (`.github/workflows/scheduled-release.yml`, pull request 14); the maintainer only approves it. If `master` moves before that, merge it into `dev/v0.9.1`, or the release stops.
+- All bugs and features go to `dev/v0.9.2`. Versions stay small; the split in `ROADMAP.md` is a proposal the maintainer has not confirmed.
+- After the release: join `master` into `dev/v0.9.2` with a merge commit (no force-push), then the WinGet request (`packaging/winget/README.md`).
+- The maintainer's second account ZenQuantCode opens the pull requests, so it counts as a contributor. ZenQuantDev owns the repository, approves releases and sends store requests. No scheduled or split commits.
+
+## New PC
+1. `winget install` each of: `Git.Git`, `GitHub.cli`, `Microsoft.DotNet.SDK.10`, `OpenJS.NodeJS.LTS`, `Microsoft.PowerShell` (`ImageMagick.ImageMagick` only for the logo). Turn on Windows Sandbox in "Windows features" for the package tests.
+2. `gh auth login` once for each account, then `gh auth switch --user ZenQuantCode`.
+3. Clone, `git checkout dev/v0.9.2`, then set the commit author for this repository, which a clone does not bring along: `git config user.name` and `git config user.email` with the values of `git log -1 --author=ZenQuantDev --format='%an %ae'`.
+4. `dotnet test tests/PackItPro.Tests`. The VirusTotal key has to be entered again in PackItPro: it is encrypted for one Windows account.
+
 ## This PC
 - No Python; use node or PowerShell for scripts.
 - `git push` can hang in the credential manager. Push with the GitHub CLI login: `GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
