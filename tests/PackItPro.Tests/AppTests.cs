@@ -35,8 +35,8 @@ public class AppTests
         list.Items[0].RemoveCommand!.Execute(null);
         Assert.Equal([0, 1], list.Items.Select(i => i.InstallOrder));
 
-        List<string?> changed = [];
-        list.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        System.Collections.Concurrent.ConcurrentQueue<string?> changed = []; // the names of the apps arrive from other threads here
+        list.PropertyChanged += (_, e) => changed.Enqueue(e.PropertyName);
         list.Items[0].Status = FileStatusEnum.Clean;
         Assert.Equal(1, list.CleanCount);
         Assert.Contains(nameof(list.CleanCount), changed);
@@ -270,8 +270,8 @@ public class AppTests
         settings.SaveSettings();
 
         var loaded = new SettingsViewModel(path);
-        List<string?> changed = [];
-        loaded.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        System.Collections.Concurrent.ConcurrentQueue<string?> changed = [];
+        loaded.PropertyChanged += (_, e) => changed.Enqueue(e.PropertyName);
         await loaded.LoadSettingsAsync();
         Assert.Equal((35, true, 3), (loaded.MaxFilesInList, loaded.RequiresAdmin, loaded.CompressionLevel));
         Assert.Contains("", changed); // the open window has to show them

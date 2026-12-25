@@ -12,6 +12,9 @@ namespace StubInstaller.Core
 {
     public static class InstallerRunner
     {
+        /// <summary>How long the last lines of a failed app may take. Tests on a busy PC need more.</summary>
+        internal static TimeSpan OutputWait = TimeSpan.FromSeconds(2);
+
         // Must stay in sync with ManifestGenerator.cs and InstallerDetector.cs
         public const string TypeMsi = "msi";
         public const string TypeMsp = "msp";
@@ -442,7 +445,7 @@ namespace StubInstaller.Core
             if (!succeeded)
             {
                 // The last lines arrive after the exit. Not for ever: a program it left running keeps the output open.
-                using var limit = new CancellationTokenSource(2000);
+                using var limit = new CancellationTokenSource(OutputWait);
                 try { await process.WaitForExitAsync(limit.Token); }
                 catch (OperationCanceledException) { }
             }
