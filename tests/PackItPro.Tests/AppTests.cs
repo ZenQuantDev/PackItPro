@@ -41,7 +41,8 @@ public class AppTests
         Assert.Equal(1, list.CleanCount);
         Assert.Contains(nameof(list.CleanCount), changed);
 
-        File.Delete(list.Items[1].FilePath);
+        // PackItPro may still be reading the name of the app from it
+        Assert.True(SpinWait.SpinUntil(() => { try { File.Delete(list.Items[1].FilePath); return true; } catch (IOException) { return false; } }, 10_000));
         list.SortBy("Size"); // a deleted file must not break it
     }
 
