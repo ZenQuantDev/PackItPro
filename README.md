@@ -157,6 +157,14 @@ Settings, logs, the scan cache and the encrypted VirusTotal key are in `%LocalAp
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [documentation](docs/README.md). Security problems: [SECURITY.md](SECURITY.md).
 What comes next: [ROADMAP.md](ROADMAP.md).
 
+## How AI is used
+
+I build PackItPro on my own and I'm still learning, so I use AI tools to move faster: mostly Claude (Anthropic). A good share of the code, tests and documentation was written or edited with them. It isn't vibe-coding, though: I decide what gets built and how it should behave.
+
+You will still run into odd code structure and bugs here and there. That is what a solo project by a beginner looks like, and bug reports and pull requests are very welcome.
+
+PackItPro itself has no AI features.
+
 ## License
 
 [MIT](LICENSE), © 2026 ZenQuant.

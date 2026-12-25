@@ -29,7 +29,8 @@ How it compares: [RESEARCH.md](RESEARCH.md).
 | Terms | The other person accepts them in the window; `/quiet` counts as accepting |
 | Antivirus on the other PC | A detection stops everything and cannot be skipped. A PC without an antivirus installs as before |
 | VirusTotal | One detection by a well-known scanner is enough, and such a file cannot be trusted by hand |
-| Not built on purpose | portable apps from a `.zip`, going on after a restart, limits per app, packages over 4 GB, click recording, rollback of installers ([why](RESEARCH.md)) |
+| Researched ideas | All get built, only the order differs (25-Dec-2026): [ROADMAP.md](../ROADMAP.md) |
+| AI | PackItPro is described openly as AI assisted, as NullWave is |
 
 ## Must stay the same
 
