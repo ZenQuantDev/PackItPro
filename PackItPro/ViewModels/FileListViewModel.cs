@@ -87,6 +87,7 @@ namespace PackItPro.ViewModels
         /// Used to show warning banner in the disclaimer and prevent accidental packing of threats.
         /// </summary>
         public bool HasInfectedFiles => _items.Any(f => f.Status == FileStatusEnum.Infected);
+        public bool HasUnscanned => _items.Any(f => f.Status is FileStatusEnum.Pending or FileStatusEnum.ScanFailed);
 
         /// <summary>Opens a file browser to add installer files to the list.</summary>
         public ICommand AddFilesCommand { get; }
@@ -105,7 +106,7 @@ namespace PackItPro.ViewModels
             AddFilesCommand = new RelayCommand(ExecuteAddFiles);
             ClearAllFilesCommand = new RelayCommand(_ => ClearAll());
             RemoveFileCommand = new RelayCommand(ExecuteRemoveFile);
-            UndoRemoveCommand = new RelayCommand(_ => UndoRemove(), _ => _removed.Count > 0);
+            UndoRemoveCommand = new RelayCommand(_ => UndoRemove(), _ => CanUndo);
 
             _items.CollectionChanged += OnItemsCollectionChanged;
         }
@@ -133,6 +134,7 @@ namespace PackItPro.ViewModels
             if (_items.Count == 0) return;
             _removed.Push(_items.Select((item, i) => (i, item)).ToList());
             _items.Clear();
+            OnPropertyChanged(nameof(CanUndo));
             RelayCommand.RequeryAll();
         }
 
@@ -143,6 +145,7 @@ namespace PackItPro.ViewModels
 
         /// <summary>Puts back what the last Remove or Clear All took out.</summary>
         public ICommand UndoRemoveCommand { get; }
+        public bool CanUndo => _removed.Count > 0;
 
         private void UndoRemove()
         {
@@ -152,6 +155,7 @@ namespace PackItPro.ViewModels
                 if (_items.Count >= _settings.MaxFilesInList || HasName(item.FileName)) continue;
                 _items.Insert(Math.Min(index, _items.Count), item);
             }
+            OnPropertyChanged(nameof(CanUndo));
             RelayCommand.RequeryAll();
         }
 
@@ -161,6 +165,7 @@ namespace PackItPro.ViewModels
         internal void ForgetRemoved()
         {
             _removed.Clear();
+            OnPropertyChanged(nameof(CanUndo));
             RelayCommand.RequeryAll();
         }
 
@@ -169,7 +174,9 @@ namespace PackItPro.ViewModels
         {
             string name = Path.GetFileName(path);
             if (_items.Any(i => i != item && i.FileName.Equals(name, StringComparison.OrdinalIgnoreCase))) return false;
-            (item.FilePath, item.FileName, item.Size, item.Source) = (path, name, L.FormatBytes(FileLength(path)), source);
+            (item.FilePath, item.FileName, item.Bytes, item.Source) = (path, name, FileLength(path), source);
+            item.Size = L.FormatBytes(item.Bytes);
+            _ = item.LoadInfoAsync();
             (item.ScannedHash, item.IsTrustedFalsePositive, item.FlaggedBy, item.Status) = (null, false, null, FileStatusEnum.Pending);
             _cachedTotalSize = -1;
             NotifyListChanged();
@@ -352,6 +359,7 @@ namespace PackItPro.ViewModels
                     FileName = Path.GetFileName(file),
                     FilePath = file,
                     Size = L.FormatBytes(fileInfo.Length),
+                    Bytes = fileInfo.Length,
                     Status = FileStatusEnum.Pending,
                     Positives = 0,
                     TotalScans = 0,
@@ -360,9 +368,10 @@ namespace PackItPro.ViewModels
                 fileItem.RemoveCommand = new RelayCommand(_ => ExecuteRemoveFile(fileItem));
                 fileItem.PropertyChanged += (_, e) =>
                 {
-                    if (e.PropertyName == nameof(FileItemViewModel.Status)) NotifyListChanged();
+                    if (e.PropertyName is nameof(FileItemViewModel.Status) or nameof(FileItemViewModel.DisplayName)) NotifyListChanged();
                 };
                 _items.Add(fileItem);
+                _ = fileItem.LoadInfoAsync();
             }
 
             result.SuccessCount = validFiles.Count;
@@ -387,6 +396,7 @@ namespace PackItPro.ViewModels
                 {
                     _removed.Push([(index, item)]);
                     _items.RemoveAt(index);
+                    OnPropertyChanged(nameof(CanUndo));
                     RelayCommand.RequeryAll();
                 }
             }
@@ -402,6 +412,7 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(TotalSize));
             OnPropertyChanged(nameof(HasFiles));
             OnPropertyChanged(nameof(HasInfectedFiles));
+            OnPropertyChanged(nameof(HasUnscanned));
             OnPropertyChanged(nameof(CleanCount));
             OnPropertyChanged(nameof(InfectedCount));
             OnPropertyChanged(nameof(FailedCount));

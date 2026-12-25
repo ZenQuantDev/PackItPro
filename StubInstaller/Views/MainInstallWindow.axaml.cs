@@ -12,6 +12,7 @@ namespace StubInstaller.Views
         public MainInstallWindow(MainInstallViewModel viewModel)
         {
             InitializeComponent();
+            Core.ScreenFit.FitToScreen(this);
             ViewModel = viewModel;
             DataContext = viewModel;
 

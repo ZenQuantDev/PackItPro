@@ -56,6 +56,12 @@ namespace StubInstaller.ViewModels
                     OnPropertyChanged(nameof(IsSelectionPhase));
                     OnPropertyChanged(nameof(IsInstallingPhase));
                     OnPropertyChanged(nameof(IsCompletePhase));
+                    OnPropertyChanged(nameof(ShowsResults));
+                    OnPropertyChanged(nameof(FinishedWell));
+                    OnPropertyChanged(nameof(FinishedWithProblems));
+                    OnPropertyChanged(nameof(CanRetry));
+                    OnPropertyChanged(nameof(RestartHint));
+                    OnPropertyChanged(nameof(OffersUpdates));
                     OnPropertyChanged(nameof(InstallButtonLabel));
                     RelayCommand.RequeryAll();
                 }
@@ -67,6 +73,13 @@ namespace StubInstaller.ViewModels
         public bool IsInstallingPhase => Phase == InstallPhase.Installing;
         public bool IsCompletePhase => Phase == InstallPhase.Complete
                                       || Phase == InstallPhase.Failed;
+        /// <summary>The list with the state of each app: while installing and at the end.</summary>
+        public bool ShowsResults => IsInstallingPhase || IsCompletePhase;
+        public bool FinishedWell => IsCompletePhase && InstallSucceeded;
+        public bool FinishedWithProblems => IsCompletePhase && !InstallSucceeded;
+        public bool CanRetry => IsCompletePhase && Items.Any(i => i.IsFailed);
+        public bool RestartHint => IsCompletePhase && RebootRequired;
+        public bool OffersUpdates => FinishedWell && !string.IsNullOrEmpty(_manifest.AutoUpdateScript);
 
         // ── Disclaimer ───────────────────────────────────────────────────────────
 
@@ -181,13 +194,14 @@ namespace StubInstaller.ViewModels
         public ICommand DeselectAllCommand { get; }
         public ICommand RetryFailedCommand { get; }
         public ICommand OpenLogCommand { get; }
+        public ICommand UpdateAppsCommand { get; }
 
         // ── Constructor ───────────────────────────────────────────────────────
 
         /// <param name="check">Looks whether an app is installed; tests pass their own.</param>
         internal MainInstallViewModel(PackageManifest manifest, string tempDir, Dispatcher dispatcher,
             Func<DetectInfo?, (InstallState State, string? Version)>? check = null,
-            Func<string, CancellationToken, bool>? isMalware = null)
+            Func<string, CancellationToken, bool>? isMalware = null, Action<string>? startUpdate = null)
         {
             _isMalware = isMalware;
             check ??= InstalledApps.Checker();
@@ -227,8 +241,24 @@ namespace StubInstaller.ViewModels
             DeselectAllCommand = new RelayCommand(_ => SetAllSelected(false),
                                                   _ => Phase == InstallPhase.Selection);
             RetryFailedCommand = new RelayCommand(_ => _ = RetryFailedAsync(),
-                                                  _ => Phase == InstallPhase.Complete
-                                                    && Items.Any(i => i.Status == InstallItemStatus.Failed));
+                                                  _ => CanRetry);
+            bool updating = false;
+            UpdateAppsCommand = new RelayCommand(_ =>
+            {
+                try
+                {
+                    (startUpdate ?? WingetUpdate.Start)(_tempDir);
+                    updating = true;
+                    StubLogger.Log("winget update window opened.");
+                    StatusMessage = L.T("winget goes on in its own window. You can close this one.");
+                    RelayCommand.RequeryAll();
+                }
+                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+                {
+                    StubLogger.LogError("The winget update could not be started", ex);
+                    StatusMessage = L.T("The update could not be started: {0}", ex.Message);
+                }
+            }, _ => OffersUpdates && !updating);
             OpenLogCommand = new RelayCommand(_ =>
             {
                 var path = Infrastrucure.StubLogger.LogPath;

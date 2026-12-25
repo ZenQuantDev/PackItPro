@@ -13,7 +13,7 @@
 
     <AssemblyName>StubInstaller</AssemblyName>
     <RootNamespace>StubInstaller</RootNamespace>
-    <Version>1.5.0</Version>
+    <Version>1.5.1</Version>
     <Authors>ZenQuant</Authors>
     <Copyright>Copyright (c) 2026 ZenQuant</Copyright>
     <!-- The icon of every finished package -->

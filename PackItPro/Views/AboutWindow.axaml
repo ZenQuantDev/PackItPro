@@ -3,58 +3,62 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.Views.AboutWindow"
-        Title="{loc:Loc 'About PackItPro'}" Width="420" SizeToContent="Height"
+        Title="{loc:Loc 'About PackItPro'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <Border Classes="panel" Margin="12" Padding="28,24">
-    <StackPanel Spacing="18">
-      <StackPanel HorizontalAlignment="Center" Spacing="3">
-        <Border Width="64" Height="64" CornerRadius="16" Margin="0,0,0,11" Background="{DynamicResource AppPrimaryColor}">
-          <mi:MaterialIcon Kind="PackageVariantClosed" Width="34" Height="34" Foreground="{DynamicResource AppOnPrimaryColor}"/>
-        </Border>
-        <TextBlock Text="PackItPro" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
-        <TextBlock x:Name="VersionText" Classes="muted" HorizontalAlignment="Center"/>
-      </StackPanel>
-
-      <Border Classes="divider"/>
-
-      <TextBlock Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" LineHeight="20"
-                 Text="{loc:Loc 'A secure package builder for bundling multiple applications into a single self-extracting installer.'}"/>
-
-      <Border Classes="card" Padding="14,12">
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,8,Auto,8,Auto">
-          <TextBlock Classes="muted" Text="{loc:Loc 'Author'}"/>
-          <TextBlock Grid.Column="1" FontSize="12" Text="ZenQuant"/>
-          <TextBlock Grid.Row="2" Classes="muted" Text="{loc:Loc 'License'}"/>
-          <TextBlock Grid.Row="2" Grid.Column="1" FontSize="12" Text="MIT, © 2026 ZenQuant"/>
-          <TextBlock Grid.Row="4" Classes="muted" Text="{loc:Loc 'Platform'}"/>
-          <TextBlock Grid.Row="4" Grid.Column="1" FontSize="12" Text=".NET 10 · Avalonia · Windows"/>
-        </Grid>
-      </Border>
-
-      <StackPanel Spacing="10">
-        <Button Classes="secondary" HorizontalAlignment="Stretch" Click="GitHubButton_Click">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <mi:MaterialIcon Kind="Github"/>
-            <TextBlock Text="{loc:Loc 'View on GitHub'}"/>
-          </StackPanel>
+  <DockPanel>
+    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="PackageVariantClosed" Title="PackItPro"/>
+    <Border DockPanel.Dock="Bottom" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="muted" VerticalAlignment="Center" Text=".NET 10 · Avalonia · Windows"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <TextBlock Classes="secondary" TextWrapping="Wrap" LineHeight="20" Margin="24,20,24,12"
+                   Text="{loc:Loc 'A secure package builder for bundling multiple applications into a single self-extracting installer.'}"/>
+        <Button Classes="row" Tag="CHANGELOG.md" Click="Document_Click">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Classes="accent" Kind="NewBox" Width="18" Height="18" Margin="0,0,12,0"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'What\'s new'}" VerticalAlignment="Center"/>
+          </Grid>
         </Button>
-        <Grid ColumnDefinitions="*,10,*">
-          <Button Classes="secondary" HorizontalAlignment="Stretch" Click="LicenseButton_Click">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <mi:MaterialIcon Kind="ScaleBalance"/>
-              <TextBlock Text="{loc:Loc 'License'}"/>
-            </StackPanel>
-          </Button>
-          <Button Grid.Column="2" Classes="secondary" HorizontalAlignment="Stretch" Click="NoticesButton_Click">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <mi:MaterialIcon Kind="FileDocumentOutline"/>
-              <TextBlock Text="{loc:Loc 'Third-party'}"/>
-            </StackPanel>
-          </Button>
-        </Grid>
-        <Button Classes="primary" Content="{loc:Loc 'Close'}" HorizontalAlignment="Stretch" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
+        <Button Classes="row" Tag="GUIDE.md" Click="Document_Click">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Classes="accent" Kind="BookOpenVariant" Width="18" Height="18" Margin="0,0,12,0"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'User guide'}" VerticalAlignment="Center"/>
+          </Grid>
+        </Button>
+        <Button Classes="row" Tag="PRIVACY.md" Click="Document_Click">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Classes="accent" Kind="ShieldAccountOutline" Width="18" Height="18" Margin="0,0,12,0"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'Privacy'}" VerticalAlignment="Center"/>
+          </Grid>
+        </Button>
+        <Button Classes="row" Tag="LICENSE" Click="Document_Click">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Classes="accent" Kind="ScaleBalance" Width="18" Height="18" Margin="0,0,12,0"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'License'}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Classes="muted" Text="MIT, © 2026 ZenQuant" VerticalAlignment="Center"/>
+          </Grid>
+        </Button>
+        <Button Classes="row" Tag="THIRD-PARTY-NOTICES.md" Click="Document_Click">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Classes="accent" Kind="FileDocumentOutline" Width="18" Height="18" Margin="0,0,12,0"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'Third-party'}" VerticalAlignment="Center"/>
+          </Grid>
+        </Button>
+        <Button Classes="row" Tag="GitHub" Click="GitHubButton_Click">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Classes="accent" Kind="Github" Width="18" Height="18" Margin="0,0,12,0"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'View on GitHub'}" VerticalAlignment="Center"/>
+          </Grid>
+        </Button>
       </StackPanel>
-    </StackPanel>
-  </Border>
+    </ScrollViewer>
+  </DockPanel>
 </Window>

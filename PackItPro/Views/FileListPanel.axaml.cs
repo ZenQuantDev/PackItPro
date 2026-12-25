@@ -2,9 +2,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using PackItPro.Localization;
 using PackItPro.Services;
 using PackItPro.ViewModels;
 using System;
@@ -33,6 +35,7 @@ namespace PackItPro.Views
             FileListBox.AddHandler(PointerMovedEvent, Row_PointerMoved, RoutingStrategies.Tunnel);
             FileListBox.AddHandler(PointerReleasedEvent, (_, _) => _pendingDrag = null, RoutingStrategies.Tunnel);
 
+            SizeChanged += (_, e) => SizeBarRow.IsVisible = e.NewSize.Height >= 330;
             MainBorder.AddHandler(DragDrop.DragOverEvent, OnDragOver);
             MainBorder.AddHandler(DragDrop.DragLeaveEvent, (_, _) => ClearDropMarks());
             MainBorder.AddHandler(DragDrop.DropEvent, OnDrop);
@@ -65,6 +68,17 @@ namespace PackItPro.Views
         {
             var row = (sender as Button)?.DataContext as FileItemViewModel ?? FileListBox.SelectedItem as FileItemViewModel;
             if (row != null && await AppOptionsWindow.ShowAsync(row.FileName, row.Options) is { } options) row.Options = options;
+        }
+
+        private async void CopyPath_Click(object? sender, RoutedEventArgs e)
+        {
+            if (Main is not { Status: { Package: { } package } status } || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
+            try
+            {
+                await clipboard.SetTextAsync(package.Path);
+                status.Message = L.T("Path copied");
+            }
+            catch (Exception ex) { Serilog.Log.Warning(ex, "The path could not be copied."); } // another program holds the clipboard
         }
 
         // ── Drag to reorder ───────────────────────────────────────────────────
@@ -121,10 +135,12 @@ namespace PackItPro.Views
                 InsertionLine.Margin = new Thickness(0, y, 0, 0);
                 InsertionLine.IsVisible = true;
             }
-            else if (e.DataTransfer.TryGetFiles() != null)
+            else if (e.DataTransfer.TryGetFiles() is { } files)
             {
                 e.DragEffects = DragDropEffects.Copy;
-                MainBorder.Classes.Set("drop-target", true);
+                if (DropOverlay.IsVisible) return;
+                DropText.Text = L.T("Files: {0}. They go to the end of the list.", files.Length);
+                DropOverlay.IsVisible = true;
             }
             else
             {
@@ -176,7 +192,7 @@ namespace PackItPro.Views
         private void ClearDropMarks()
         {
             InsertionLine.IsVisible = false;
-            MainBorder.Classes.Set("drop-target", false);
+            DropOverlay.IsVisible = false;
         }
     }
 }

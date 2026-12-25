@@ -12,7 +12,7 @@ namespace PackItPro.Views
 {
     /// <summary>
     /// Shows release information and drives the download-and-install flow for
-    /// both <c>PackItPro.exe</c> and <c>StubInstaller.exe</c>.
+    /// <c>PackItPro.exe</c>.
     /// </summary>
     public partial class UpdateAvailableWindow : Window
     {
@@ -61,15 +61,13 @@ namespace PackItPro.Views
 
         private void PopulateFields()
         {
-            CurrentVersionText.Text = _result.CurrentVersion ?? L.T("unknown");
-            NewVersionText.Text = _result.LatestVersion ?? L.T("unknown");
-
+            Header.Title = L.T("PackItPro {0} is ready", _result.LatestVersion ?? L.T("unknown"));
+            Header.Subtitle = L.T("You have {0}.", _result.CurrentVersion ?? L.T("unknown"));
             if (_result.PublishedAt.HasValue)
-                SubtitleText.Text = L.T("Published {0}", _result.PublishedAt.Value.ToLocalTime().ToString("dd MMM yyyy", L.Culture));
+                Header.Subtitle += " " + L.T("Published {0}.", _result.PublishedAt.Value.ToLocalTime().ToString("dd MMM yyyy", L.Culture));
 
-            ReleaseNotesText.Text = string.IsNullOrWhiteSpace(_result.ReleaseNotes)
-                ? L.T("No release notes provided.")
-                : _result.ReleaseNotes.Trim();
+            var notes = Markdown.ForUpdate(_result.ReleaseNotes);
+            ReleaseNotes.Show(notes.Count > 0 ? notes : Markdown.Parse(L.T("No release notes provided.")), _result.ReleaseUrl);
         }
 
         // ── Button handlers ───────────────────────────────────────────────────
@@ -82,8 +80,7 @@ namespace PackItPro.Views
             _downloadStarted = true;
 
             // Lock UI for the duration of the download
-            InstallButton.IsEnabled = false;
-            LaterButton.IsEnabled = false;
+            ButtonArea.IsVisible = false;
             ProgressArea.IsVisible = true;
             DownloadBar.IsIndeterminate = true;
 
@@ -186,8 +183,7 @@ namespace PackItPro.Views
         private void ResetToIdle()
         {
             _downloadStarted = false;
-            InstallButton.IsEnabled = !string.IsNullOrWhiteSpace(_result.DownloadUrl);
-            LaterButton.IsEnabled = true;
+            ButtonArea.IsVisible = true;
             ProgressArea.IsVisible = false;
             DownloadBar.Value = 0;
             DownloadBar.IsIndeterminate = false;

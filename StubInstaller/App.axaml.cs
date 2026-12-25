@@ -12,7 +12,11 @@ namespace StubInstaller
         /// <summary>Set by Program before Avalonia starts; builds the installer window.</summary>
         internal static Func<Window>? CreateMainWindow { get; set; }
 
-        public override void Initialize() => AvaloniaXamlLoader.Load(this);
+        public override void Initialize()
+        {
+            AvaloniaXamlLoader.Load(this);
+            Core.SystemMotion.Attach();
+        }
 
         public override void OnFrameworkInitializationCompleted()
         {

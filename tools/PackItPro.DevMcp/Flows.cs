@@ -32,14 +32,13 @@ public static class Flows
         }
         await Call("click", ("name", "AcceptButton"), ("window", "DisclaimerWindow"));
 
-        // The result window opens on success. Without it, packing has stopped once the app is no longer busy.
-        for (int idle = 0; !await IsOpen("ConfirmDialog");)
+        // The "ready" card shows on success. Without it, packing has stopped once the app is no longer busy.
+        for (int idle = 0; await Call("state") is var state && !state.GetProperty("packageReady").GetBoolean();)
         {
-            idle = (await Call("state")).GetProperty("busy").GetBoolean() ? 0 : idle + 1;
+            idle = state.GetProperty("busy").GetBoolean() ? 0 : idle + 1;
             if (idle == 10) throw new DevControlException(await Why());
             await Task.Delay(200, ct);
         }
-        await Call("click", ("automationId", "NoButton"), ("window", "ConfirmDialog"));
         return new { path, bytes = new FileInfo(path).Length, seconds = Math.Round(watch.Elapsed.TotalSeconds, 1) };
 
         async Task<string> Why()

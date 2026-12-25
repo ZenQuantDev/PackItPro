@@ -3,18 +3,24 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.Views.ProjectReviewWindow"
-        Title="{loc:Loc 'Check this project'}" Width="600" SizeToContent="Height" MaxHeight="560"
+        Title="{loc:Loc 'Check this project'}" Width="620" SizeToContent="Height" MaxHeight="800"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <Border Classes="panel" Margin="12" Padding="24,20">
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
-      <Grid ColumnDefinitions="Auto,*">
-        <Border Classes="dialog-icon warning" Margin="0,0,12,0"><mi:MaterialIcon Kind="AlertOutline"/></Border>
-        <TextBlock x:Name="NameText" Grid.Column="1" Classes="title" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+  <DockPanel>
+    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="AlertOutline" Kind="warning" Subtitle="{loc:Loc 'Check this project'}"/>
+    <Border DockPanel.Dock="Bottom" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Open'}" Click="Open_Click"/>
+          <Button Classes="primary" Content="{loc:Loc 'Cancel'}" IsCancel="True" IsDefault="True" Click="Cancel_Click"/>
+        </StackPanel>
       </Grid>
-      <TextBlock Grid.Row="1" Classes="secondary" TextWrapping="Wrap" Margin="0,14"
+    </Border>
+    <Grid Margin="24,20" RowDefinitions="Auto,*">
+      <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,14"
                  Text="{loc:Loc 'This project was not saved on this PC. Open it only if you trust the person it came from and these lines make sense:'}"/>
-      <Border Grid.Row="2" Classes="card" MaxHeight="280">
+      <Border Grid.Row="1" Classes="card">
         <ScrollViewer>
           <ItemsControl x:Name="RemarkList">
             <ItemsControl.ItemTemplate>
@@ -25,10 +31,6 @@
           </ItemsControl>
         </ScrollViewer>
       </Border>
-      <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,16,0,0">
-        <Button Classes="primary" Content="{loc:Loc 'Cancel'}" IsCancel="True" IsDefault="True" Click="Cancel_Click"/>
-        <Button Classes="secondary" Content="{loc:Loc 'Open'}" Click="Open_Click"/>
-      </StackPanel>
     </Grid>
-  </Border>
+  </DockPanel>
 </Window>

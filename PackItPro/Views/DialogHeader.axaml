@@ -1,0 +1,22 @@
+<!-- PackItPro/Views/DialogHeader.axaml: the strip on top of every window but the main one -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:views="using:PackItPro.Views"
+             x:Class="PackItPro.Views.DialogHeader"
+             x:Name="Self">
+  <Border Classes="band top">
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <Border x:Name="IconTile" Classes="dialog-icon" Margin="0,0,14,0">
+        <mi:MaterialIcon Kind="{Binding #Self.Icon}"/>
+      </Border>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+        <TextBlock Classes="title" Text="{Binding #Self.Title}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1"/>
+        <TextBlock Classes="muted" Text="{Binding #Self.Subtitle}" TextWrapping="Wrap"
+                   IsVisible="{Binding #Self.Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      </StackPanel>
+      <ContentPresenter Grid.Column="2" Content="{Binding #Self.Action}" VerticalAlignment="Center" Margin="14,0,0,0"
+                        IsVisible="{Binding #Self.Action, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+    </Grid>
+  </Border>
+</UserControl>

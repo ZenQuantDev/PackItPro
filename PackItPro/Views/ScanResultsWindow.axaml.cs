@@ -40,17 +40,17 @@ namespace PackItPro.Views
             int total, int clean, int issues, string issueLabel, string? detail = null)
         {
             var w = new ScanResultsWindow();
-            w.TitleText.Text = title;
-            w.SubtitleText.Text = subtitle;
+            w.Header.Title = title;
+            w.Header.Subtitle = subtitle;
             w.TotalText.Text = total.ToString();
             w.CleanText.Text = clean.ToString();
             w.IssueText.Text = issues.ToString();
-            w.IssueText.Classes.Add(kind == "warning" ? "warning" : "error");
+            if (issues > 0) w.IssueText.Classes.Add(kind);
             w.IssueLabel.Text = issueLabel;
             w.DetailText.Text = detail;
-            w.DetailBox.IsVisible = detail != null;
-            w.IconBorder.Classes.Add(kind);
-            if (kind == "success") w.HeaderIcon.Kind = MaterialIconKind.ShieldCheckOutline;
+            w.DetailText.IsVisible = detail != null;
+            w.Header.Kind = kind;
+            if (kind == "success") w.Header.Icon = MaterialIconKind.ShieldCheckOutline;
             return w.ShowModalAsync<object>(owner);
         }
 

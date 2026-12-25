@@ -16,6 +16,8 @@ MyPackage.exe /quiet /log C:\Logs\apps.log
 The apps that the window would have ticked: all except those marked **Optional** in PackItPro, and those that are installed already in the
 same or a newer version. The log names the ones left out.
 
+The winget update that a package can offer at the end is not part of a silent run.
+
 Without `/log` a silent run leaves a log on the Desktop only when something failed.
 
 ## Exit codes

@@ -28,6 +28,7 @@ namespace PackItPro.Services
         public static async Task<T?> ShowModalAsync<T>(this Window dialog, Window? owner)
         {
             owner ??= Owner;
+            StubInstaller.Core.ScreenFit.FitToScreen(dialog, owner);
             if (owner is { IsVisible: true })
                 return await dialog.ShowDialog<T?>(owner);
 

@@ -2,28 +2,38 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:PackItPro.Localization"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.Views.AppOptionsWindow"
-        Title="{loc:Loc 'App options'}" Width="460" SizeToContent="Height"
+        Title="{loc:Loc 'App options'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <Border Classes="panel" Margin="12" Padding="24,20">
-    <StackPanel Spacing="12">
-      <TextBlock x:Name="NameText" Classes="title" TextTrimming="CharacterEllipsis"/>
-      <StackPanel Spacing="2">
-        <CheckBox x:Name="OptionalBox" Content="{loc:Loc 'Optional'}"/>
-        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
-                   Text="{loc:Loc 'Starts unticked in the package window. A silent run leaves it out.'}"/>
+  <DockPanel>
+    <views:DialogHeader DockPanel.Dock="Top" x:Name="Header" Icon="Tune" Subtitle="{loc:Loc 'App options'}"/>
+    <Border DockPanel.Dock="Bottom" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
+          <Button x:Name="SaveButton" Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="Save_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,20" Spacing="14">
+        <StackPanel Spacing="2">
+          <CheckBox x:Name="OptionalBox" Content="{loc:Loc 'Optional'}"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,0"
+                     Text="{loc:Loc 'Starts unticked in the package window. A silent run leaves it out.'}"/>
+        </StackPanel>
+        <StackPanel Spacing="2">
+          <CheckBox x:Name="MustWorkBox" Content="{loc:Loc 'Must work'}"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,0"
+                     Text="{loc:Loc 'If it fails, the apps after it are not installed. For a runtime that others need.'}"/>
+        </StackPanel>
+        <StackPanel Spacing="5">
+          <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Note (shown under the name)'}"/>
+          <TextBox x:Name="NoteBox" MaxLength="200" AutomationProperties.Name="{loc:Loc 'Note (shown under the name)'}"/>
+        </StackPanel>
       </StackPanel>
-      <StackPanel Spacing="2">
-        <CheckBox x:Name="MustWorkBox" Content="{loc:Loc 'Must work'}"/>
-        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
-                   Text="{loc:Loc 'If it fails, the apps after it are not installed. For a runtime that others need.'}"/>
-      </StackPanel>
-      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Note (shown under the name)'}"/>
-      <TextBox x:Name="NoteBox" MaxLength="200" AutomationProperties.Name="{loc:Loc 'Note (shown under the name)'}"/>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,6,0,0">
-        <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="True" Click="Cancel_Click"/>
-        <Button x:Name="SaveButton" Classes="primary" Content="{loc:Loc 'Save'}" IsDefault="True" Click="Save_Click"/>
-      </StackPanel>
-    </StackPanel>
-  </Border>
+    </ScrollViewer>
+  </DockPanel>
 </Window>

@@ -3,53 +3,43 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:PackItPro.Localization"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.Views.CacheViewWindow"
         Title="{loc:Loc 'VirusTotal Scan Cache'}" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
-  <StackPanel Margin="12" Spacing="12">
-    <Border Classes="panel" Padding="22,18">
-      <StackPanel Spacing="18">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <mi:MaterialIcon Classes="accent" Kind="ShieldOutline" Width="20" Height="20"/>
-          <TextBlock Classes="title" Text="{loc:Loc 'VirusTotal Scan Cache'}"/>
+  <DockPanel>
+    <views:DialogHeader DockPanel.Dock="Top" Icon="ShieldOutline" Title="{loc:Loc 'VirusTotal Scan Cache'}" Subtitle="{loc:Loc 'Results of earlier scans'}"/>
+    <Border DockPanel.Dock="Bottom" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="{loc:Loc 'Open in Notepad'}" Click="OpenNotepad_Click"/>
+          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
         </StackPanel>
-
-        <Grid ColumnDefinitions="*,8,*,8,*">
-          <Border Classes="card">
-            <StackPanel Spacing="3">
-              <TextBlock Classes="label" Text="{loc:Loc 'ENTRIES'}"/>
-              <TextBlock x:Name="EntryCountText" Classes="mono" FontSize="20" FontWeight="Bold"/>
-              <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'cached files'}"/>
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="2" Classes="card">
-            <StackPanel Spacing="3">
-              <TextBlock Classes="label" Text="{loc:Loc 'SIZE'}"/>
-              <TextBlock x:Name="CacheSizeText" Classes="mono" FontSize="20" FontWeight="Bold"/>
-              <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'on disk'}"/>
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="4" Classes="card">
-            <StackPanel Spacing="3">
-              <TextBlock Classes="label" Text="{loc:Loc 'UPDATED'}"/>
-              <TextBlock x:Name="LastModText" Classes="heading" TextWrapping="Wrap"/>
-            </StackPanel>
-          </Border>
-        </Grid>
-
-        <StackPanel Spacing="6">
-          <TextBlock Classes="label" Text="{loc:Loc 'Cache location'}"/>
-          <Border Classes="card">
-            <SelectableTextBlock x:Name="CachePathText" Classes="mono" FontSize="11" TextWrapping="Wrap"
-                                 Foreground="{DynamicResource AppTextSecondaryColor}"/>
-          </Border>
-        </StackPanel>
-      </StackPanel>
+      </Grid>
     </Border>
-
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-      <Button Classes="secondary" Content="{loc:Loc 'Open in Notepad'}" Click="OpenNotepad_Click"/>
-      <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" Click="CloseButton_Click"/>
+    <StackPanel>
+      <Border Classes="row">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{loc:Loc 'Files'}"/>
+          <TextBlock x:Name="EntryCountText" Grid.Column="1" Classes="secondary"/>
+        </Grid>
+      </Border>
+      <Border Classes="row">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{loc:Loc 'Size'}"/>
+          <TextBlock x:Name="CacheSizeText" Grid.Column="1" Classes="secondary"/>
+        </Grid>
+      </Border>
+      <Border Classes="row">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{loc:Loc 'Updated'}"/>
+          <TextBlock x:Name="LastModText" Grid.Column="1" Classes="secondary"/>
+        </Grid>
+      </Border>
+      <StackPanel Margin="24,10,24,16" Spacing="4">
+        <TextBlock Text="{loc:Loc 'Cache location'}"/>
+        <SelectableTextBlock x:Name="CachePathText" Classes="mono" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource AppTextTertiaryColor}"/>
+      </StackPanel>
     </StackPanel>
-  </StackPanel>
+  </DockPanel>
 </Window>

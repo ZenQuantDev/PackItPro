@@ -74,17 +74,23 @@ Packages that install something, ask for administrator rights or create shortcut
 - [x] VirusTotal with a real key, 25-Dec-2026: a known file, a new one, a new one of 33 MB with a Russian name, a detected one (only its checksum was
   sent), a wrong key, cancelling, and the saved results after a restart. The key was in no log.
 - [x] Update from the released 0.8.0 to 0.9.0 against a stand-in for GitHub (Windows Sandbox, 25-Dec-2026); the old key file is still read.
-- [ ] The same from the real GitHub release, once it is public.
+- [x] The same from the real GitHub release (by hand, 25-Dec-2026).
 - [ ] A package on a Russian Windows: the installer window and the messages before it are in Russian.
 - [ ] Antivirus check with a file that is really flagged. (In Windows Sandbox, 25-Dec-2026, there is no antivirus: the package says so in the log.)
 - [x] Windows notification after a pack (Windows Sandbox, 25-Dec-2026).
 - [ ] Windows notification after a scan.
 - [x] Drag files in from Explorer, and drag rows to another place, with the mouse (Windows Sandbox, 25-Dec-2026).
+- [x] A weak PC: Windows Sandbox with 2 GB, no graphics card, two cores held to 35 % and a 1366x766 screen: start in 9 s, about 240 MB, all windows,
+  packing, also on a 910x510 screen (25-Dec-2026). Sandbox turns animations off; turn them on (`SPI_SETCLIENTAREAANIMATION`) to measure them.
+- [ ] Main window on a real Windows 10. (Only simulated on Windows 11, without the background tint, 25-Dec-2026.)
 - [x] Silent run in Windows Sandbox, 25-Dec-2026, with UAC off and on: install, update, "nothing to do", failure, unknown switch, and an
   administrator prompt that was closed by ending its process. Exit codes as in [SILENT.md](SILENT.md), nothing left behind.
 - [x] 7-Zip 25.01 and 26.06 as `.msi`: "Update" and "Installed" in the package window (Windows Sandbox, 25-Dec-2026).
 - [x] Search, download and update check with the real winget (25-Dec-2026, 7-Zip).
 - [x] "Installed" for an app from winget that is not an `.msi`: Inno Setup (Windows Sandbox, 25-Dec-2026).
+- [x] **Look for Updates** in a package that runs as administrator, with UAC on and a stand-in for winget (Windows Sandbox, 25-Dec-2026): the update runs without
+  administrator rights, and goes on after the package is closed and its folder deleted.
+- [ ] **Look for Updates** with the real winget and a real update.
 - [ ] Click **No** at the administrator prompt of a silent run: exit code 1602.
 - [x] Portable version in Windows Sandbox, 25-Dec-2026: install, start, pack, new drive letter, install over it, locked update button. Nothing left in
   the user profile, TEMP or the notification list.

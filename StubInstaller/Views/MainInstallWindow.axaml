@@ -12,17 +12,22 @@
         Background="{DynamicResource AppBackgroundColor}">
 
   <Window.Resources>
-    <!-- Material "check-circle" and "alert" shapes; the icon package would add 5.7 MB for these two -->
+    <!-- Material shapes; the icon package would add 5.7 MB for these three -->
+    <StreamGeometry x:Key="IconPackage">M21,16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V7.5C3,7.12 3.21,6.79 3.53,6.62L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.79,6.79 21,7.12 21,7.5V16.5M12,4.15L10.11,5.22L16,8.61L17.96,7.5L12,4.15M6.04,7.5L12,10.85L13.96,9.75L8.08,6.35L6.04,7.5M5,15.91L11,19.29V12.58L5,9.21V15.91M19,15.91V9.21L13,12.58V19.29L19,15.91Z</StreamGeometry>
     <StreamGeometry x:Key="IconCheckCircle">M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z</StreamGeometry>
     <StreamGeometry x:Key="IconAlert">M13 14H11V9H13M13 18H11V16H13M1 21H23L12 2L1 21Z</StreamGeometry>
   </Window.Resources>
 
   <Window.Styles>
-    <Style Selector="Border.row">
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource AppDividerColor}"/>
-      <Setter Property="BorderThickness" Value="0,0,0,1"/>
-      <Setter Property="Padding" Value="14,10"/>
+    <Style Selector="Border.tile">
+      <Setter Property="Width" Value="40"/>
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
+      <Style Selector="^ PathIcon">
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="Height" Value="22"/>
+      </Style>
     </Style>
     <Style Selector="Border.row.selectable:pointerover">
       <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
@@ -35,69 +40,70 @@
   <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- HEADER -->
-    <Border Grid.Row="0" Background="{DynamicResource AppPanelColor}"
-            BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1" Padding="20,16">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Spacing="3">
+    <Border Classes="band top">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Panel Margin="0,0,14,0" VerticalAlignment="Center">
+          <Border Classes="tile" IsVisible="{Binding !IsCompletePhase}">
+            <PathIcon Data="{StaticResource IconPackage}" Foreground="{DynamicResource AppPrimaryTextColor}"/>
+          </Border>
+          <Border Classes="tile" Background="{DynamicResource AppSuccessSubtleBg}" IsVisible="{Binding FinishedWell}">
+            <PathIcon Data="{StaticResource IconCheckCircle}" Foreground="{DynamicResource AppStatusCleanColor}"/>
+          </Border>
+          <Border Classes="tile" Background="{DynamicResource AppWarningSubtleBg}" IsVisible="{Binding FinishedWithProblems}">
+            <PathIcon Data="{StaticResource IconAlert}" Foreground="{DynamicResource AppStatusWarningColor}"/>
+          </Border>
+        </Panel>
+        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
           <TextBlock Classes="title" Text="{Binding PackageName}" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Classes="muted" Text="{Binding TotalSizeDisplay}"/>
-          <TextBlock Classes="muted" Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
+          <TextBlock Classes="muted" Text="{Binding TotalSizeDisplay}" IsVisible="{Binding !IsCompletePhase}"/>
+          <TextBlock Classes="muted" Text="{Binding StatusMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
-        <Border Grid.Column="1" Classes="chip warning" Margin="12,0,0,0" IsVisible="{Binding RequiresAdmin}">
+        <Border Grid.Column="2" Classes="chip warning" Margin="14,0,0,0" IsVisible="{Binding RequiresAdmin}">
           <TextBlock Text="{loc:Loc 'Requires Admin'}"/>
         </Border>
       </Grid>
     </Border>
 
-    <Panel Grid.Row="1" Margin="20,16">
+    <Panel Grid.Row="1">
 
       <!-- DISCLAIMER -->
-      <Border Classes="panel" VerticalAlignment="Top" IsVisible="{Binding IsDisclaimerPhase}">
-        <ScrollViewer Padding="24,20">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="secondary" Text="{Binding WelcomeText}" TextWrapping="Wrap" Margin="0,0,0,12"
-                       IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-            <TextBlock Classes="title" Text="{loc:Loc 'Before you continue'}" Margin="0,0,0,4"/>
-            <Border Classes="card">
-              <StackPanel Spacing="4">
-                <TextBlock Classes="heading" Text="{loc:Loc 'Third-party software'}"/>
-                <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
-                           Text="{loc:Loc 'The apps in this package are third-party software. PackItPro and its authors are not affiliated with or responsible for any of them. Each app is subject to its own license and terms.'}"/>
-              </StackPanel>
-            </Border>
-            <Border Classes="card">
-              <StackPanel Spacing="4">
-                <TextBlock Classes="heading" Text="{loc:Loc 'Silent installation'}"/>
-                <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
-                           Text="{loc:Loc 'Apps will be installed silently using standard flags for each installer type. Some apps may not support fully silent installation and may briefly show a window or prompt.'}"/>
-              </StackPanel>
-            </Border>
-            <Border Classes="card">
-              <StackPanel Spacing="4">
-                <TextBlock Classes="heading" Text="{loc:Loc 'No warranty'}"/>
-                <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
-                           Text="{loc:Loc 'This package is provided as-is. The packager and PackItPro authors accept no liability for failed installations, data loss, or system changes caused by the bundled software.'}"/>
-              </StackPanel>
-            </Border>
-            <CheckBox Margin="0,8,0,0" IsChecked="{Binding DisclaimerAccepted}"
-                      Content="{loc:Loc 'I have read and accept these terms'}"/>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsDisclaimerPhase}">
+        <StackPanel Margin="24,20" Spacing="14">
+          <TextBlock Text="{Binding WelcomeText}" FontSize="14" LineHeight="21" TextWrapping="Wrap"
+                     IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <Border Classes="divider" IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <StackPanel Spacing="3">
+            <TextBlock Classes="heading" Text="{loc:Loc 'Third-party software'}"/>
+            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+                       Text="{loc:Loc 'The apps in this package are third-party software. PackItPro and its authors are not affiliated with or responsible for any of them. Each app is subject to its own license and terms.'}"/>
           </StackPanel>
-        </ScrollViewer>
-      </Border>
+          <StackPanel Spacing="3">
+            <TextBlock Classes="heading" Text="{loc:Loc 'Silent installation'}"/>
+            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+                       Text="{loc:Loc 'Apps will be installed silently using standard flags for each installer type. Some apps may not support fully silent installation and may briefly show a window or prompt.'}"/>
+          </StackPanel>
+          <StackPanel Spacing="3">
+            <TextBlock Classes="heading" Text="{loc:Loc 'No warranty'}"/>
+            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+                       Text="{loc:Loc 'This package is provided as-is. The packager and PackItPro authors accept no liability for failed installations, data loss, or system changes caused by the bundled software.'}"/>
+          </StackPanel>
+          <CheckBox IsChecked="{Binding DisclaimerAccepted}"
+                    Content="{loc:Loc 'I have read and accept these terms'}"/>
+        </StackPanel>
+      </ScrollViewer>
 
       <!-- SELECTION -->
       <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsSelectionPhase}">
-        <Grid ColumnDefinitions="*,Auto,8,Auto" Margin="0,0,0,10">
+        <Border Classes="strip"><Grid ColumnDefinitions="*,Auto,8,Auto">
           <TextBlock Classes="muted" VerticalAlignment="Center">
             <Run Text="{Binding SelectionSummary, Mode=OneWay}"/><Run Text="{Binding SelectedSizeDisplay, Mode=OneWay}"
                  Foreground="{DynamicResource AppPrimaryTextColor}"/>
           </TextBlock>
-          <Button Grid.Column="1" Classes="secondary compact" Content="{loc:Loc 'Select All'}" Command="{Binding SelectAllCommand}"/>
-          <Button Grid.Column="3" Classes="secondary compact" Content="{loc:Loc 'Deselect All'}" Command="{Binding DeselectAllCommand}"/>
-        </Grid>
+          <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc 'Select All'}" Command="{Binding SelectAllCommand}"/>
+          <Button Grid.Column="3" Classes="secondary" Content="{loc:Loc 'Deselect All'}" Command="{Binding DeselectAllCommand}"/>
+        </Grid></Border>
 
-        <Border Grid.Row="1" Classes="panel" ClipToBounds="True">
-          <ScrollViewer Padding="0,4">
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Items}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:InstallerItemViewModel">
@@ -140,26 +146,46 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </ScrollViewer>
-        </Border>
+        </ScrollViewer>
       </Grid>
 
-      <!-- INSTALLING -->
-      <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsInstallingPhase}">
-        <StackPanel Margin="0,0,0,16" Spacing="6">
+      <!-- INSTALLING, then the same list with the results -->
+      <Grid RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding ShowsResults}">
+        <Border Classes="strip" IsVisible="{Binding IsInstallingPhase}">
+        <StackPanel Spacing="7">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="secondary" Text="{loc:Loc 'Overall progress'}"/>
             <TextBlock Grid.Column="1" Classes="muted mono" Text="{Binding OverallPercent, StringFormat={}{0}%}"/>
           </Grid>
           <ProgressBar Height="6" Maximum="100" Value="{Binding OverallPercent, Mode=OneWay}" AutomationProperties.Name="{loc:Loc 'Overall progress'}"/>
         </StackPanel>
+        </Border>
+        <Border Grid.Row="1" Classes="strip" IsVisible="{Binding RestartHint}">
+          <Border Classes="card warning">
+            <Grid ColumnDefinitions="Auto,*">
+              <PathIcon Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top" Data="{StaticResource IconAlert}" Foreground="{DynamicResource AppStatusWarningColor}"/>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Classes="heading warning" Text="{loc:Loc 'Restart required'}"/>
+                <TextBlock TextWrapping="Wrap" Text="{loc:Loc 'One or more apps need a system restart to finish installing.'}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Border>
+        <Border Grid.Row="2" Classes="strip" IsVisible="{Binding OffersUpdates}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="heading" Text="{loc:Loc 'Update the apps on this PC?'}"/>
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Loc 'Also those that are not from this package. winget by Microsoft shows a list and asks first.'}"/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="secondary" Margin="14,0,0,0" VerticalAlignment="Center" Content="{loc:Loc 'Look for Updates'}" Command="{Binding UpdateAppsCommand}"/>
+          </Grid>
+        </Border>
 
-        <Border Grid.Row="1" Classes="panel" ClipToBounds="True">
-          <ScrollViewer Padding="0,4">
+        <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Items}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:InstallerItemViewModel">
-                  <Border Classes="row">
+                  <Border Classes="row" IsVisible="{Binding IsInRun}">
                     <Grid ColumnDefinitions="*,Auto">
                       <StackPanel VerticalAlignment="Center" Spacing="2">
                         <TextBlock Classes="heading" Classes.running="{Binding IsRunning}"
@@ -176,45 +202,20 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </ScrollViewer>
-        </Border>
+        </ScrollViewer>
       </Grid>
-
-      <!-- COMPLETE -->
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" IsVisible="{Binding IsCompletePhase}">
-        <PathIcon Width="44" Height="44" Data="{StaticResource IconCheckCircle}"
-                  Foreground="{DynamicResource AppStatusCleanColor}" IsVisible="{Binding InstallSucceeded}"/>
-        <PathIcon Width="44" Height="44" Data="{StaticResource IconAlert}"
-                  Foreground="{DynamicResource AppStatusWarningColor}" IsVisible="{Binding !InstallSucceeded}"/>
-        <TextBlock Classes="title" Text="{Binding StatusMessage}" TextAlignment="Center" TextWrapping="Wrap"/>
-
-        <Border Classes="card warning" HorizontalAlignment="Center" IsVisible="{Binding RebootRequired}">
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <PathIcon Width="18" Height="18" Data="{StaticResource IconAlert}" Foreground="{DynamicResource AppStatusWarningColor}"/>
-            <StackPanel Spacing="2">
-              <TextBlock Classes="heading warning" Text="{loc:Loc 'Restart required'}"/>
-              <TextBlock Classes="secondary" FontSize="12" MaxWidth="300" TextWrapping="Wrap"
-                         Text="{loc:Loc 'One or more apps need a system restart to finish installing.'}"/>
-            </StackPanel>
-          </StackPanel>
-        </Border>
-
-        <Button Classes="secondary" Content="{loc:Loc 'Open Log File'}" HorizontalAlignment="Center"
-                Command="{Binding OpenLogCommand}" IsVisible="{Binding !InstallSucceeded}"/>
-      </StackPanel>
     </Panel>
 
     <!-- FOOTER -->
-    <Border Grid.Row="2" Background="{DynamicResource AppPanelColor}"
-            BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,1,0,0" Padding="20,12">
+    <Border Grid.Row="2" Classes="band bottom">
       <Grid ColumnDefinitions="*,Auto">
-        <Button Classes="secondary" Content="{loc:Loc 'Retry Failed'}" HorizontalAlignment="Left"
-                Command="{Binding RetryFailedCommand}" IsVisible="{Binding IsCompletePhase}"/>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Classes="link" Content="{loc:Loc 'Open Log File'}" Command="{Binding OpenLogCommand}" IsVisible="{Binding FinishedWithProblems}"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
         <Button Classes="secondary" Content="{loc:Loc 'Cancel'}" IsCancel="{Binding !IsCompletePhase}"
                 Click="CancelClose_Click" IsVisible="{Binding !IsCompletePhase}"/>
-        <Button Classes="secondary" Content="{loc:Loc 'Close'}" IsCancel="{Binding IsCompletePhase}"
+        <Button Classes.primary="{Binding FinishedWell}" Classes.secondary="{Binding !FinishedWell}" Content="{loc:Loc 'Close'}" IsCancel="{Binding IsCompletePhase}"
                 Click="CancelClose_Click" IsVisible="{Binding IsCompletePhase}"/>
+        <Button Classes="primary" Content="{loc:Loc 'Retry Failed'}" Command="{Binding RetryFailedCommand}" IsVisible="{Binding CanRetry}"/>
         <!-- only the visible one may be the default button -->
         <Button Classes="primary" Content="{loc:Loc 'Continue'}" IsDefault="{Binding IsDisclaimerPhase}"
                 Command="{Binding AcceptDisclaimerCommand}" IsVisible="{Binding IsDisclaimerPhase}"/>

@@ -6,12 +6,17 @@
              xmlns:vm="using:PackItPro.ViewModels"
              x:Class="PackItPro.Views.SummaryPanel"
              x:DataType="vm:MainViewModel">
-  <Border Classes="panel" Padding="20">
-    <StackPanel Spacing="10">
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
-        <mi:MaterialIcon Classes="accent" Kind="ChartBox" Width="20" Height="20"/>
-        <TextBlock Classes="title" Text="{loc:Loc 'Package Summary'}"/>
-      </StackPanel>
+  <Border Classes="panel" Padding="20,10">
+    <Expander Classes="section" IsExpanded="{Binding Settings.ShowSummarySection}" AutomationProperties.Name="{loc:Loc 'Package Summary'}">
+      <Expander.Header>
+        <Grid ColumnDefinitions="Auto,Auto,*">
+          <mi:MaterialIcon Classes="accent" Kind="ChartBox" Width="20" Height="20" Margin="0,0,8,0"/>
+          <TextBlock Grid.Column="1" Classes="title" Text="{loc:Loc 'Package Summary'}"/>
+          <TextBlock Grid.Column="2" Classes="muted state" Text="{Binding Summary.ShortText}" TextTrimming="CharacterEllipsis" TextAlignment="Right"
+                     VerticalAlignment="Center" Margin="12,0,0,0"/>
+        </Grid>
+      </Expander.Header>
+    <StackPanel Spacing="10" Margin="0,8,0,10">
 
       <Border Classes="card" Padding="14">
         <Grid ColumnDefinitions="Auto,*">
@@ -96,5 +101,6 @@
         </Grid>
       </Border>
     </StackPanel>
+    </Expander>
   </Border>
 </UserControl>

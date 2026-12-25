@@ -17,7 +17,7 @@ public class ViewTests
 {
     private static readonly string[] Names =
     [
-        "AboutWindow", "AlertDialog", "AppOptionsWindow", "CacheViewWindow", "ConfirmDialog", "DisclaimerWindow", "FileAddResultWindow", "MainWindow",
+        "AboutWindow", "AlertDialog", "AppOptionsWindow", "CacheViewWindow", "ConfirmDialog", "DisclaimerWindow", "DocumentsWindow", "FileAddResultWindow", "MainWindow",
         "PackItProSettingsWindow", "ProjectReviewWindow", "ScanResultsWindow", "ShortcutsManagerWindow", "UpdateAvailableWindow", "VirusApiKeyWindow", "WingetWindow",
     ];
 
@@ -50,6 +50,9 @@ public class ViewTests
             window.UpdateLayout();
             Assert.True(window.IsVisible);
             unnamed = Unnamed(window);
+            if (!window.CanResize && window.Bounds.Height < Math.Min(window.MaxHeight, 1080) - 1) // nobody can make it taller, so below its limit it shows everything; 1080 is the limit of the test platform
+                Assert.All(window.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsEffectivelyVisible && s.TemplatedParent is not TextBox),
+                    s => Assert.True(s.Extent.Height <= s.Viewport.Height + 1, $"{s.Extent.Height} in {s.Viewport.Height}"));
             if (language == "ru") english = English(window);
             window.Close();
             owner.Close();
@@ -60,12 +63,30 @@ public class ViewTests
         Assert.Empty(unnamed);
     }
 
+    [Fact]
+    public Task Finished_shortcuts_start_as_one_line() => Ui.Run(Ui.App, () =>
+    {
+        var list = Shortcuts();
+        list.AddBlank();
+        list.Items[2].Name = "Done";
+        list.Items[2].TargetPath = @"C:\a.exe";
+        var window = new ShortcutsManagerWindow(list);
+        Assert.Equal([true, true, false], list.Items.Select(i => i.IsEditing)); // nameless, without a target, finished
+        list.Items[2].ToggleEditCommand.Execute(null);
+        Assert.True(list.Items[2].IsEditing);
+        list.AddBlank();
+        Assert.True(list.Items[3].IsEditing);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
     private static async Task<Window> Open(string name, Window owner, string language)
     {
         Window? window = name switch
         {
             "AboutWindow" => new AboutWindow(),
             "CacheViewWindow" => new CacheViewWindow(3, 2048, DateTime.UtcNow, @"C:\cache.json"),
+            "DocumentsWindow" => new DocumentsWindow("GUIDE.md"),
             "MainWindow" => new MainWindow(),
             "PackItProSettingsWindow" => new PackItProSettingsWindow(new AppSettings(), @"C:\settings.json", await Trusted()),
             "ShortcutsManagerWindow" => new ShortcutsManagerWindow(Shortcuts()),
@@ -92,7 +113,8 @@ public class ViewTests
             "FileAddResultWindow" => FileAddResultWindow.ShowAsync(owner, 1, 1, ["a.zip: not supported"]),
             "ScanResultsWindow" => ScanResultsWindow.ShowInfectedAsync(owner, 1, 2, 3, autoRemoved: false),
             "UpdateAvailableWindow" => UpdateAvailableWindow.ShowAsync(owner, new UpdateService(new HttpClient()),
-                new UpdateCheckResult { LatestVersion = "v99.0.0", CurrentVersion = "v0.9.0", DownloadUrl = "https://example.invalid/a", PublishedAt = DateTimeOffset.UtcNow }),
+                new UpdateCheckResult { LatestVersion = "v99.0.0", CurrentVersion = "v0.9.0", DownloadUrl = "https://example.invalid/a", PublishedAt = DateTimeOffset.UtcNow,
+                    ReleaseNotes = RepoFiles.Read("docs/RELEASE-NOTES-0.9.0.md") }),
             _ => throw new ArgumentOutOfRangeException(nameof(name), name, "No way to open it is written here."),
         };
         return owner.OwnedWindows.Single();
@@ -134,9 +156,9 @@ public class ViewTests
         return store;
     }
 
-    /// <summary>Texts and tooltips on the screen that have a translation but do not show it.</summary>
+    /// <summary>Texts and tooltips on the screen that have a translation but do not show it. The documents exist only in English.</summary>
     internal static List<string> English(Window window, Func<string, string>? translate = null) =>
-        window.GetVisualDescendants().OfType<Control>()
+        window.GetVisualDescendants().OfType<Control>().Where(c => c.FindAncestorOfType<MarkdownView>() == null)
             .SelectMany(c => new[] { (c as TextBlock)?.Text, ToolTip.GetTip(c) as string, AutomationProperties.GetName(c) }).Append(window.Title)
             .Where(t => t != null && (translate?.Invoke(t) ?? L.T(t)) != t).Select(t => t!).ToList();
 

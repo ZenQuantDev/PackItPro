@@ -55,7 +55,7 @@ It is not code-signed, so Windows SmartScreen may warn.
 
 **Packing**
 
-- One .exe out of up to 50 installers (20 by default), added by button or drag and drop. They install in the order of the list.
+- One .exe out of up to 50 installers (20 by default), added by button or drag and drop, shown with their real icon, version and maker. They install in the order of the list.
 - Silent install arguments picked by installer type (MSI, Inno Setup, NSIS and others), or your own per file.
 - Installers by name from winget, Microsoft's app list, and a check for newer versions of them.
 - Save a package as a project and open it again later. Undo for removed files.
@@ -94,7 +94,7 @@ It is not code-signed, so Windows SmartScreen may warn.
 
 ## Known limits
 
-- **Include Winget Updater** only puts the script into the package; the package does not run it.
+- **Offer updates with winget** only offers: a package never updates anything by itself, and a silent run leaves it out.
 - `.dll`, `.inf` and `.lnk` files can be packed but not installed by the package.
 - A file named like another one in the list cannot be added, and neither can a folder.
 - A package must stay below 4 GB; Windows cannot start a bigger .exe.

@@ -25,6 +25,7 @@ namespace StubInstaller
         [JsonPropertyName("files")]
         public List<ManifestFile> Files { get; set; } = new();
 
+        /// <summary>When set, the window offers to update the apps of the PC at the end. See WingetUpdate.</summary>
         [JsonPropertyName("autoUpdateScript")]
         public string? AutoUpdateScript { get; set; }
 

@@ -35,7 +35,8 @@ public class ThemeTests
         var pairs = new[] { "AppTextColor", "AppTextSecondaryColor", "AppTextTertiaryColor", "AppPrimaryTextColor",
                 "AppStatusCleanColor", "AppStatusWarningColor", "AppStatusErrorColor", "AppStatusPendingColor", "AppStatusInfoColor" }
             .SelectMany(text => surfaces.Select(surface => (Text: text, Surface: surface)))
-            .Concat([("AppTextColor", "AppPanelHoverColor"), ("AppStatusCleanColor", "AppSuccessSubtleBg"), ("AppStatusWarningColor", "AppWarningSubtleBg"),
+            .Concat(new[] { "AppTextColor", "AppTextSecondaryColor", "AppTextTertiaryColor" }.Select(text => (text, "AppSelectedRowColor")))
+            .Concat([("AppTextColor", "AppPanelHoverColor"), ("AppStatusCleanColor", "AppSuccessSubtleBg"), ("AppTextTertiaryColor", "AppSuccessSubtleBg"), ("AppStatusWarningColor", "AppWarningSubtleBg"),
                 ("AppStatusErrorColor", "AppErrorSubtleBg"), ("AppStatusPendingColor", "AppPendingSubtleBg"), ("AppStatusInfoColor", "AppInfoSubtleBg")])
             .Concat(new[] { "AppPrimaryColor", "AppPrimaryHoverColor", "AppPrimaryPressedColor" }.Select(button => ("AppOnPrimaryColor", button)));
 

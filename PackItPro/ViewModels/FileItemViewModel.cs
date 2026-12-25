@@ -4,6 +4,7 @@
 // the auto-detected silent arguments per file. The stub uses these in preference
 // to the auto-detected ones when present.
 using PackItPro.Localization;
+using Avalonia.Media.Imaging;
 using Material.Icons;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -12,6 +13,8 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using PackItPro.Models;
+using PackItPro.Services;
+using System.Threading.Tasks;
 
 namespace PackItPro.ViewModels
 {
@@ -60,7 +63,7 @@ namespace PackItPro.ViewModels
         public string FileName
         {
             get => _fileName;
-            set { _fileName = value; OnPropertyChanged(); }
+            set { _fileName = value; OnPropertyChanged(); OnPropertyChanged(nameof(DisplayName)); }
         }
 
         public string FilePath
@@ -79,6 +82,49 @@ namespace PackItPro.ViewModels
             get => _size;
             set { _size = value; OnPropertyChanged(); }
         }
+
+        public long Bytes { get; set; }
+
+        // ── What the installer says about itself ──────────────────────────────
+
+        private AppInfo _info = AppInfo.None;
+
+        /// <summary>The name of the app; the file name until it is read, or when the file has none.</summary>
+        public string DisplayName => _info.Name ?? FileName;
+
+        /// <summary>Version and maker.</summary>
+        public string Details => string.Join(" · ", new[] { _info.Version, _info.Publisher }.Where(t => t != null));
+
+        /// <summary>The icon of the app, or null.</summary>
+        public Bitmap? Icon { get; private set; }
+
+        public async Task LoadInfoAsync()
+        {
+            string path = FilePath;
+            Show(AppInfo.None);
+            var info = await Task.Run(() => AppInfo.Read(path));
+            if (path == FilePath) Show(info); // not replaced meanwhile
+        }
+
+        private void Show(AppInfo info)
+        {
+            _info = info;
+            Icon = info.IconPng == null ? null : new Bitmap(new MemoryStream(info.IconPng));
+            OnPropertyChanged(nameof(DisplayName));
+            OnPropertyChanged(nameof(Details));
+            OnPropertyChanged(nameof(Icon));
+        }
+
+        private int? _packProgress;
+
+        /// <summary>Percent of this file that is in the package; null when nothing is being packed.</summary>
+        public int? PackProgress
+        {
+            get => _packProgress;
+            set { _packProgress = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsPacked)); }
+        }
+
+        public bool IsPacked => PackProgress == 100;
 
         public FileStatusEnum Status
         {

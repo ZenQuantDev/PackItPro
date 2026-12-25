@@ -17,6 +17,7 @@
       <SolidColorBrush x:Key="AppPanelHoverColor" Color="#2C4750"/>
       <SolidColorBrush x:Key="AppCardColor" Color="#1D3036"/>
       <SolidColorBrush x:Key="AppHoverOverlayColor" Color="#2C4750"/>
+      <SolidColorBrush x:Key="AppSelectedRowColor" Color="#3C3740"/>
       <SolidColorBrush x:Key="AppPopupColor" Color="#243A41"/>
 
       <SolidColorBrush x:Key="AppPrimaryColor" Color="#D4819A"/>
@@ -48,6 +49,12 @@
       <SolidColorBrush x:Key="AppPendingSubtleBg" Color="#1A3346"/>
       <SolidColorBrush x:Key="AppInfoSubtleBg" Color="#33264A"/>
 
+      <!-- What fills the package: neighbours differ for color-blind people too -->
+      <SolidColorBrush x:Key="AppShare1Color" Color="#D4819A"/>
+      <SolidColorBrush x:Key="AppShare2Color" Color="#3E8FD0"/>
+      <SolidColorBrush x:Key="AppShare3Color" Color="#C98500"/>
+      <SolidColorBrush x:Key="AppShare4Color" Color="#199E70"/>
+
       <!-- Fluent reads these for drop-down menus -->
       <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#243A41"/>
       <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#2A4248"/>
@@ -59,6 +66,7 @@
       <SolidColorBrush x:Key="AppPanelHoverColor" Color="#E3EAED"/>
       <SolidColorBrush x:Key="AppCardColor" Color="#ECF1F3"/>
       <SolidColorBrush x:Key="AppHoverOverlayColor" Color="#E3EAED"/>
+      <SolidColorBrush x:Key="AppSelectedRowColor" Color="#EEDFE4"/>
       <SolidColorBrush x:Key="AppPopupColor" Color="#FFFFFF"/>
 
       <SolidColorBrush x:Key="AppPrimaryColor" Color="#D4819A"/>
@@ -89,6 +97,12 @@
       <SolidColorBrush x:Key="AppErrorSubtleBorder" Color="#E3B1AC"/>
       <SolidColorBrush x:Key="AppPendingSubtleBg" Color="#DDEAF3"/>
       <SolidColorBrush x:Key="AppInfoSubtleBg" Color="#EDE3F6"/>
+
+      <!-- What fills the package: neighbours differ for color-blind people too -->
+      <SolidColorBrush x:Key="AppShare1Color" Color="#C76F8A"/>
+      <SolidColorBrush x:Key="AppShare2Color" Color="#2A78D6"/>
+      <SolidColorBrush x:Key="AppShare3Color" Color="#B87400"/>
+      <SolidColorBrush x:Key="AppShare4Color" Color="#1B8F68"/>
 
       <!-- Fluent reads these for drop-down menus -->
       <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFF"/>

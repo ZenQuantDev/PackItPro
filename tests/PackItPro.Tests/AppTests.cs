@@ -123,12 +123,19 @@ public class AppTests
         window.Show();
         var vm = (MainViewModel)window.DataContext!;
         await Ui.WaitFor(() => vm.IsInitialized, "PackItPro did not finish starting");
-        async Task Save(string defaultName)
+        async Task Save(string defaultName, string? folder = null)
         {
             vm.PackItProSettingsCommand.Execute(null);
             await Ui.WaitFor(() => window.OwnedWindows.Count == 1, "no settings window");
             var settings = window.OwnedWindows[0];
             settings.FindControl<Avalonia.Controls.TextBox>("OutputFileNameBox")!.Text = defaultName;
+            if (folder != null)
+            {
+                Services.DevControl.DevPicker.Enqueue([folder]);
+                settings.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => Equals(b.Content, "Change…"))
+                    .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                await Ui.WaitFor(() => settings.FindControl<Avalonia.Controls.SelectableTextBlock>("OutputLocationText")!.Text == folder, "folder not shown");
+            }
             settings.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => b.IsDefault)
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
             await Ui.WaitFor(() => window.OwnedWindows.Count == 0 && vm.PackItProSettingsCommand.CanExecute(null), "not saved");
@@ -139,8 +146,11 @@ public class AppTests
         await Save("Other");
         Assert.Equal(("For Anna", "Other"), (vm.Settings.OutputFileName, vm.Settings.SettingsModel.DefaultFileName));
         vm.Settings.OutputFileName = "Other"; // nobody chose a name: it follows
-        await Save(usual);
+        string before = vm.Settings.OutputLocation, folder = TestHome.NewDir();
+        await Save(usual, folder);
         Assert.Equal(usual, vm.Settings.OutputFileName);
+        await Ui.WaitFor(() => vm.Settings.OutputLocation == folder, "folder not used");
+        vm.Settings.OutputLocation = before;
 
         vm.Status.SetStatusPacking(); // an update would close PackItPro in the middle
         Assert.False(vm.CheckUpdatesCommand.CanExecute(null));

@@ -64,6 +64,28 @@
     <Setter Property="Background" Value="{DynamicResource AppErrorSubtleBg}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource AppErrorSubtleBorder}"/>
   </Style>
+  <!-- The strips on top and at the bottom of a window, and the rows and tool strip between them -->
+  <Style Selector="Border.band">
+    <Setter Property="Background" Value="{DynamicResource AppPanelColor}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppDividerColor}"/>
+    <Style Selector="^.top">
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="24,16"/>
+    </Style>
+    <Style Selector="^.bottom">
+      <Setter Property="BorderThickness" Value="0,1,0,0"/>
+      <Setter Property="Padding" Value="24,12"/>
+    </Style>
+  </Style>
+  <Style Selector="Border.strip, Border.row">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppDividerColor}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="Padding" Value="24,14"/>
+  </Style>
+  <Style Selector="Border.row">
+    <Setter Property="Padding" Value="24,10"/>
+  </Style>
   <Style Selector="Border.divider">
     <Setter Property="Height" Value="1"/>
     <Setter Property="Background" Value="{DynamicResource AppDividerColor}"/>
@@ -159,6 +181,34 @@
       <Setter Property="BorderBrush" Value="{DynamicResource AppBorderLightColor}"/>
     </Style>
   </Style>
+  <Style Selector="Button.primary.danger">
+    <Setter Property="Background" Value="{DynamicResource AppErrorSubtleBg}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppStatusErrorColor}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Style Selector="^ /template/ ContentPresenter, ^:pointerover /template/ ContentPresenter, ^:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppErrorSubtleBg}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppStatusErrorColor}"/>
+    </Style>
+    <Style Selector="^:pointerover /template/ ContentPresenter, ^:pressed /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppTextColor}"/>
+    </Style>
+  </Style>
+  <!-- A whole row that opens something -->
+  <Style Selector="Button.row">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppDividerColor}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="CornerRadius" Value="0"/>
+    <Setter Property="Padding" Value="24,11"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Style Selector="^:pointerover /template/ ContentPresenter, ^:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppDividerColor}"/>
+    </Style>
+  </Style>
   <Style Selector="Button.compact">
     <Setter Property="MinHeight" Value="28"/>
     <Setter Property="MinWidth" Value="0"/>
@@ -195,6 +245,9 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
     </Style>
+    <Style Selector="^:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
   </Style>
   <Style Selector="Button:focus-visible /template/ ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource AppPrimaryTextColor}"/>
@@ -205,7 +258,8 @@
   <Style Selector="TextBox">
     <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderColor}"/>
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource AppTextTertiaryColor}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderLightColor}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
     <Setter Property="FontSize" Value="13"/>
@@ -217,7 +271,7 @@
     <Setter Property="SelectionForegroundBrush" Value="{DynamicResource AppOnPrimaryColor}"/>
     <Style Selector="^:pointerover /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource AppBorderLightColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppTextTertiaryColor}"/>
     </Style>
     <Style Selector="^:focus /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
@@ -265,7 +319,7 @@
   <Style Selector="ComboBox">
     <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderColor}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderLightColor}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="MinHeight" Value="34"/>
@@ -299,7 +353,7 @@
       <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
     </Style>
     <Style Selector="^:selected /template/ ContentPresenter, ^:selected:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource AppPanelHoverColor}"/>
+      <Setter Property="Background" Value="{DynamicResource AppSelectedRowColor}"/>
       <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
     </Style>
   </Style>
@@ -325,11 +379,33 @@
     <Setter Property="CornerRadius" Value="3"/>
     <Setter Property="MinHeight" Value="3"/>
     <Setter Property="MinWidth" Value="0"/>
+  </Style>
+
+  <!-- MOTION: answers an action or shows progress (and the pulse of the empty list). Windows get the class from SystemMotion, unless animations are off in Windows. -->
+  <Style Selector="Window.motion ProgressBar">
     <Setter Property="Transitions">
       <Transitions>
         <DoubleTransition Property="Value" Duration="0:0:0.25"/>
       </Transitions>
     </Setter>
+  </Style>
+  <Style Selector="Window.motion Button.primary, Window.motion Button.secondary, Window.motion Button.icon">
+    <Setter Property="RenderTransform" Value="scale(1)"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut"/>
+      </Transitions>
+    </Setter>
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.97)"/>
+    </Style>
+  </Style>
+  <!-- The Fluent theme has a press effect of its own. -->
+  <Style Selector="Window:not(.motion) Button">
+    <Setter Property="Transitions" Value="{x:Null}"/>
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="none"/>
+    </Style>
   </Style>
   <Style Selector="ToolTip">
     <Setter Property="Background" Value="{DynamicResource AppPopupColor}"/>

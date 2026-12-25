@@ -2,20 +2,12 @@
 
 > Last updated: 25-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md).
 
-## Before v0.9.0
+## Before v0.9.1
 
 | Item | Left |
 | --- | --- |
 | Hand checks | the open boxes in [docs/TESTING.md](docs/TESTING.md) |
 | Release | the steps in [docs/PUBLISHING.md](docs/PUBLISHING.md) |
-
-## Decisions for the maintainer
-
-| Topic | Question |
-| --- | --- |
-| Winget script | The package carries it but never runs it. Run it after asking the user, or remove the option? |
-| Cancel button | A scan or a pack cannot be stopped from the window. The command for scans (`CancelScanCommand`) exists. Where should the button go? |
-| Build output in git | `StubInstaller/obj/` and `StubInstaller/publish/` are tracked and change with every build. Stop tracking them? |
 
 ## Known leftovers
 
@@ -65,7 +57,7 @@ Artwork uses the same colors as the app, headlines in the Anton font, and rows o
 | 3 | GIF for the README | add installers, pack, run the package |
 | 4 | Animated logo | three installers drop into the box, the box closes, they light up one by one |
 | 5 | Posts: square, wide, story | "All your apps, in one file", with the address |
-| 6 | Logo inside the app | in About or in the empty file list; today it is only the window icon |
+| 6 | Logo inside the app | in About; the title bar of the main window has it |
 | 7 | Website | after the texts are final |
 
 Not chosen, kept as an option: a closed, taped box with a play sign as a separate icon for finished packages. They use the PackItPro logo now.

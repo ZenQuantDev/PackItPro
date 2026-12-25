@@ -31,6 +31,11 @@ How it compares: [RESEARCH.md](RESEARCH.md).
 | Antivirus on the other PC | A detection stops everything and cannot be skipped. A PC without an antivirus installs as before |
 | VirusTotal | One detection by a well-known scanner is enough, and such a file cannot be trusted by hand |
 | Researched ideas | All get built, only the order differs (25-Dec-2026): [ROADMAP.md](../ROADMAP.md) |
+| Motion | Only as an answer to an action or to show progress, and the slow pulse of the icon in the empty list, which stays. Styles that move stand under `Window.motion`, which `Shared/SystemMotion.cs` sets unless animations are off in Windows |
+| Look | Every window except the main one: strip with icon and title, content, strip with buttons. `DialogHeader` and the `band`, `strip` and `row` styles in `Themes/Controls.axaml` |
+| Main window | The menu is in the title bar. Avalonia draws minimize, maximize and close over its right end, so 140 units stay free there. `Window.tinted` is set only when Windows really draws Mica; panels stay opaque |
+| Name, version and icon of an app | Read from the file by `Services/AppInfo.cs`, only for showing. The name also goes into the package |
+| Updates with winget | The package only offers them, after all apps are installed. `Core/WingetUpdate.cs` of StubInstaller writes the script and starts it through Explorer, so it runs as the person at the PC, not as administrator. It covers all apps of that PC, because most packed files have no winget id |
 | AI | PackItPro is described openly as AI assisted, as NullWave is |
 
 ## Portable version

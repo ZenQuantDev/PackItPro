@@ -18,7 +18,7 @@ namespace PackItPro.Views
 
             EntryCountText.Text = entryCount.ToString();
             CacheSizeText.Text = L.FormatBytes(fileSizeBytes);
-            LastModText.Text = lastModified.ToString(L.T("MMM d\nyyyy HH:mm"), L.Culture);
+            LastModText.Text = lastModified.ToString(L.T("d MMM yyyy, HH:mm"), L.Culture);
             CachePathText.Text = cacheFilePath;
         }
 
