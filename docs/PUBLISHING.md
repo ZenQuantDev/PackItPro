@@ -15,8 +15,8 @@
 1. The hand checks in [TESTING.md](TESTING.md) are done, or the notes say what is open.
 2. The version is the same in `PackItPro/PackItPro.csproj`, `CHANGELOG.md` and the tag. Put the date into the changelog.
 3. Optional: `docs/RELEASE-NOTES-<version>.md`, a short text for readers. Without it the release shows the section of the changelog.
-4. Run `release.yml` by hand on the branch: it builds and tests everything and publishes nothing.
-5. Merge the pull request, then push the tag `v<version>` on `master`.
+4. Merge the pull request into `master`. Then run `release.yml` by hand there (Actions > Release > Run workflow): it builds and tests everything and publishes nothing.
+5. Push the tag `v<version>` on `master`.
 6. Look at the draft, then approve: Actions > the run > Review deployments. **Reject** leaves the draft.
 7. Update an older version with **Help > Check for Updates** and see that it works.
 
