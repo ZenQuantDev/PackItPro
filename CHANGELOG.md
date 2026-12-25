@@ -2,7 +2,7 @@
 
 ## v0.9.0
 
-Not released yet. StubInstaller: v1.4.0 → v1.5.0
+25-Dec-2026. StubInstaller: v1.4.0 → v1.5.0
 
 ### New
 

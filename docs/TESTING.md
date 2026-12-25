@@ -53,8 +53,8 @@ The bytes of the installer program at the start of a package have no check of th
 
 ### On GitHub
 
-- `ci.yml`, on every push and pull request: secret scan, known-vulnerable packages, build without warnings, tests, smoke test. The run keeps the test results and the screenshots.
-- `release.yml`, on a `v*` tag: tests, x64 and ARM64 build, then the smoke test with the finished `PackItPro.exe`. Only after that does it create the draft.
+- `ci.yml`, on every push and pull request: secret scan, known-vulnerable packages, build without warnings, tests, smoke test, and the same smoke test of the ARM64 build on an ARM64 PC. The run keeps the test results and the screenshots.
+- `release.yml`, on a `v*` tag: tests, x64, ARM64 and portable build, then the smoke test with the finished `PackItPro.exe`. Only after that does it create the draft.
   The ARM64 program gets the same smoke test on an ARM64 machine, next to it.
 - What else runs, and the steps of a release: [PUBLISHING.md](PUBLISHING.md).
 
@@ -65,25 +65,34 @@ Packages that install something, ask for administrator rights or create shortcut
 
 - [x] Package with "Require administrator rights": it goes on after the prompt and finishes; the extracted folders in `%TEMP%\PackItPro` and
   `C:\Windows\Temp` are gone. (Sandbox with UAC on, 25-Dec-2026; Windows accepted the prompt by itself, nobody clicked it.)
-- [ ] The same, but decline the prompt: a message, then nothing is left behind.
+- [x] The same, but the prompt is declined: a message, then nothing is left behind. (Windows Sandbox with UAC on, 25-Dec-2026; the prompt was closed
+  by ending its process, nobody clicked **No**.)
+- [ ] The same with a click on **No**.
 - [x] Desktop, Start Menu and Startup shortcuts point to an app from the package (Windows Sandbox, 25-Dec-2026).
 - [x] A real `.msi`, the Visual C++ runtime next to a newer one, and the WebView2 setup (Windows Sandbox, 25-Dec-2026).
-- [ ] A real `.msp` and `.msix`.
-- [ ] VirusTotal with a real key: a known file, a new file, one above 32 MB.
-- [ ] Update from an older version (needs a published release with `SHA256SUMS.txt`).
+- [x] A real `.msp` (a small test patch), and `.appx` and `.msixbundle` files from Microsoft (Windows Sandbox, 25-Dec-2026).
+- [x] VirusTotal with a real key, 25-Dec-2026: a known file, a new one, a new one of 33 MB with a Russian name, a detected one (only its checksum was
+  sent), a wrong key, cancelling, and the saved results after a restart. The key was in no log.
+- [x] Update from the released 0.8.0 to 0.9.0 against a stand-in for GitHub (Windows Sandbox, 25-Dec-2026); the old key file is still read.
+- [ ] The same from the real GitHub release, once it is public.
 - [ ] A package on a Russian Windows: the installer window and the messages before it are in Russian.
 - [ ] Antivirus check with a file that is really flagged. (In Windows Sandbox, 25-Dec-2026, there is no antivirus: the package says so in the log.)
-- [ ] Windows notifications after a pack and a scan.
-- [ ] Drag files in, and drag rows to another place, with the mouse.
+- [x] Windows notification after a pack (Windows Sandbox, 25-Dec-2026).
+- [ ] Windows notification after a scan.
+- [x] Drag files in from Explorer, and drag rows to another place, with the mouse (Windows Sandbox, 25-Dec-2026).
 - [x] Silent run in Windows Sandbox, 25-Dec-2026, with UAC off and on: install, update, "nothing to do", failure, unknown switch, and an
   administrator prompt that was closed by ending its process. Exit codes as in [SILENT.md](SILENT.md), nothing left behind.
 - [x] 7-Zip 25.01 and 26.06 as `.msi`: "Update" and "Installed" in the package window (Windows Sandbox, 25-Dec-2026).
 - [x] Search, download and update check with the real winget (25-Dec-2026, 7-Zip).
-- [ ] "Installed" for an app from winget that is not an `.msi`.
+- [x] "Installed" for an app from winget that is not an `.msi`: Inno Setup (Windows Sandbox, 25-Dec-2026).
 - [ ] Click **No** at the administrator prompt of a silent run: exit code 1602.
 - [x] Portable version in Windows Sandbox, 25-Dec-2026: install, start, pack, new drive letter, install over it, locked update button. Nothing left in
   the user profile, TEMP or the notification list.
-- [ ] Portable version from a real USB stick, on a second PC, and inside the PortableApps.com platform.
+- [x] Portable version inside the PortableApps.com platform 30.6.2: it is in the menu and starts (Windows Sandbox, 25-Dec-2026).
+- [ ] Portable version from a real USB stick and on a second PC.
 - [ ] `PackItPro-arm64.exe` on an ARM64 PC, and a package on Windows 11 for ARM. (The ARM64 file was only built so far.)
-- [ ] **Report Issue** up to the end: the log on the Desktop and the filled-in form in the browser.
-- [ ] winget on a PC where it was never used, and on a PC without it.
+- [x] **Report Issue**: the log is on the Desktop (Windows Sandbox, 25-Dec-2026).
+- [ ] **Report Issue**: the filled-in form in the browser. (Windows Sandbox had no browser, and GitHub asks for a login.)
+- [x] winget on a PC without it, and its first use (Windows Sandbox, 25-Dec-2026). The first search failed once with 0x8A15000F and worked once;
+  PackItPro now fetches the list and searches again, which only an automatic test has tried.
+- [x] An old setup without a manifest that Windows starts only as administrator: it runs in its own folder (Windows Sandbox with UAC on, 25-Dec-2026).

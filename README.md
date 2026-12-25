@@ -113,7 +113,7 @@ More in [PRIVACY.md](PRIVACY.md).
 
 | Layer             | Technology                                                                             |
 | ----------------- | -------------------------------------------------------------------------------------- |
-| Language, runtime | C#, .NET 10, self-contained win-x64                                                    |
+| Language, runtime | C#, .NET 10, self-contained win-x64 and win-arm64                                      |
 | Interface         | Avalonia 12 (MVVM), Inter, Material Icons                                              |
 | Package           | a ZIP appended to `StubInstaller.exe`, with a manifest and SHA-256 hashes; SharpZipLib |
 | Logs              | Serilog                                                                                |
