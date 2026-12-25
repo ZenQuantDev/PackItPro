@@ -103,9 +103,12 @@ public class AppTests
         foreach (bool deleted in new[] { false, true })
         {
             var item = new FileItemViewModel { FileName = "a.bat", FilePath = TestHome.File(dir, "a.bat", $"flagged {deleted}") };
+            // A command ignores a start while it still runs, and its notification can be slow.
+            await Ui.WaitFor(() => handler.MarkAsTrustedCommand.CanExecute(item), "still marking");
             handler.MarkAsTrustedCommand.Execute(item);
             await Ui.WaitFor(() => item.IsTrustedFalsePositive, "not marked");
             if (deleted) File.Delete(item.FilePath); else File.WriteAllText(item.FilePath, "other");
+            await Ui.WaitFor(() => handler.RemoveTrustCommand.CanExecute(item), "still removing");
             handler.RemoveTrustCommand.Execute(item);
             await Ui.WaitFor(() => !item.IsTrustedFalsePositive, "still trusted");
             Assert.Empty(store.GetAll());
