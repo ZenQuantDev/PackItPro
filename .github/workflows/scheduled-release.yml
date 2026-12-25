@@ -1,0 +1,58 @@
+name: Scheduled release
+# Merges the pull request of a version on its day, sets the tag and starts release.yml. That one builds, drafts and waits for the approval.
+# For the next version change DAY, VERSION, PR and the cron line. A schedule only runs from the default branch.
+on:
+  schedule:
+    - cron: "17 6,9,12,15,18 2 1 *" # UTC. Several times, because GitHub sometimes skips one; a finished step is not repeated
+  workflow_dispatch:
+    inputs:
+      dry-run: { description: "Only check, change nothing", type: boolean, default: true }
+
+env:
+  DAY: "2027-01-02"
+  VERSION: "0.9.1"
+  PR: "14"
+
+permissions:
+  contents: write # merge and tag
+  pull-requests: write
+  actions: write # starts release.yml: a tag set with this token starts nothing by itself
+
+concurrency: scheduled-release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Merge, tag, start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$(date -u +%F)" != "$DAY" ]; then echo "Not the day ($DAY)."; exit 0; fi
+
+          pr() { gh pr view "$PR" --json "$1" --jq ".$1"; }
+          [ "$(pr headRefName)" = "dev/$tag" ] && [ "$(pr baseRefName)" = master ] || { echo "::error::Pull request $PR is not dev/$tag into master"; exit 1; }
+
+          if [ "$(pr state)" = OPEN ]; then
+            for i in 1 2 3 4 5; do state=$(pr mergeStateStatus); [ "$state" = UNKNOWN ] || break; sleep 5; done
+            echo "Pull request $PR: $state"
+            [ "$state" = CLEAN ] || { echo "::error::Pull request $PR cannot be merged ($state). Checks red, or master is ahead?"; exit 1; }
+            [ "$DRY_RUN" != true ] || { echo "Dry run: would merge, tag $tag and start release.yml."; exit 0; }
+            gh pr merge "$PR" --squash --match-head-commit "$(pr headRefOid)" --subject "$(pr title) (#$PR)" --body "The full list is in CHANGELOG.md."
+          fi
+          [ "$(pr state)" = MERGED ] || { echo "::error::Pull request $PR is not merged"; exit 1; }
+          [ "$DRY_RUN" != true ] || { echo "Dry run: already merged."; exit 0; }
+
+          sha=$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$sha"
+          fi
+          if [ "$(gh run list --workflow release.yml --branch "$tag" --json databaseId --jq length)" = 0 ]; then
+            gh workflow run release.yml --ref "$tag"
+          fi
+          echo "Started. Approve it: Actions > Release > Review deployments."
