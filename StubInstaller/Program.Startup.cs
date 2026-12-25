@@ -101,7 +101,9 @@ namespace StubInstaller
                     ? "package-level RequiresAdmin flag"
                     : $"{mf.Files.Count(f => f.RequiresAdmin)} installer(s) require admin rights";
                 StubLogger.Log($"Admin rights required ({reason}) — relaunching elevated...");
-                return PreInstallResult.Early(ElevationHelper.RestartElevated(tempDir, StubLogger.LogPath) ? 0 : 1);
+                int? code = ElevationHelper.RestartElevated(tempDir, StubLogger.LogPath, _options);
+                if (code == null) SaveLog(failed: true);
+                return PreInstallResult.Early(code ?? StubOptions.ExitDeclined);
             }
             StubLogger.Log($"✅ Running as admin: {ElevationHelper.IsRunningAsAdmin()}");
 
@@ -139,6 +141,17 @@ namespace StubInstaller
                 StubLogger.Log, msg => StubLogger.LogError(msg, null))).Wait();
         }
 
+        /// <summary>Installs what the window would have ticked, without a window. Starting a package with /quiet accepts the terms.</summary>
+        private static int RunQuiet(string tempDir, PackageManifest manifest)
+        {
+            StubLogger.Log("");
+            StubLogger.Log("STEP 5+: Silent run...");
+            int code = InstallRun.QuietAsync(manifest, tempDir, InstalledApps.Checker()).GetAwaiter().GetResult();
+            SaveLog(failed: code == StubOptions.ExitFailed);
+            if (manifest.Cleanup) CleanUp(tempDir);
+            return code;
+        }
+
         /// <summary>
         /// Starts Avalonia and shows MainInstallWindow.
         /// Blocks until the window closes and returns the exit code.
@@ -171,7 +184,7 @@ namespace StubInstaller
                 .StartWithClassicDesktopLifetime([], ShutdownMode.OnMainWindowClose);
 
             // Always: needed for a bug report after a failure, a confirmation after a success.
-            StubLogger.TryCopyLogToDesktop(Constants.DesktopLogPrefix);
+            SaveLog(failed: exitCode != 0);
             if (manifest.Cleanup) CleanUp(tempDir);
             return exitCode;
         }

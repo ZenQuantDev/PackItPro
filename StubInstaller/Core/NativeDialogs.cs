@@ -11,9 +11,17 @@ namespace StubInstaller.Core
         private const uint MB_ICONERROR = 0x10, MB_ICONWARNING = 0x30, MB_ICONINFORMATION = 0x40;
         private const uint CF_UNICODETEXT = 13, GMEM_MOVEABLE = 0x0002;
 
-        internal static void ShowError(string message, string title) => _ = MessageBoxW(0, message, title, MB_ICONERROR);
-        internal static void ShowWarning(string message, string title) => _ = MessageBoxW(0, message, title, MB_ICONWARNING);
-        internal static void ShowInfo(string message, string title) => _ = MessageBoxW(0, message, title, MB_ICONINFORMATION);
+        /// <summary>A silent run: nobody is there to close a message, so none is shown.</summary>
+        internal static bool Quiet { get; set; }
+
+        internal static void ShowError(string message, string title) => Show(message, title, MB_ICONERROR);
+        internal static void ShowWarning(string message, string title) => Show(message, title, MB_ICONWARNING);
+        internal static void ShowInfo(string message, string title) => Show(message, title, MB_ICONINFORMATION);
+
+        private static void Show(string message, string title, uint icon)
+        {
+            if (!Quiet) _ = MessageBoxW(0, message, title, icon);
+        }
 
         /// <summary>Puts text on the clipboard. Returns false when the clipboard is not available.</summary>
         internal static bool SetClipboardText(string text)

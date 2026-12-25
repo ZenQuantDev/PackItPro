@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using StubInstaller;
+using StubInstaller.Core;
 using StubInstaller.Localization;
 using StubInstaller.ViewModels;
 using StubInstaller.Views;
@@ -10,16 +11,24 @@ namespace PackItPro.Tests;
 /// <summary>Clicks through the real installer window with harmless scripts as the packed apps.</summary>
 public class InstallFlowTests
 {
-    private static (MainInstallViewModel Vm, MainInstallWindow Window) Open(string dir, params string[] scripts)
+    private static (MainInstallViewModel Vm, MainInstallWindow Window) Open(string dir, params string[] scripts) => Open(dir, null, null, scripts);
+
+    private static (MainInstallViewModel Vm, MainInstallWindow Window) Open(string dir, Action<List<ManifestFile>>? change,
+        Func<DetectInfo?, (InstallState State, string? Version)>? check, params string[] scripts)
     {
         for (int i = 0; i < scripts.Length; i++) TestHome.File(dir, $"app{i}.bat", scripts[i]);
-        var vm = new MainInstallViewModel(new PackageManifest
+        var manifest = new PackageManifest
         {
             PackageName = "Test",
+            Title = "Alex's apps",
+            WelcomeText = "Made for you",
             RequiresAdmin = true,
             Shortcuts = [new ManifestShortcut { Name = "x", TargetPath = @"C:\no such folder\x.exe" }], // only looked at, never created
             Files = [.. scripts.Select((_, i) => new ManifestFile { Name = $"app{i}.bat", InstallType = "file", InstallOrder = i, TimeoutMinutes = 1, ScanResult = i == 0 ? "clean" : null })],
-        }, dir, Dispatcher.UIThread);
+        };
+        change?.Invoke(manifest.Files);
+        var vm = new MainInstallViewModel(manifest, dir, Dispatcher.UIThread, check);
+        Assert.Equal("Alex's apps", vm.PackageName);
         var window = new MainInstallWindow(vm);
         window.Show();
         return (vm, window);
@@ -78,6 +87,59 @@ public class InstallFlowTests
         });
         Assert.Empty(problems);
     }
+
+    [Fact]
+    public Task A_must_work_app_stops_the_rest_until_a_retry_works() => Ui.Run(Ui.Stub, async () =>
+    {
+        var dir = TestHome.NewDir();
+        var (vm, window) = Open(dir, f => { f[1].MustWork = true; f[3].Optional = true; }, null, "@exit /b 0", "@exit /b 5", "@exit /b 0", "@exit /b 0");
+        Assert.Equal([true, true, true, false], vm.Items.Select(i => i.IsSelected)); // the optional one
+        Start(vm);
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the installation did not end");
+        Assert.Equal([InstallItemStatus.Done, InstallItemStatus.Failed, InstallItemStatus.Skipped, InstallItemStatus.Waiting], vm.Items.Select(i => i.Status));
+        Assert.StartsWith("app1 did not install", vm.StatusMessage);
+
+        vm.RetryFailedCommand.Execute(null); // fails again
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the retry did not end");
+        Assert.Equal(InstallItemStatus.Skipped, vm.Items[2].Status);
+
+        TestHome.File(dir, "app1.bat");
+        vm.RetryFailedCommand.Execute(null);
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the retry did not end");
+        Assert.Equal([InstallItemStatus.Done, InstallItemStatus.Done, InstallItemStatus.Done, InstallItemStatus.Waiting], vm.Items.Select(i => i.Status));
+        Assert.True(vm.InstallSucceeded);
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ru")]
+    public async Task Apps_that_are_there_start_unticked(string language) => Assert.Empty(await Ui.Run(Ui.Stub, () =>
+    {
+        L.Use(language);
+        var (vm, window) = Open(TestHome.NewDir(), f => { for (int i = 0; i < 4; i++) f[i].Detect = new() { ProductCode = $"{i}", Version = "26.06" }; },
+            d => d?.ProductCode switch { "0" => (InstallState.SameOrNewer, "26.06"), "1" => (InstallState.Older, "25.01"), "2" => (InstallState.VersionUnknown, null), _ => (InstallState.NotFound, null) },
+            "", "", "", "");
+        Look(window);
+        vm.DisclaimerAccepted = true;
+        vm.AcceptDisclaimerCommand.Execute(null);
+        Look(window);
+        Assert.Equal([false, true, true, true], vm.Items.Select(i => i.IsSelected));
+        if (language == "en") Assert.Equal(["Installed: 26.06", "Update: 25.01 → 26.06", "Installed", null], vm.Items.Select(i => i.InstalledText));
+        window.Close();
+
+        (vm, window) = Open(TestHome.NewDir(), null, _ => (InstallState.SameOrNewer, "1"), "");
+        vm.DisclaimerAccepted = true;
+        vm.AcceptDisclaimerCommand.Execute(null);
+        Look(window);
+        Assert.Equal(L.T("All apps are installed already. Tick one to install it again."), vm.StatusMessage);
+        Assert.False(vm.InstallCommand.CanExecute(null));
+        vm.Items[0].IsSelected = true;
+        Assert.True(vm.InstallCommand.CanExecute(null));
+        window.Close();
+        L.Use("en");
+        return Task.CompletedTask;
+    }));
 
     [Fact]
     public Task Cancel_waits_for_the_running_app_and_a_retry_does_not_hide_the_skipped_ones() => Ui.Run(Ui.Stub, async () =>

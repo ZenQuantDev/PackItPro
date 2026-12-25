@@ -115,7 +115,8 @@ namespace StubInstaller.ViewModels
 
         // ── Package info ──────────────────────────────────────────────────────
 
-        public string PackageName => _manifest.PackageName;
+        public string PackageName => string.IsNullOrWhiteSpace(_manifest.Title) ? _manifest.PackageName : _manifest.Title;
+        public string? WelcomeText => _manifest.WelcomeText;
         public bool RequiresAdmin => _manifest.RequiresAdmin;
         public int TotalAppCount => Items.Count;
 
@@ -183,15 +184,18 @@ namespace StubInstaller.ViewModels
 
         // ── Constructor ───────────────────────────────────────────────────────
 
-        public MainInstallViewModel(PackageManifest manifest, string tempDir, Dispatcher dispatcher)
+        /// <param name="check">Looks whether an app is installed; tests pass their own.</param>
+        internal MainInstallViewModel(PackageManifest manifest, string tempDir, Dispatcher dispatcher,
+            Func<DetectInfo?, (InstallState State, string? Version)>? check = null)
         {
+            check ??= InstalledApps.Checker();
             _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
             _tempDir = tempDir ?? throw new ArgumentNullException(nameof(tempDir));
             _dispatcher = dispatcher;
 
             // Build item list from manifest
             foreach (var file in manifest.Files.OrderBy(f => f.InstallOrder))
-                Items.Add(new InstallerItemViewModel(file, tempDir));
+                Items.Add(new InstallerItemViewModel(file, tempDir, check(file.Detect)));
 
             // Watch each item's IsSelected so totals stay in sync
             foreach (var item in Items)
@@ -204,7 +208,9 @@ namespace StubInstaller.ViewModels
             RecalculateTotals();
 
             AcceptDisclaimerCommand = new RelayCommand(
-                _ => { Phase = InstallPhase.Selection; StatusMessage = L.T("Choose the apps to install."); },
+                _ => { Phase = InstallPhase.Selection; StatusMessage = Items.All(i => i.InstallState == InstallState.SameOrNewer)
+                         ? L.T("All apps are installed already. Tick one to install it again.")
+                         : L.T("Choose the apps to install."); },
                 _ => DisclaimerAccepted);
             InstallCommand = new RelayCommand(_ => _ = BeginInstallAsync(),
                                                   _ => Phase == InstallPhase.Selection && SelectedCount > 0);
@@ -245,92 +251,62 @@ namespace StubInstaller.ViewModels
             var ct = _cts.Token;
 
             var toRun = Items.Where(i => i.IsSelected).ToList();
+            var files = toRun.Select(i => _manifest.Files.First(f => f.Name == i.FileName)).ToList();
             int done = 0;
-            bool cancelled = false;
 
-            try
-            {
-                foreach (var item in toRun)
+            var result = await InstallRun.RunAsync(_manifest, _tempDir, files,
+                started: file => Dispatch(() =>
                 {
-                    ct.ThrowIfCancellationRequested();
-
-                    Dispatch(() =>
-                    {
-                        item.Status = InstallItemStatus.Installing;
-                        StatusMessage = L.T("Installing {0}... ({1}/{2})", item.DisplayName, done + 1, toRun.Count);
-                        OverallPercent = done * 100 / toRun.Count;
-                    });
-
-                    var file = _manifest.Files.First(f => f.Name == item.FileName);
-                    int exitCode = -1;
-                    if (InstallerRunner.TryResolveSafePath(_tempDir, file.Name, out string filePath, out string? pathError))
-                        exitCode = await InstallerRunner.RunSingleInstallerAsync(
-                            file, filePath, InstallerRunner.ResolveSilentArgs(file, StubLogger.Log), _tempDir,
-                            StubLogger.Log,
-                            msg => StubLogger.LogError(msg, null));
-                    else
-                        StubLogger.LogError($"SECURITY: {pathError}", null);
-
-                    var result = ExitCodeClassifier.Classify(exitCode, file.InstallType);
-                    bool success = ExitCodeClassifier.IsSuccess(result);
-                    bool reboot = result is ExitCodeResult.SuccessRebootRequired
-                                         or ExitCodeResult.SuccessRebootInitiated;
-
-                    Dispatch(() =>
-                    {
-                        item.Status = success ? InstallItemStatus.Done : InstallItemStatus.Failed;
-                        item.StatusDetail = ExitCodeClassifier.Describe(exitCode, file.InstallType);
-                        if (reboot) RebootRequired = true;
-                    });
-
-                    done++;
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                Dispatch(() =>
+                    var item = toRun[done];
+                    item.Status = InstallItemStatus.Installing;
+                    StatusMessage = L.T("Installing {0}... ({1}/{2})", item.DisplayName, done + 1, toRun.Count);
+                    OverallPercent = done * 100 / toRun.Count;
+                }),
+                finished: app => Dispatch(() =>
                 {
-                    // Mark the chosen apps that did not run as skipped
-                    foreach (var item in toRun.Where(i => i.Status == InstallItemStatus.Waiting
-                                                       || i.Status == InstallItemStatus.Installing))
-                        item.Status = InstallItemStatus.Skipped;
-                });
-                cancelled = true;
-            }
-            finally
+                    var item = toRun[done++];
+                    item.Status = app.Success ? InstallItemStatus.Done : InstallItemStatus.Failed;
+                    item.StatusDetail = ExitCodeClassifier.Describe(app.ExitCode, app.File.InstallType);
+                }),
+                ct);
+
+            _cts.Dispose();
+            _cts = null;
+
+            Dispatch(() =>
             {
-                // After a Cancel too, for the apps that are installed; one without its program is skipped.
-                if (done > 0 && _manifest.Shortcuts != null)
-                    StubShortcutCreator.CreateAll(_manifest.Shortcuts, StubLogger.Log);
+                // The chosen apps that did not run
+                var left = toRun.Where(i => i.Status == InstallItemStatus.Waiting).ToList();
+                foreach (var item in left) item.Status = InstallItemStatus.Skipped;
+                _heldBack = result.StoppedBy != null ? left : [];
 
-                _cts.Dispose();
-                _cts = null;
-
+                if (result.RebootRequired) RebootRequired = true;
                 bool anyFailed = Items.Any(i => i.Status == InstallItemStatus.Failed);
                 int skipped = Items.Count(i => i.Status == InstallItemStatus.Skipped); // a retry leaves those of an earlier Cancel
-
-                Dispatch(() =>
-                {
-                    InstallSucceeded = !anyFailed && !cancelled && skipped == 0;
-                    OverallPercent = 100;
-                    Phase = InstallPhase.Complete;
-                    StatusMessage = cancelled
-                        ? L.T("Installation cancelled. {0} of {1} apps were processed.", done, toRun.Count)
-                        : anyFailed
-                        ? L.T("Completed with errors — see the log for details.")
-                        : skipped > 0
-                        ? L.T("The other apps are installed, {0} skipped.", skipped)
-                        : RebootRequired
-                            ? L.T("All apps installed. A restart is required to complete setup.")
-                            : L.T("All apps installed successfully.");
-                });
-            }
+                InstallSucceeded = !anyFailed && !result.Cancelled && skipped == 0;
+                OverallPercent = 100;
+                Phase = InstallPhase.Complete;
+                StatusMessage = result.Cancelled
+                    ? L.T("Installation cancelled. {0} of {1} apps were processed.", result.Done, toRun.Count)
+                    : result.StoppedBy != null
+                    ? L.T("{0} did not install, so the apps after it were not started.", result.StoppedBy.ResolvedDisplayName)
+                    : anyFailed
+                    ? L.T("Completed with errors — see the log for details.")
+                    : skipped > 0
+                    ? L.T("The other apps are installed, {0} skipped.", skipped)
+                    : RebootRequired
+                        ? L.T("All apps installed. A restart is required to complete setup.")
+                        : L.T("All apps installed successfully.");
+            });
         }
+
+        /// <summary>Apps that did not start because a "must work" app before them failed. A retry runs them too.</summary>
+        private List<InstallerItemViewModel> _heldBack = [];
 
         private async Task RetryFailedAsync()
         {
             // Reset failed items back to Waiting and re-select them
-            foreach (var item in Items.Where(i => i.Status == InstallItemStatus.Failed))
+            foreach (var item in Items.Where(i => i.Status == InstallItemStatus.Failed).Concat(_heldBack).ToList())
             {
                 item.Status = InstallItemStatus.Waiting;
                 item.StatusDetail = string.Empty;

@@ -45,6 +45,7 @@
   <!-- The same texts and languages as PackItPro -->
   <ItemGroup>
     <Compile Include="..\PackItPro\Localization\*.cs" LinkBase="Localization" />
+    <Compile Include="..\PackItPro\Shared\*.cs" LinkBase="Shared" />
   </ItemGroup>
 
   <!-- Same look as PackItPro, compiled into the stub -->

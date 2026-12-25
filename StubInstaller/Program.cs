@@ -21,6 +21,13 @@ namespace StubInstaller
             bool isElevatedResume = resumeTempDir != null && resumeLogPath != null;
 
             L.Use(null); // the language of Windows: the person installing is not the one who packed
+            NativeDialogs.Quiet = StubOptions.WantsQuiet(args);
+            if (StubOptions.Parse(args) is not { } options || !PrepareLogFile(ref options, isElevatedResume))
+            {
+                NativeDialogs.ShowInfo(L.T("This package can be started with:\n\n/quiet    install without a window\n/log <file>    write the log to this file"), "PackItPro");
+                return StubOptions.ExitWrongSwitch;
+            }
+            _options = options;
             StubLogger.DetectConsoleMode();
 
             if (isElevatedResume)
@@ -48,7 +55,9 @@ namespace StubInstaller
                     return preResult.ExitCode.Value;
                 }
 
-                return RunInstallerWindow(preResult.TempDir!, preResult.Manifest!);
+                return _options.Quiet
+                    ? RunQuiet(preResult.TempDir!, preResult.Manifest!)
+                    : RunInstallerWindow(preResult.TempDir!, preResult.Manifest!);
             }
             catch (Exception ex)
             {

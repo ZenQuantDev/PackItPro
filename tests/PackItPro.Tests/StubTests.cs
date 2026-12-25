@@ -59,6 +59,62 @@ public class StubTests
         Assert.Contains("512 MB", ex.Message);
     }
 
+    [Theory]
+    [InlineData("", false, null)]
+    [InlineData("/quiet", true, null)]
+    [InlineData("-Quiet|/LOG|a b.log", true, "a b.log")]
+    [InlineData("--temp-dir|C:\\x|--log-path|l|--manifest-hash|h|/quiet", true, null)]
+    public void Switches(string args, bool quiet, string? log) =>
+        Assert.Equal(new StubOptions(quiet, log), StubOptions.Parse(args.Split('|', StringSplitOptions.RemoveEmptyEntries)));
+
+    [Theory]
+    [InlineData("/quite")]
+    [InlineData("/quiet|/log")]
+    [InlineData("/log|/quiet")]
+    [InlineData("quiet")]
+    [InlineData("--temp-dir")]
+    [InlineData("--other|x")]
+    [InlineData("C:\\dropped.txt")]
+    public void Unknown_switches_are_refused(string args) => Assert.Null(StubOptions.Parse(args.Split('|')));
+
+    [Theory]
+    [InlineData("26.06", "26.06.00.0", 0)]
+    [InlineData("25.01", "26.06", -1)]
+    [InlineData("9.10", "9.9", 1)]
+    [InlineData("1.2.3.4.5", "1.2.3.4", 1)]
+    [InlineData("v1.5.7-R2", "1.5", null)]
+    [InlineData("1.-2", "1.0", null)]
+    [InlineData("", "1.0", null)]
+    [InlineData(null, "1.0", null)]
+    public void Versions_are_compared_by_number(string? a, string? b, int? expected)
+    {
+        Assert.Equal(expected, StubInstaller.Shared.VersionText.Compare(a, b));
+        Assert.Equal(expected, PackItPro.Shared.VersionText.Compare(a, b));
+    }
+
+    [Theory]
+    [InlineData("26.06", nameof(InstallState.SameOrNewer), "26.06.00.0")]
+    [InlineData("27.0", nameof(InstallState.Older), "26.06.00.0")]
+    [InlineData("beta", nameof(InstallState.VersionUnknown), "26.06.00.0")]
+    [InlineData(null, nameof(InstallState.VersionUnknown), "26.06.00.0")]
+    public void An_installed_app_is_found_by_its_codes(string? packed, string state, string version)
+    {
+        InstalledApp[] installed = [new("Other", "99"), new("{old-product}", "26.06.00.0")];
+        IEnumerable<string> Related(string code) => code == "{upgrade}" ? ["{OLD-PRODUCT}"] : [];
+        Assert.Equal((Enum.Parse<InstallState>(state), version), InstalledApps.Check(new() { ProductCode = "{new-product}", UpgradeCode = "{upgrade}", Version = packed }, installed, Related));
+        Assert.Equal((Enum.Parse<InstallState>(state), version), InstalledApps.Check(new() { ProductCode = "{Old-Product}", Version = packed }, installed, Related));
+        Assert.Equal((InstallState.NotFound, null), InstalledApps.Check(new() { ProductCode = "{new-product}", UpgradeCode = "{another}", Version = packed }, installed, Related));
+        Assert.Equal((InstallState.NotFound, null), InstalledApps.Check(new() { Version = "1" }, [new("", "1")], Related));
+    }
+
+    [Fact]
+    public void The_registry_of_this_PC_can_be_read()
+    {
+        var check = InstalledApps.Checker();
+        Assert.Equal((InstallState.NotFound, null), check(null));
+        Assert.Equal((InstallState.NotFound, null), check(new() { ProductCode = "no such app", UpgradeCode = "{00000000-0000-0000-0000-000000000001}", Version = "1" }));
+    }
+
     [Fact]
     public void Paths_outside_the_package_folder_are_refused()
     {

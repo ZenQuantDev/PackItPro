@@ -1,6 +1,7 @@
 ﻿// StubInstaller/ViewModels/InstallerItemViewModel.cs
 // One row in the app selection list.
 // Constructed from a ManifestFile + the size of the extracted file on disk.
+using StubInstaller.Core;
 using StubInstaller.Localization;
 using System.IO;
 
@@ -102,12 +103,17 @@ namespace StubInstaller.ViewModels
         public string Details => L.T("File: {0}\nType: {1}  Detection: {2}\nSize: {3}\nVT: {4}",
             FileName, TypeBadge, DetectionSourceDisplay, FileSizeDisplay, VtStatusDisplay);
 
+        /// <summary>What is on this PC already, e.g. "Installed: 26.06" or "Update: 25.01 → 26.06". Null when nothing was found.</summary>
+        public string? InstalledText { get; }
+
+        internal InstallState InstallState { get; }
+
         // ── Mutable UI state ─────────────────────────────────────────────────
 
         private bool _isSelected = true;
         /// <summary>
         /// Whether this app is selected for installation.
-        /// Defaults to true — user must actively opt out.
+        /// Starts unticked for optional apps and those that are installed already.
         /// Raises PropertyChanged so the parent VM can recalculate totals.
         /// </summary>
         public bool IsSelected
@@ -169,8 +175,16 @@ namespace StubInstaller.ViewModels
 
         // ── Constructor ───────────────────────────────────────────────────────
 
-        public InstallerItemViewModel(ManifestFile file, string tempDir)
+        internal InstallerItemViewModel(ManifestFile file, string tempDir, (InstallState State, string? Version) installed)
         {
+            InstallState = installed.State;
+            InstalledText = installed.State switch
+            {
+                InstallState.NotFound => null,
+                InstallState.Older => L.T("Update: {0} → {1}", installed.Version, file.Detect?.Version),
+                _ => string.IsNullOrWhiteSpace(installed.Version) ? L.T("Installed") : L.T("Installed: {0}", installed.Version),
+            };
+            _isSelected = InstallRun.IsWanted(file, installed.State);
             FileName = file.Name;
             DisplayName = file.ResolvedDisplayName;
             Notes = string.IsNullOrWhiteSpace(file.Notes) ? null : L.T(file.Notes); // the packager writes some of them itself

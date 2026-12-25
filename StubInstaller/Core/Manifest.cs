@@ -9,6 +9,13 @@ namespace StubInstaller
         [JsonPropertyName("packageName")]
         public string PackageName { get; set; } = "MySoftwareBundle";
 
+        /// <summary>Shown instead of the package name when the packager wrote one.</summary>
+        [JsonPropertyName("title")]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("welcomeText")]
+        public string? WelcomeText { get; set; }
+
         [JsonPropertyName("version")]
         public string Version { get; set; } = "1.0";
 
@@ -90,6 +97,18 @@ namespace StubInstaller
         [JsonPropertyName("scanResult")]
         public string? ScanResult { get; set; }
 
+        /// <summary>Starts unticked.</summary>
+        [JsonPropertyName("optional")]
+        public bool? Optional { get; set; }
+
+        /// <summary>When it fails, the apps after it are not installed.</summary>
+        [JsonPropertyName("mustWork")]
+        public bool? MustWork { get; set; }
+
+        /// <summary>How to recognize the app when it is already installed. Null when PackItPro did not know.</summary>
+        [JsonPropertyName("detect")]
+        public DetectInfo? Detect { get; set; }
+
         /// <summary>
         /// Returns the best available display name: DisplayName if set,
         /// otherwise filename without extension. Never null or empty.
@@ -99,5 +118,20 @@ namespace StubInstaller
             !string.IsNullOrWhiteSpace(DisplayName)
                 ? DisplayName
                 : System.IO.Path.GetFileNameWithoutExtension(Name);
+    }
+
+    public class DetectInfo
+    {
+        /// <summary>Name of the key under "Uninstall" in the registry; for an .msi its product code.</summary>
+        [JsonPropertyName("productCode")]
+        public string? ProductCode { get; set; }
+
+        /// <summary>The same for all versions of an .msi.</summary>
+        [JsonPropertyName("upgradeCode")]
+        public string? UpgradeCode { get; set; }
+
+        /// <summary>The version in the package.</summary>
+        [JsonPropertyName("version")]
+        public string? Version { get; set; }
     }
 }

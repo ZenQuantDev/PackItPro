@@ -55,6 +55,8 @@
       <Border Classes="panel" VerticalAlignment="Top" IsVisible="{Binding IsDisclaimerPhase}">
         <ScrollViewer Padding="24,20">
           <StackPanel Spacing="8">
+            <TextBlock Classes="secondary" Text="{Binding WelcomeText}" TextWrapping="Wrap" Margin="0,0,0,12"
+                       IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             <TextBlock Classes="title" Text="{loc:Loc 'Before you continue'}" Margin="0,0,0,4"/>
             <Border Classes="card">
               <StackPanel Spacing="4">
@@ -115,6 +117,9 @@
                                    IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                       </StackPanel>
                       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0">
+                        <Border Classes="chip info" IsVisible="{Binding InstalledText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                          <TextBlock Text="{Binding InstalledText}"/>
+                        </Border>
                         <TextBlock Classes="muted mono" Text="{Binding FileSizeDisplay}" VerticalAlignment="Center"/>
                         <!-- green if the type was detected reliably, amber if guessed from the extension -->
                         <Border Classes="chip" Classes.clean="{Binding IsDetectionReliable}" Classes.warning="{Binding !IsDetectionReliable}">
