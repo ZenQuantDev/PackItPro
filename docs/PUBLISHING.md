@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `ci.yml` | every push and pull request | secret scan, vulnerable packages, build without warnings, tests, smoke test, the same for ARM64 on an ARM64 PC |
 | `release.yml` | a `v*` tag; by hand, and in pull requests that change the release scripts, it only builds | tests, x64, ARM64 and portable build, smoke test of the x64 file, checksums, draft, then waits for the approval. A second job starts the ARM64 file on an ARM64 machine; it does not stop the release |
+| `scheduled-release.yml` | on the day written in it, or by hand | merges the pull request of the version, sets the tag and starts `release.yml`, which waits for the approval. By hand it only checks, unless `dry-run` is off |
 | `winget.yml` | started by `release.yml` after a stable release, or by hand | opens the update at microsoft/winget-pkgs. Does nothing without the `WINGET_TOKEN` secret |
 
 `master` takes only pull requests with green `build` and `secret-scan` checks. It also wants signed commits in a straight line, so use **Squash and merge**: GitHub signs that commit itself.
