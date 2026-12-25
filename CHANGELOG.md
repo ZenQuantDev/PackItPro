@@ -65,7 +65,7 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 ### Fixed in the packager
 
 - **VirusTotal results are read correctly.** Before, every file counted as having no detections. A file is uploaded only when VirusTotal
-  does not know it, no longer after a wrong key or a used-up quota. Files up to 650 MB work, and a cancelled scan no longer blocks the next one.
+  does not know it, no longer after a wrong key or a used-up quota. Files up to 650 MB work (tried with a real key and 33 MB), and a cancelled scan no longer blocks the next one.
 - **The VirusTotal key is stored more safely:** a power cut while saving no longer destroys it, a locked key file no longer stops the start, and
   a key that cannot be read on this PC is reported. The key window shows dots, and a replaced key stays hidden in the logs too.
 - **Apps install in the order of the list**, not in alphabetical order.

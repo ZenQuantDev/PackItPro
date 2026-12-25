@@ -15,10 +15,12 @@ public class VirusTotalClientTests
     {
         private int _next;
         public List<string> Requests { get; } = [];
+        public string? Form { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Requests.Add($"{request.Method} {request.RequestUri!.AbsolutePath}");
+            if (request.Content is MultipartFormDataContent form) Form = form.Single().Headers.ContentDisposition!.ToString();
             var (code, body) = answers[_next++];
             return Task.FromResult(new HttpResponseMessage(code) { Content = new StringContent(body, null, "application/json") });
         }
@@ -73,6 +75,7 @@ public class VirusTotalClientTests
         var result = await client.ScanFileAsync(NewFile(), "key");
         Assert.Equal((0, 70, false), (result.Positives, result.TotalScans, result.IsInfected));
         Assert.Equal("POST /api/v3/files", fake.Requests[1]);
+        Assert.Equal("form-data; name=\"file\"; filename=\"a.exe\"", fake.Form); // without the quotes the server for large files answers 400
         Assert.Equal("GET /api/v3/analyses/an-1", fake.Requests[4]);
     }
 

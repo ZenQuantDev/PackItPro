@@ -24,7 +24,7 @@ namespace PackItPro.Services
         internal TimeSpan RequestDelay { get; init; } = TimeSpan.FromSeconds(16); // 15s + buffer
         internal TimeSpan RateLimitBackoff { get; init; } = TimeSpan.FromSeconds(60);
         private static readonly TimeSpan CacheExpiry = TimeSpan.FromHours(24);
-        private const int MaxPollAttempts = 10;
+        private const int MaxPollAttempts = 40; // about 10 minutes: a new 33 MB file took 2.5 (25-Dec-2026)
 
         private const string ApiBase = "https://www.virustotal.com/api/v3/";
         private const long DirectUploadLimit = 32L * 1024 * 1024;  // larger files need an upload address of their own
@@ -146,7 +146,9 @@ namespace PackItPro.Services
                 await using var stream = File.OpenRead(filePath);
                 using var content = new StreamContent(stream);
                 using var form = new MultipartFormDataContent();
-                form.Add(content, "file", Path.GetFileName(filePath));
+                // .NET writes the names without quotes; VirusTotal's server for large files then answers "Malformed multipart body".
+                content.Headers.ContentDisposition = new("form-data") { Name = "\"file\"", FileName = $"\"{Path.GetFileName(filePath)}\"" };
+                form.Add(content);
 
                 using var resp = await _http.PostAsync(uploadUrl, form, ct);
                 ThrowIfFailed(resp, "file upload");
