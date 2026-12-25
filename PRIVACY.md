@@ -18,6 +18,8 @@ files outside its folder, which may contain your Windows user name.
 
 After a crash PackItPro writes `PackItPro-Crash-Report.md` to your Desktop, with the same things taken out. It is never sent; you decide.
 
+The portable version keeps all of this in its own `Data` folder, also the crash report and the winget downloads, and does not look for updates by itself.
+
 A finished package writes a log to the Desktop of the person who runs it. That log contains full paths, including the Windows user name.
 A silent run writes it to the Desktop only after a failure, or to the file named with `/log`.
 

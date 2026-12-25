@@ -12,7 +12,7 @@ internal static class CrashHandler
 
     /// <summary>
     /// For an error that ends the app: logs it, writes a report without keys and user name to the Desktop and opens it.
-    /// On a scratch home the report stays in there and is not opened. Never throws.
+    /// Portable and scratch homes keep the report; a scratch one is not opened. Never throws.
     /// </summary>
     public static void HandleFatalCrash(Exception ex)
     {
@@ -20,7 +20,7 @@ internal static class CrashHandler
         {
             Log.Fatal(ex, "The app has to close because of an error nobody caught.");
 
-            var folder = AppPaths.IsScratch ? AppPaths.DataDir : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            var folder = AppPaths.KeepsToDataDir ? AppPaths.DataDir : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             var file = Path.Combine(folder, FileName);
             File.AppendAllText(file, BuildReport(ex));
             if (!AppPaths.IsScratch) Process.Start(new ProcessStartInfo(file) { UseShellExecute = true })?.Dispose();

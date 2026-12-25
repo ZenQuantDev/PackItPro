@@ -28,6 +28,7 @@ A release that is out is never changed. A mistake is fixed in the next version.
 | --- | --- |
 | GitHub Releases | in use |
 | WinGet | prepared, nothing sent: [packaging/winget/README.md](../packaging/winget/README.md) |
+| PortableApps.com | the package can be built, nothing sent: [packaging/portableapps/README.md](../packaging/portableapps/README.md) |
 | Scoop, own bucket | idea; no review and no star limit |
 
 Nothing is code-signed.

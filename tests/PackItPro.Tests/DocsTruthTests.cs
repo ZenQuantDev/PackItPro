@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using PackItPro.Services;
 
 namespace PackItPro.Tests;
 
@@ -53,6 +54,18 @@ public class DocsTruthTests
         string dependabot = RepoFiles.Read(".github/dependabot.yml"), solution = RepoFiles.Read("PackItPro/PackItPro.sln");
         Assert.All(projects, p => Assert.Contains($"\"/{Path.GetDirectoryName(p)!.Replace('\\', '/')}\"", dependabot));
         Assert.All(projects, p => Assert.Contains(Path.GetFileName(p), solution));
+    }
+
+    /// <summary>Misspelled there, the portable version would write into the user profile of every PC it visits.</summary>
+    [Fact]
+    public void The_portable_launcher_sets_what_the_app_reads()
+    {
+        const string app = "packaging/portableapps/PackItProPortable/App/AppInfo/";
+        string launcher = RepoFiles.Read(app + "Launcher/PackItProPortable.ini"), info = RepoFiles.Read(app + "appinfo.ini");
+        Assert.Contains(AppPaths.HomeVariable + @"=%PAL:DataDir%\settings", launcher);
+        Assert.Contains(AppPaths.PortableVariable + "=1", launcher);
+        Assert.Contains("AppID=PackItProPortable", info);      // the launcher looks for <AppID>.ini
+        Assert.DoesNotContain("[Version]", info);              // build.ps1 there takes it from the .exe
     }
 
     [Fact]

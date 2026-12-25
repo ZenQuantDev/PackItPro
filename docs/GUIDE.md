@@ -9,6 +9,7 @@
 - [VirusTotal](#virustotal)
 - [What the other person sees](#what-the-other-person-sees)
 - [Color packs](#color-packs)
+- [Portable version](#portable-version)
 - [Troubleshooting](#troubleshooting)
 
 ## Make a package
@@ -97,6 +98,12 @@ Without a window, for scripts: [SILENT.md](SILENT.md).
 
 A pack is a `.xaml` file with colors in `%AppData%\PackItPro\Themes` (**Settings > Appearance > Open Themes Folder**). PackItPro reads its
 `SolidColorBrush` entries whose key starts with `App`; colors that are missing stay as they are. Packs of older versions still work.
+
+## Portable version
+
+`PackItProPortable_<version>.paf.exe` puts PackItPro on a USB stick or into a synced folder, in the format of PortableApps.com. Start it with
+`PackItProPortable.exe`; settings, logs and winget downloads stay in its `Data` folder. An update is installed over the old version.
+On another PC you have to enter the VirusTotal key again. The apps in a package are installed normally, they do not become portable.
 
 ## Troubleshooting
 

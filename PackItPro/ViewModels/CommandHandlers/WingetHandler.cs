@@ -35,8 +35,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             CheckInstallersCommand = new AsyncRelayCommand(_ => CheckInstallersAsync(), _ => _files.HasFiles && !_status.IsBusy);
         }
 
-        /// <summary>In the Downloads folder, where people see it and can delete it.</summary>
-        internal static string DownloadFolder => AppPaths.IsScratch
+        /// <summary>In the Downloads folder, where people see it and can delete it; portable: with the other data.</summary>
+        internal static string DownloadFolder => AppPaths.KeepsToDataDir
             ? Path.Combine(AppPaths.DataDir, "Downloads")
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "PackItPro");
 

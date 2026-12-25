@@ -12,6 +12,7 @@ The rules below were carried over from the maintainer's NullWave project on 24-D
 - `tests/PackItPro.Tests/`: xunit tests of both programs, windows included (`docs/TESTING.md` says what is where). `tools/PackItPro.DevMcp/`: MCP server that drives a dev instance (`docs/DEV-CONTROL.md`). `tools/logo/make-logo.mjs`: builds `docs/logo/` and `PackItPro/PackItPro.ico` (needs ImageMagick).
 - `build.ps1`: full release build (stub, copy to `Resources/`, then PackItPro). Its header lists the switches.
 - `README.md`, `CHANGELOG.md`, `ROADMAP.md` (open work only), `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/`: the docs. The default branch is `master`.
+- `packaging/`: `winget/` notes, `portableapps/` files and build script of the portable version.
 - `docs/PROJECT.md`: decisions. `docs/GUIDE.md`: user guide. `docs/PUBLISHING.md`: release steps. `docs/screenshots/`: pictures of the README (scratch home, free apps, no user name in them).
 - `.github/workflows/`: `ci.yml` (build, tests, vulnerable packages, secret scan), `winget.yml` (off without the `WINGET_TOKEN` secret) and `release.yml` (a `v*` tag makes a draft release; it goes public after the maintainer approves it in the `release` environment).
 

@@ -141,6 +141,15 @@ public class DevControlTests
         Assert.True(AppPaths.IsScratchPath(Path.Combine(Path.GetTempPath(), "pp-scratch")));
     }
 
+    /// <summary>Without a home of its own the portable flag must not touch the data of an installed PackItPro.</summary>
+    [Theory]
+    [InlineData(@"E:\PackItProPortable\Data\settings", "1", true)]
+    [InlineData(@"E:\PackItProPortable\Data\settings", null, false)]
+    [InlineData(null, "1", false)]
+    [InlineData(" ", "1", false)]
+    public void Portable_needs_the_flag_and_a_folder(string? home, string? flag, bool expected) =>
+        Assert.Equal(expected, AppPaths.IsPortableHome(home, flag));
+
     [Fact]
     public void Screenshot_paths_are_limited_to_data_and_temp_dirs()
     {

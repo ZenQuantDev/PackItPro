@@ -37,8 +37,16 @@ namespace PackItPro.Views
 
             PopulateFields();
 
+            // The launcher waits for the running program, so it must not be swapped and restarted from here.
+            if (AppPaths.IsPortable)
+            {
+                InstallButton.IsEnabled = false;
+                ToolTip.SetTip(InstallButton,
+                    L.T("The portable version cannot update itself.\n" +
+                    "Use 'View on GitHub' and install the new .paf.exe over it. Your settings stay."));
+            }
             // Disable Install when no main asset is attached to the release.
-            if (string.IsNullOrWhiteSpace(result.DownloadUrl))
+            else if (string.IsNullOrWhiteSpace(result.DownloadUrl))
             {
                 InstallButton.IsEnabled = false;
                 ToolTip.SetTip(InstallButton,

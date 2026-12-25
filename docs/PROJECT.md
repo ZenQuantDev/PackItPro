@@ -32,6 +32,17 @@ How it compares: [RESEARCH.md](RESEARCH.md).
 | Researched ideas | All get built, only the order differs (25-Dec-2026): [ROADMAP.md](../ROADMAP.md) |
 | AI | PackItPro is described openly as AI assisted, as NullWave is |
 
+## Portable version
+
+Built with the official tools of PortableApps.com ([packaging/portableapps](../packaging/portableapps/README.md)). `PACKITPRO_PORTABLE=1` together
+with `PACKITPRO_HOME` turns it on; the flag alone does nothing, so it can never use the data of an installed PackItPro. In that mode:
+
+- Settings, logs, color packs, the crash report and winget downloads stay in the data folder.
+- No Windows notifications, because Windows registers every app that shows one.
+- No update check at the start, and the update window cannot install: the launcher waits for the running program, which must not be replaced under it.
+- An output folder that does not exist on this PC becomes the Desktop.
+- The VirusTotal key stays encrypted for one Windows account (DPAPI), so it has to be entered again on another PC.
+
 ## Must stay the same
 
 - The release has files named exactly `PackItPro.exe`, `StubInstaller.exe` and `SHA256SUMS.txt`: updaters of released versions look for them.

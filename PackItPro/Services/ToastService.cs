@@ -16,7 +16,7 @@ namespace PackItPro.Services
         // Call once from App.axaml.cs, before any Notify*() calls.
         public static void Initialize()
         {
-            if (AppPaths.IsScratch) return; // test runs must not register with or notify the desktop
+            if (AppPaths.KeepsToDataDir) return; // toasts register the app with Windows
             try
             {
                 ToastNotificationManagerCompat.OnActivated += OnToastActivated;
@@ -38,7 +38,7 @@ namespace PackItPro.Services
                                   string? audioSrc = "ms-winsoundevent:Notification.Default",
                                   bool audioSilent = false)
         {
-            if (AppPaths.IsScratch) return;
+            if (AppPaths.KeepsToDataDir) return;
             try
             {
                 // Build minimal toast XML manually

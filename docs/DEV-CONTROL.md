@@ -20,7 +20,7 @@ current code and starts it on `.dev-scratch/`, which git ignores.
 | `--home <folder>` or `PACKITPRO_HOME` | Uses that folder instead of `%LocalAppData%\PackItPro` and `%AppData%\PackItPro` |
 
 Any other folder than the two real ones is a **scratch home**. There the app shows no toasts and does not look for updates at the start.
-The MCP server refuses to launch on the real folders.
+The MCP server refuses to launch on the real folders. With `PACKITPRO_PORTABLE=1` the folder counts as real data, so deleting is refused there.
 
 ## Protocol
 

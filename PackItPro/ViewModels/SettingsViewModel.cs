@@ -187,7 +187,9 @@ namespace PackItPro.ViewModels
                     var loadedSettings = JsonSerializer.Deserialize<AppSettings>(json);
                     if (loadedSettings != null)
                     {
-                        SettingsModel.OutputLocation = loadedSettings.OutputLocation;
+                        // Portable: the folder may only exist on the PC used before; the default is the Desktop of this one.
+                        if (!AppPaths.IsPortable || Directory.Exists(loadedSettings.OutputLocation))
+                            SettingsModel.OutputLocation = loadedSettings.OutputLocation;
                         SettingsModel.DefaultFileName = loadedSettings.DefaultFileName;
                         SettingsModel.OutputFileName = loadedSettings.DefaultFileName;
                         SettingsModel.OnlyScanExecutables = loadedSettings.OnlyScanExecutables;

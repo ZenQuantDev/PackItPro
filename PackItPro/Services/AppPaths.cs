@@ -10,6 +10,9 @@ namespace PackItPro.Services
     {
         public const string HomeVariable = "PACKITPRO_HOME";
 
+        /// <summary>Set to 1 by the PortableApps.com launcher (packaging/portableapps), together with <see cref="HomeVariable"/>.</summary>
+        public const string PortableVariable = "PACKITPRO_PORTABLE";
+
         /// <summary>The folders with the user's real settings, key and themes.</summary>
         public static readonly string[] RealDataDirs =
         [
@@ -24,8 +27,16 @@ namespace PackItPro.Services
         public static string DataDir => Home ?? RealDataDirs[0];
         public static string ThemesDir => Path.Combine(Home ?? RealDataDirs[1], "Themes");
 
-        /// <summary>True when the app runs on a throwaway folder: no toasts, no update check, deleting is allowed for dev tools.</summary>
-        public static bool IsScratch => IsScratchPath(Home);
+        /// <summary>True when the app runs from a USB stick or a synced folder: its data is real and moves between PCs.</summary>
+        public static bool IsPortable { get; } = IsPortableHome(Home, Environment.GetEnvironmentVariable(PortableVariable));
+
+        /// <summary>True when the app runs on a throwaway folder: deleting is allowed for dev tools.</summary>
+        public static bool IsScratch => !IsPortable && IsScratchPath(Home);
+
+        /// <summary>Portable or scratch: no toasts (Windows registers them), no update check at the start, nothing outside the data folder.</summary>
+        public static bool KeepsToDataDir => IsPortable || IsScratch;
+
+        internal static bool IsPortableHome(string? home, string? flag) => flag == "1" && !string.IsNullOrWhiteSpace(home);
 
         public static bool IsScratchPath(string? home) =>
             !string.IsNullOrWhiteSpace(home) && !RealDataDirs.Any(real => IsSameOrUnder(home, real));

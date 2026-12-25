@@ -80,5 +80,8 @@ Packages that install something, ask for administrator rights or create shortcut
 - [x] Search, download and update check with the real winget (25-Dec-2026, 7-Zip).
 - [ ] "Installed" for an app from winget that is not an `.msi`.
 - [ ] Click **No** at the administrator prompt of a silent run: exit code 1602.
+- [x] Portable version in Windows Sandbox, 25-Dec-2026: install, start, pack, new drive letter, install over it, locked update button. Nothing left in
+  the user profile, TEMP or the notification list.
+- [ ] Portable version from a real USB stick, on a second PC, and inside the PortableApps.com platform.
 - [ ] **Report Issue** up to the end: the log on the Desktop and the filled-in form in the browser.
 - [ ] winget on a PC where it was never used, and on a PC without it.

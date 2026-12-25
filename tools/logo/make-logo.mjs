@@ -1,5 +1,6 @@
 // Builds the PackItPro logo files from one description: node tools/logo/make-logo.mjs
-// Needs ImageMagick (magick) on PATH. Output: docs/logo/ and PackItPro/PackItPro.ico (StubInstaller uses the same .ico).
+// Needs ImageMagick (magick) on PATH. Output: docs/logo/, PackItPro/PackItPro.ico (StubInstaller uses the same .ico)
+// and the pictures of the portable version in packaging/portableapps/.
 import { writeFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -50,6 +51,8 @@ const png = (size) => {
 try {
   writeFileSync(join(out, 'packitpro.svg'), adaptive);
   writeFileSync(join(out, 'packitpro-512.png'), png(512));
+  for (const size of [16, 32, 75, 128, 256]) // the sizes PortableApps.com asks for
+    writeFileSync(join(root, 'packaging/portableapps/PackItProPortable/App/AppInfo', `appicon_${size}.png`), png(size));
 
   // Windows takes no SVG as an app icon, so the .ico has every size it uses at 100 to 400 % display scaling
   const sizes = [16, 20, 24, 28, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256], images = sizes.map(png);

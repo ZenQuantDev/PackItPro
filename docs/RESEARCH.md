@@ -84,6 +84,16 @@ Read on 25-Dec-2026 (roadmap, decisions, designs, publishing notes). Already tak
 | Toasts: errors stay, repeats are counted | Not needed: PackItPro shows errors in dialogs |
 | Plugins, pairing, wallpapers, seasons, badges | Not for this app |
 
+## PortableApps.com
+
+Read on 25-Dec-2026 from their GitHub projects, their two tools and search results; their site refuses automated reading.
+
+- Current: format 3.9, Installer 3.9.26, Launcher 2.2.9. Both tools take the app's folder as argument and then run without questions.
+- One folder per app: `App` and `Other` are replaced by an update, `Data` stays. The launcher sets variables, corrects paths and cleans TEMP.
+- The host PC must look as before afterwards, and the app must survive a new drive letter.
+- [paint.net's settings](https://github.com/PortableApps/AppConfigs/tree/master/P/PaintDotNet) show that a program with its own .NET is accepted.
+- The value `UsesDotNetVersion=7bundle` there is explained nowhere we could read, so PackItPro does not use it.
+
 ## Signing and SmartScreen
 
 - PackItPro and every package are unsigned, so Windows may warn. **Signing PackItPro does not sign the packages it makes:** each one is a new file on the user's PC.

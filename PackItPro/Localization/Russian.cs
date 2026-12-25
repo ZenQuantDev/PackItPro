@@ -437,6 +437,7 @@ namespace PackItPro.Localization
             ["Download progress"] = "Ход скачивания",
             ["Download & Install"] = "Скачать и установить",
             ["No PackItPro.exe asset is attached to this release.\nUse 'View on GitHub' to download manually."] = "К этому выпуску не приложен файл PackItPro.exe.\nНажмите «Открыть на GitHub», чтобы скачать вручную.",
+            ["The portable version cannot update itself.\nUse 'View on GitHub' and install the new .paf.exe over it. Your settings stay."] = "Портативная версия не обновляется сама.\nНажмите «Открыть на GitHub» и установите новый .paf.exe поверх неё. Настройки сохранятся.",
             ["Published {0}"] = "Опубликовано {0}",
             ["No release notes provided."] = "Описания выпуска нет.",
             ["Download Failed"] = "Не удалось скачать",

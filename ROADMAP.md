@@ -36,6 +36,7 @@ Background: [docs/RESEARCH.md](docs/RESEARCH.md).
 | --- | --- | --- |
 | 1 | Short GIF of the app in the README | - |
 | 2 | WinGet entry | the workflow is ready; the own updater has to keep quiet there first ([packaging/winget](packaging/winget/README.md)) |
+| 2b | PortableApps.com entry | the package can be built; posting it is a step for the maintainer ([packaging/portableapps](packaging/portableapps/README.md)) |
 | 3 | Own Scoop bucket | needs the same change of the updater |
 | 4 | Accessibility pass: keyboard, screen reader, contrast | - |
 | 5 | Code signing | costs money, or a free program that wants a known project; does not sign the packages |
