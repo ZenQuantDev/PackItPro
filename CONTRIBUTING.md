@@ -24,7 +24,7 @@ Thanks for your interest! Here's how to contribute:
 ## Issues, discussions and pull requests
 - **Issues** are for bugs and accepted tasks. Use the forms; one problem per issue. Add your PackItPro and Windows version.
 - **Discussions** are for questions, ideas and show-and-tell. A good idea can become an issue once it is clear what to build.
-- **Pull requests**: one topic each, branch from `master`, keep the change small, and fill in the checklist.
+- **Pull requests**: one topic each, branch from `dev/v<next version>` if there is one, otherwise from `master`, keep the change small, and fill in the checklist. `master` only takes pull requests with green checks.
 - Before you open a pull request run `dotnet build PackItPro/PackItPro.sln` and `dotnet test tests/PackItPro.Tests`. For interface changes also run the smoke test ([docs/DEV-CONTROL.md](docs/DEV-CONTROL.md)). After a change in `StubInstaller/` also run `.\build.ps1 -SkipPackItPro -NoPause`.
 - A new or updated package needs its row in `THIRD-PARTY-NOTICES.md`; the tests check it.
 - Every text on the screen goes through `L.T("English text {0}", value)` in code or `{loc:Loc 'English text'}` in `.axaml`, and gets a line in

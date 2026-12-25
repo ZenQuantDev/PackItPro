@@ -25,6 +25,7 @@ A new window needs a line in `ViewTests`; a test fails until it has one.
 
 - `ci.yml`, on every push and pull request: secret scan, known-vulnerable packages, build without warnings, tests, smoke test. The run keeps the test results and the screenshots.
 - `release.yml`, on a `v*` tag: tests, full build, then the smoke test with the finished `PackItPro.exe`. Only after that does it create the draft.
+- What else runs, and the steps of a release: [PUBLISHING.md](PUBLISHING.md).
 
 Never test on your real data folders: use `--dev --home <folder>` ([DEV-CONTROL.md](DEV-CONTROL.md)).
 Packages that install something, ask for administrator rights or create shortcuts belong in Windows Sandbox.

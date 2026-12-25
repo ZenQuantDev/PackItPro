@@ -3,6 +3,9 @@
 | File | What is in it |
 | --- | --- |
 | [DEV-CONTROL.md](DEV-CONTROL.md) | Drive a running PackItPro from a script or an AI agent (MCP server), and the smoke test |
+| [GUIDE.md](GUIDE.md) | How to use PackItPro, with troubleshooting |
+| [PROJECT.md](PROJECT.md) | Decisions and rules that apply |
+| [PUBLISHING.md](PUBLISHING.md) | What runs on GitHub, the steps of a release, WinGet |
 | [RESEARCH.md](RESEARCH.md) | Similar projects and ideas, collected 25-Dec-2026, and what became of them |
 | [SILENT.md](SILENT.md) | Run a finished package from a script: switches and exit codes |
 | [TESTING.md](TESTING.md) | Automatic tests, and what still has to be tried by hand before a release |

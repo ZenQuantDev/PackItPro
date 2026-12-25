@@ -7,7 +7,7 @@
 | Item | Left |
 | --- | --- |
 | Hand checks | the open boxes in [docs/TESTING.md](docs/TESTING.md) |
-| Release | date in the changelog, merge to `master`, tag `v0.9.0`, approve the draft |
+| Release | the steps in [docs/PUBLISHING.md](docs/PUBLISHING.md) |
 
 ## Decisions for the maintainer
 
@@ -32,6 +32,7 @@
 
 Not decided and not designed. Similar projects and twelve ideas with size and value: [docs/RESEARCH.md](docs/RESEARCH.md). From NullWave:
 
-- Code signing, a WinGet entry and a Scoop bucket (after v0.9.0 is public)
+- WinGet entry: the workflow is ready; the own updater has to keep quiet there first ([packaging/winget](packaging/winget/README.md))
+- Code signing and a Scoop bucket (after v0.9.0 is public)
 - A short GIF of the app in the README
 - Accessibility pass: keyboard, screen reader, contrast

@@ -15,7 +15,7 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
   no longer runs twice.
 - The updater and the Help menu use the project's current GitHub address. **Documentation** opens the
   README; the wiki it used to open does not exist. **About** names the real license, MIT.
-- README and changelog moved to the top folder of the repository.
+- README and changelog moved to the top folder of the repository. New: a [user guide](docs/GUIDE.md) and pictures in the README.
 - **New log files:** one per day in `%LocalAppData%\PackItPro\Logs`, errors also in a file of their own; old ones are deleted. Your
   VirusTotal key and user folder are taken out. `packitpro.log` and `Logs\crash.log` are no longer used and can be deleted.
 - **Russian**, next to English: **Settings > Language**, applied at once and saved. Without a choice PackItPro uses the language of Windows.
