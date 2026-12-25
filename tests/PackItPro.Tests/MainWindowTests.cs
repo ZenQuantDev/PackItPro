@@ -224,7 +224,9 @@ public class MainWindowTests
     {
         var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PackButton");
         var icon = window.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("pulse"));
-        window.Classes.Set("motion", true); // SystemMotion sets it from the switch of this PC
+        window.Classes.Set("motion", false); // SystemMotion sets it from the switch of this PC, so start the same everywhere
+        window.Classes.Set("motion", true);
+        for (int i = 0; i < 3 && !icon.IsAnimating(Visual.OpacityProperty); i++) { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } // an animation needs a frame or two to start
         Assert.NotEmpty(button.Transitions!);
         Assert.True(icon.IsAnimating(Visual.OpacityProperty));
         // Without a graphics card each new value redraws the window with the processor: an endless animation has few of them.
