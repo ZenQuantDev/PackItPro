@@ -1,6 +1,8 @@
 ﻿// StubInstaller/ViewModels/InstallerItemViewModel.cs
 // One row in the app selection list.
 // Constructed from a ManifestFile + the size of the extracted file on disk.
+using StubInstaller.Core;
+using StubInstaller.Localization;
 using System.IO;
 
 namespace StubInstaller.ViewModels
@@ -46,8 +48,8 @@ namespace StubInstaller.ViewModels
 
         /// <summary>Formatted file size string, e.g. "47.3 MB".</summary>
         public string FileSizeDisplay => FileSizeBytes >= 0
-            ? FormatBytes(FileSizeBytes)
-            : "unknown";
+            ? L.FormatBytes(FileSizeBytes)
+            : L.T("unknown");
 
         /// <summary>
         /// Short badge label for the installer type, e.g. "MSI", "NSIS", "Inno".
@@ -63,7 +65,7 @@ namespace StubInstaller.ViewModels
             "BURN" => "WiX",
             "APPX" => "APPX",
             "MSIX" => "MSIX",
-            "FILE" => "File",
+            "FILE" => L.T("File"),
             _ => "EXE",
         };
 
@@ -72,14 +74,15 @@ namespace StubInstaller.ViewModels
         /// False = extension-only guess. Used to tint the type badge amber vs green.
         /// </summary>
         public bool IsDetectionReliable =>
-            DetectionSource is "header" or "manifest";
+            DetectionSource is "header" or "content" or "manifest";
 
         /// <summary>Human-readable detection source for the tooltip.</summary>
         public string DetectionSourceDisplay => DetectionSource switch
         {
-            "header" => "Header scan ✅",
-            "manifest" => "User-specified ✅",
-            _ => "Extension only ⚠️",
+            "header" => L.T("Header scan"),
+            "content" => L.T("Content scan"),
+            "manifest" => L.T("User-specified"),
+            _ => L.T("Extension only"),
         };
 
         /// <summary>
@@ -91,17 +94,26 @@ namespace StubInstaller.ViewModels
         /// <summary>Human-readable VT status for the tooltip.</summary>
         public string VtStatusDisplay => VtStatus switch
         {
-            "Clean" => "Clean (no detections)",
-            "Infected" => "⚠️ Detections found!",
-            _ => "Not scanned",
+            "Clean" => L.T("Clean (no detections)"),
+            "Infected" => L.T("Detections found!"),
+            _ => L.T("Not scanned"),
         };
+
+        /// <summary>The tooltip under the name.</summary>
+        public string Details => L.T("File: {0}\nType: {1}  Detection: {2}\nSize: {3}\nVT: {4}",
+            FileName, TypeBadge, DetectionSourceDisplay, FileSizeDisplay, VtStatusDisplay);
+
+        /// <summary>What is on this PC already, e.g. "Installed: 26.06" or "Update: 25.01 → 26.06". Null when nothing was found.</summary>
+        public string? InstalledText { get; }
+
+        internal InstallState InstallState { get; }
 
         // ── Mutable UI state ─────────────────────────────────────────────────
 
         private bool _isSelected = true;
         /// <summary>
         /// Whether this app is selected for installation.
-        /// Defaults to true — user must actively opt out.
+        /// Starts unticked for optional apps and those that are installed already.
         /// Raises PropertyChanged so the parent VM can recalculate totals.
         /// </summary>
         public bool IsSelected
@@ -143,11 +155,11 @@ namespace StubInstaller.ViewModels
 
         public string StatusText => Status switch
         {
-            InstallItemStatus.Waiting => "Waiting",
-            InstallItemStatus.Installing => "Installing...",
-            InstallItemStatus.Done => "Done",
-            InstallItemStatus.Failed => "Failed",
-            InstallItemStatus.Skipped => "Skipped",
+            InstallItemStatus.Waiting => L.T("Waiting"),
+            InstallItemStatus.Installing => L.T("Installing..."),
+            InstallItemStatus.Done => L.T("Done"),
+            InstallItemStatus.Failed => L.T("Failed"),
+            InstallItemStatus.Skipped => L.T("Skipped"),
             _ => string.Empty,
         };
 
@@ -163,11 +175,19 @@ namespace StubInstaller.ViewModels
 
         // ── Constructor ───────────────────────────────────────────────────────
 
-        public InstallerItemViewModel(ManifestFile file, string tempDir)
+        internal InstallerItemViewModel(ManifestFile file, string tempDir, (InstallState State, string? Version) installed)
         {
+            InstallState = installed.State;
+            InstalledText = installed.State switch
+            {
+                InstallState.NotFound => null,
+                InstallState.Older => L.T("Update: {0} → {1}", installed.Version, file.Detect?.Version),
+                _ => string.IsNullOrWhiteSpace(installed.Version) ? L.T("Installed") : L.T("Installed: {0}", installed.Version),
+            };
+            _isSelected = InstallRun.IsWanted(file, installed.State);
             FileName = file.Name;
             DisplayName = file.ResolvedDisplayName;
-            Notes = string.IsNullOrWhiteSpace(file.Notes) ? null : file.Notes;
+            Notes = string.IsNullOrWhiteSpace(file.Notes) ? null : L.T(file.Notes); // the packager writes some of them itself
             InstallType = file.InstallType;
             DetectionSource = file.DetectionSource;
 
@@ -182,18 +202,6 @@ namespace StubInstaller.ViewModels
                 "infected" => "Infected",
                 _ => "Unscanned",
             };
-        }
-
-        // ── Helpers ───────────────────────────────────────────────────────────
-
-        private static string FormatBytes(long bytes)
-        {
-            if (bytes <= 0) return "0 B";
-            string[] units = { "B", "KB", "MB", "GB" };
-            double v = bytes;
-            int i = 0;
-            while (v >= 1024 && i < units.Length - 1) { v /= 1024; i++; }
-            return $"{v:0.#} {units[i]}";
         }
     }
 }

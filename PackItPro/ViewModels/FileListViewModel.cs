@@ -1,5 +1,7 @@
 ﻿// PackItPro/ViewModels/FileListViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Models;
+using PackItPro.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -7,6 +9,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
@@ -102,6 +105,7 @@ namespace PackItPro.ViewModels
             AddFilesCommand = new RelayCommand(ExecuteAddFiles);
             ClearAllFilesCommand = new RelayCommand(_ => ClearAll());
             RemoveFileCommand = new RelayCommand(ExecuteRemoveFile);
+            UndoRemoveCommand = new RelayCommand(_ => UndoRemove(), _ => _removed.Count > 0);
 
             _items.CollectionChanged += OnItemsCollectionChanged;
         }
@@ -109,10 +113,68 @@ namespace PackItPro.ViewModels
         private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             _cachedTotalSize = -1;
+            for (int i = 0; i < _items.Count; i++)
+                _items[i].InstallOrder = i;
             NotifyListChanged();
         }
 
-        public void ClearAll() => _items.Clear();
+        /// <summary>After a change of the language.</summary>
+        public void RefreshTexts()
+        {
+            foreach (var item in _items)
+            {
+                item.Size = L.FormatBytes(FileLength(item.FilePath));
+                item.RefreshTexts();
+            }
+        }
+
+        public void ClearAll()
+        {
+            if (_items.Count == 0) return;
+            _removed.Push(_items.Select((item, i) => (i, item)).ToList());
+            _items.Clear();
+            RelayCommand.RequeryAll();
+        }
+
+        // ── Undo of Remove and Clear All ──────────────────────────────────────
+
+        // One entry per step: the rows it took out and where they were.
+        private readonly Stack<List<(int Index, FileItemViewModel Item)>> _removed = new();
+
+        /// <summary>Puts back what the last Remove or Clear All took out.</summary>
+        public ICommand UndoRemoveCommand { get; }
+
+        private void UndoRemove()
+        {
+            foreach (var (index, item) in _removed.Pop())
+            {
+                // Added again meanwhile, or no room any more.
+                if (_items.Count >= _settings.MaxFilesInList || HasName(item.FileName)) continue;
+                _items.Insert(Math.Min(index, _items.Count), item);
+            }
+            RelayCommand.RequeryAll();
+        }
+
+        private bool HasName(string name) => _items.Any(i => i.FileName.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Another project was opened: the rows of the one before cannot come back.</summary>
+        internal void ForgetRemoved()
+        {
+            _removed.Clear();
+            RelayCommand.RequeryAll();
+        }
+
+        /// <summary>A newer installer for a row; its place, arguments and options stay. False when another row has that file name.</summary>
+        internal bool Replace(FileItemViewModel item, string path, AppSource source)
+        {
+            string name = Path.GetFileName(path);
+            if (_items.Any(i => i != item && i.FileName.Equals(name, StringComparison.OrdinalIgnoreCase))) return false;
+            (item.FilePath, item.FileName, item.Size, item.Source) = (path, name, L.FormatBytes(FileLength(path)), source);
+            (item.ScannedHash, item.IsTrustedFalsePositive, item.FlaggedBy, item.Status) = (null, false, null, FileStatusEnum.Pending);
+            _cachedTotalSize = -1;
+            NotifyListChanged();
+            return true;
+        }
 
         private string _sortColumn = "";
         private bool _sortAscending = true;
@@ -137,16 +199,14 @@ namespace PackItPro.ViewModels
                 ? column switch
                 {
                     "FileName" => _items.OrderBy(f => f.FileName).ToList(),
-                    "Size" => _items.OrderBy(f => f.FilePath != null
-                                  ? new FileInfo(f.FilePath).Length : 0).ToList(),
+                    "Size" => _items.OrderBy(f => FileLength(f.FilePath)).ToList(),
                     "Status" => _items.OrderBy(f => f.Status.ToString()).ToList(),
                     _ => _items.OrderBy(f => f.InstallOrder).ToList(),
                 }
                 : column switch
                 {
                     "FileName" => _items.OrderByDescending(f => f.FileName).ToList(),
-                    "Size" => _items.OrderByDescending(f => f.FilePath != null
-                                  ? new FileInfo(f.FilePath).Length : 0).ToList(),
+                    "Size" => _items.OrderByDescending(f => FileLength(f.FilePath)).ToList(),
                     "Status" => _items.OrderByDescending(f => f.Status.ToString()).ToList(),
                     _ => _items.OrderByDescending(f => f.InstallOrder).ToList(),
                 };
@@ -156,10 +216,6 @@ namespace PackItPro.ViewModels
                 int current = _items.IndexOf(sorted[i]);
                 if (current != i) _items.Move(current, i);
             }
-
-            // Re-assign InstallOrder after sort
-            for (int i = 0; i < _items.Count; i++)
-                _items[i].InstallOrder = i;
         }
 
         public class AddFilesResult
@@ -174,6 +230,27 @@ namespace PackItPro.ViewModels
             public List<string> SkipReasons { get; } = new();
         }
 
+        /// <summary>A file that changed after its scan is not scanned any more, nor trusted: the package must not call it clean.</summary>
+        internal async Task ForgetOutdatedScansAsync()
+        {
+            foreach (var item in _items.Where(i => i.Status is FileStatusEnum.Clean or FileStatusEnum.Trusted).ToList())
+            {
+                if (await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath)) == item.ScannedHash) continue;
+                item.IsTrustedFalsePositive = false;
+                item.Status = FileStatusEnum.Pending;
+            }
+        }
+
+        /// <summary>The trust in this content is gone: rows with it, removed ones too, need a scan again.</summary>
+        internal void ForgetTrust(string hash)
+        {
+            foreach (var item in _items.Concat(_removed.SelectMany(step => step.Select(r => r.Item))).Where(i => i.IsTrustedFalsePositive && i.ScannedHash == hash).ToList())
+            {
+                item.IsTrustedFalsePositive = false;
+                item.Status = FileStatusEnum.Pending;
+            }
+        }
+
         /// <summary>
         /// Validates and adds files to the list, respecting the file limit and filtering invalid types.
         /// </summary>
@@ -186,11 +263,12 @@ namespace PackItPro.ViewModels
             if (_items.Count >= _settings.MaxFilesInList)
             {
                 result.SkippedCount = paths.Length;
-                result.SkipReasons.Add($"File limit reached ({_settings.MaxFilesInList} files maximum)");
+                result.SkipReasons.Add(L.T("File limit reached ({0} files maximum)", _settings.MaxFilesInList));
                 return;
             }
 
             var skipReasons = new List<string>();
+            var names = _items.Select(i => i.FileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var validFiles = paths
                 .Where(p =>
@@ -203,13 +281,19 @@ namespace PackItPro.ViewModels
                     if (_items.Any(existing =>
                             string.Equals(existing.FilePath, p, StringComparison.OrdinalIgnoreCase)))
                     {
-                        skipReasons.Add($"Already in list: {Path.GetFileName(p)}");
+                        skipReasons.Add(L.T("Already in list: {0}", Path.GetFileName(p)));
+                        return false;
+                    }
+
+                    if (Directory.Exists(p))
+                    {
+                        skipReasons.Add(L.T("Folders cannot be added, only files: {0}", Path.GetFileName(p)));
                         return false;
                     }
 
                     if (!File.Exists(p))
                     {
-                        skipReasons.Add($"File not found: {Path.GetFileName(p)}");
+                        skipReasons.Add(L.T("File not found: {0}", Path.GetFileName(p)));
                         return false;
                     }
                     return true;
@@ -219,7 +303,7 @@ namespace PackItPro.ViewModels
                     try { return new FileInfo(p); }
                     catch (Exception ex)
                     {
-                        skipReasons.Add($"Cannot access: {Path.GetFileName(p)} ({ex.Message})");
+                        skipReasons.Add(L.T("Cannot access: {0} ({1})", Path.GetFileName(p), ex.Message));
                         return null;
                     }
                 })
@@ -228,7 +312,7 @@ namespace PackItPro.ViewModels
                 {
                     if (fi!.Length == 0)
                     {
-                        skipReasons.Add($"Zero-byte file: {fi.Name}");
+                        skipReasons.Add(L.T("Zero-byte file: {0}", fi.Name));
                         return false;
                     }
                     return true;
@@ -242,12 +326,23 @@ namespace PackItPro.ViewModels
                     if (_executableExtensions.Contains(ext))
                         return true;
 
-                    skipReasons.Add($"Unsupported file type: {fi.Name} ({ext})\n  PackItPro packages installer files (.exe, .msi, .bat, .zip, etc.)");
+                    skipReasons.Add(L.T("Unsupported file type: {0} ({1})\n  PackItPro packages installer files (.exe, .msi, .msix, .bat, etc.)", fi.Name, ext));
+                    return false;
+                })
+                // A package is one flat folder: two files with one name would overwrite each other.
+                .Where(fi =>
+                {
+                    if (names.Add(fi!.Name)) return true;
+                    skipReasons.Add(L.T("Another file with this name is in the list: {0}", fi.Name));
                     return false;
                 })
                 .Select(fi => fi!.FullName)
-                .Take(_settings.MaxFilesInList - _items.Count)
                 .ToList();
+
+            int room = _settings.MaxFilesInList - _items.Count;
+            foreach (var extra in validFiles.Skip(room))
+                skipReasons.Add(L.T("File limit reached ({0} files maximum): {1}", _settings.MaxFilesInList, Path.GetFileName(extra)));
+            validFiles = validFiles.Take(room).ToList();
 
             foreach (var file in validFiles)
             {
@@ -256,13 +351,17 @@ namespace PackItPro.ViewModels
                 {
                     FileName = Path.GetFileName(file),
                     FilePath = file,
-                    Size = FormatBytes(fileInfo.Length),
+                    Size = L.FormatBytes(fileInfo.Length),
                     Status = FileStatusEnum.Pending,
                     Positives = 0,
                     TotalScans = 0,
                     InstallOrder = _items.Count
                 };
                 fileItem.RemoveCommand = new RelayCommand(_ => ExecuteRemoveFile(fileItem));
+                fileItem.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(FileItemViewModel.Status)) NotifyListChanged();
+                };
                 _items.Add(fileItem);
             }
 
@@ -284,12 +383,16 @@ namespace PackItPro.ViewModels
         {
             try
             {
-                if (parameter is FileItemViewModel item && item != null && _items.Contains(item))
-                    _items.Remove(item);
+                if (parameter is FileItemViewModel item && _items.IndexOf(item) is >= 0 and int index)
+                {
+                    _removed.Push([(index, item)]);
+                    _items.RemoveAt(index);
+                    RelayCommand.RequeryAll();
+                }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[FileListViewModel] Remove file failed: {ex.Message}");
+                Serilog.Log.Error(ex, "A file could not be removed from the list.");
             }
         }
 
@@ -306,14 +409,7 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(TrustedCount));
         }
 
-        private static string FormatBytes(long bytes)
-        {
-            string[] suffixes = { "B", "KB", "MB", "GB" };
-            int i = 0;
-            double size = bytes;
-            while (size >= 1024 && i < suffixes.Length - 1) { size /= 1024; i++; }
-            return $"{size:0.##} {suffixes[i]}";
-        }
+        private static long FileLength(string path) => new FileInfo(path) is { Exists: true } file ? file.Length : 0;
 
         protected virtual void Dispose(bool disposing)
         {

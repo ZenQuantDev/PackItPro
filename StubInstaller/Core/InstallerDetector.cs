@@ -32,7 +32,7 @@ namespace StubInstaller.Core
                 "dxcab" => new[] { "/Q", "/T:{tempdir}" }, // handled specially by InstallerRunner
 
                 "jdk" => new[] { "/s" },
-                "edgewebview2" => new[] { "--silent", "--system-level" },
+                "edgewebview2" => new[] { "/silent", "/install" },
                 "vcredist" => new[] { "/ai", "/gm2" },
                 "vcredist-ms" => new[] { "/install", "/quiet", "/norestart" },
                 "dxweb" => new[] { "/Q" },

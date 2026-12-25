@@ -17,8 +17,8 @@ namespace PackItPro.ViewModels
 
         public event EventHandler? CanExecuteChanged
         {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
+            add => RelayCommand.RequerySuggested += value;
+            remove => RelayCommand.RequerySuggested -= value;
         }
 
         public AsyncRelayCommand(Func<object?, Task> execute, Func<object?, bool>? canExecute = null)
@@ -44,12 +44,6 @@ namespace PackItPro.ViewModels
             {
                 await _execute(parameter);
             }
-            catch (Exception ex)
-            {
-                // Log but don't crash — caller should handle exceptions
-                System.Diagnostics.Debug.WriteLine($"[AsyncRelayCommand] Unhandled exception: {ex}");
-                throw;
-            }
             finally
             {
                 _isExecuting = false;
@@ -59,7 +53,7 @@ namespace PackItPro.ViewModels
 
         public void RaiseCanExecuteChanged()
         {
-            CommandManager.InvalidateRequerySuggested();
+            RelayCommand.RequeryAll();
         }
     }
 }

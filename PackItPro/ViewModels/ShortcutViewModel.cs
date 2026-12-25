@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/ShortcutViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -8,7 +9,7 @@ namespace PackItPro.ViewModels
 {
     /// <summary>
     /// Editable wrapper around a single <see cref="ShortcutEntry"/>.
-    /// Bound to rows in <c>ShortcutsPanel.xaml</c>.
+    /// Bound to rows in <c>ShortcutsManagerWindow.axaml</c>.
     /// </summary>
     public class ShortcutViewModel : INotifyPropertyChanged
     {
@@ -83,14 +84,17 @@ namespace PackItPro.ViewModels
                 if (!hasAnyContent) return ""; // Row is empty — that's ok
                 
                 if (string.IsNullOrWhiteSpace(Name))
-                    return "⚠️ Name is required";
+                    return L.T("Name is required");
                 
                 if (string.IsNullOrWhiteSpace(TargetPath))
-                    return "⚠️ Target path is required";
+                    return L.T("Target path is required");
                 
                 return ""; // All required fields filled
             }
         }
+
+        /// <summary>After a change of the language.</summary>
+        public void RefreshTexts() => OnPropertyChanged(nameof(ValidationError));
 
         /// <summary>Converts this view-model back to its serializable model.</summary>
         public ShortcutEntry ToModel() => new()
@@ -100,16 +104,6 @@ namespace PackItPro.ViewModels
             Arguments = Arguments.Trim(),
             Description = Description.Trim(),
             Location = Location,
-        };
-
-        /// <summary>Creates a view-model from an existing <see cref="ShortcutEntry"/>.</summary>
-        public static ShortcutViewModel FromModel(ShortcutEntry entry) => new()
-        {
-            Name = entry.Name,
-            TargetPath = entry.TargetPath,
-            Arguments = entry.Arguments,
-            Description = entry.Description,
-            Location = entry.Location,
         };
 
         public event PropertyChangedEventHandler? PropertyChanged;

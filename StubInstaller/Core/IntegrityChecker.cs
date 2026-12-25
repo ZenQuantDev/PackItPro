@@ -3,6 +3,7 @@
 // Algorithm is identical to PackItPro/Services/FileHasher.cs — they must stay in sync:
 //   per-file entry = SHA256( UTF8(relPath_with_forward_slashes) ++ rawFileHash )
 //   final hash     = SHA256( all per-file entries sorted and concatenated )
+using StubInstaller.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -50,6 +51,22 @@ namespace StubInstaller.Core
             foreach (var h in perFileHashes) buffer.Write(h);
             buffer.Position = 0;
             return sha.ComputeHash(buffer);
+        }
+
+        internal static string HashManifest(string tempDir) =>
+            Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(tempDir, Constants.ManifestFileName))));
+
+        /// <summary>
+        /// Checks an extracted folder again after the restart as administrator. The hash of the manifest comes from
+        /// the command line, and the manifest holds the hash of the files. Null when all is well, else the reason.
+        /// </summary>
+        internal static string? FindTampering(string tempDir, string? expectedManifestHash, string? filesChecksum)
+        {
+            if (!string.Equals(HashManifest(tempDir), expectedManifestHash, StringComparison.OrdinalIgnoreCase))
+                return L.T("The package manifest was changed.");
+            if (Convert.ToBase64String(ComputeDirectoryHash(tempDir)) != filesChecksum)
+                return L.T("One or more files were changed.");
+            return null;
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────

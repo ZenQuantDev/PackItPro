@@ -1,0 +1,46 @@
+<!-- PackItPro/Views/FileAddResultWindow.axaml -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PackItPro.Localization"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="PackItPro.Views.FileAddResultWindow"
+        Title="{loc:Loc 'Files Added'}" Width="440" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+  <Border Classes="panel" Margin="12" Padding="22,18">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,4">
+        <Border x:Name="IconBorder" Classes="dialog-icon" Margin="0,0,12,0">
+          <mi:MaterialIcon x:Name="HeaderIcon" Kind="Check"/>
+        </Border>
+        <TextBlock x:Name="TitleText" Grid.Column="1" Classes="title" Text="{loc:Loc 'Files Added'}" VerticalAlignment="Center"/>
+      </Grid>
+
+      <Border x:Name="SuccessBox" Classes="card" IsVisible="False">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="secondary" Text="{loc:Loc 'Added successfully'}"/>
+          <TextBlock x:Name="SuccessCountText" Grid.Column="1" Classes="heading mono clean"/>
+        </Grid>
+      </Border>
+
+      <Border x:Name="SkippedBox" Classes="card" IsVisible="False">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="secondary" Text="{loc:Loc 'Skipped'}"/>
+            <TextBlock x:Name="SkippedCountText" Grid.Column="1" Classes="heading mono error"/>
+          </Grid>
+          <Border Classes="divider"/>
+          <ItemsControl x:Name="SkipReasonsList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Classes="muted" Text="{Binding}" TextWrapping="Wrap" Margin="0,1"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock x:Name="MoreSkippedText" Classes="muted" IsVisible="False"/>
+        </StackPanel>
+      </Border>
+
+      <Button Classes="primary" Content="OK" HorizontalAlignment="Right" Margin="0,4,0,0" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
+    </StackPanel>
+  </Border>
+</Window>

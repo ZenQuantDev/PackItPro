@@ -1,0 +1,100 @@
+<!-- PackItPro/Views/SummaryPanel.axaml -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PackItPro.Localization"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:vm="using:PackItPro.ViewModels"
+             x:Class="PackItPro.Views.SummaryPanel"
+             x:DataType="vm:MainViewModel">
+  <Border Classes="panel" Padding="20">
+    <StackPanel Spacing="10">
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+        <mi:MaterialIcon Classes="accent" Kind="ChartBox" Width="20" Height="20"/>
+        <TextBlock Classes="title" Text="{loc:Loc 'Package Summary'}"/>
+      </StackPanel>
+
+      <Border Classes="card" Padding="14">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusControl}" Margin="0,0,12,0"
+                  Background="{DynamicResource AppPanelHoverColor}">
+            <mi:MaterialIcon Classes="accent" Kind="FileOutline" Width="20" Height="20"/>
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'Total Files'}"/>
+            <TextBlock FontSize="20" FontWeight="Bold" Text="{Binding Summary.FilesLabel}"/>
+            <ProgressBar Height="3" Margin="0,4,0,0" Foreground="{DynamicResource AppStatusCleanColor}"
+                         Value="{Binding Summary.Files, Mode=OneWay}" Maximum="{Binding Summary.MaxFiles, Mode=OneWay}"
+                         AutomationProperties.Name="{loc:Loc 'Total Files'}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Grid ColumnDefinitions="*,8,*">
+        <Border Classes="card">
+          <StackPanel Spacing="3">
+            <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'Total Size'}"/>
+            <TextBlock Classes="heading mono" FontSize="14" Text="{Binding Summary.TotalSize, Converter={StaticResource ByteToSizeConverter}}"/>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card">
+          <StackPanel Spacing="3">
+            <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'Safe Files'}"/>
+            <TextBlock Classes="heading mono clean" FontSize="14" Text="{Binding Summary.CleanFiles}"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Border Classes="divider" Margin="0,4"/>
+
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="muted" Text="{loc:Loc 'Scanned'}"/>
+          <TextBlock Grid.Column="1" Classes="heading mono secondary" Classes.clean="{Binding Summary.AllScanned}" TextAlignment="Right">
+            <Run Text="{Binding Summary.ScannedFiles, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding Summary.Files, Mode=OneWay}"/>
+          </TextBlock>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="muted" Text="VirusTotal"/>
+          <TextBlock Grid.Column="1" Classes="heading clean" Text="{loc:Loc 'Active'}" TextAlignment="Right" IsVisible="{Binding Settings.ScanWithVirusTotal}"/>
+          <TextBlock Grid.Column="1" Classes="heading error" Text="{loc:Loc 'Off'}" TextAlignment="Right" IsVisible="{Binding !Settings.ScanWithVirusTotal}"/>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="muted" Text="{loc:Loc 'Status'}" VerticalAlignment="Center"/>
+          <Border Grid.Column="1" Classes="chip" HorizontalAlignment="Right"
+                  Classes.clean="{Binding Summary.StatusKey, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Ready}"
+                  Classes.error="{Binding Summary.StatusKey, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Infected Files'}"
+                  Classes.warning="{Binding Summary.StatusKey, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Scan Errors'}">
+            <TextBlock Text="{Binding Summary.Status}"/>
+          </Border>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="muted" Text="{loc:Loc 'Package Size'}"/>
+          <TextBlock Grid.Column="1" Classes="heading mono" Text="{Binding Summary.EstimatedPackageSize}" TextAlignment="Right" TextWrapping="Wrap" Margin="12,0,0,0"/>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="muted" Text="{loc:Loc 'Est. Time'}"/>
+          <TextBlock Grid.Column="1" Classes="heading mono" Text="{Binding Summary.EstimatedTime}" TextAlignment="Right" TextWrapping="Wrap" Margin="12,0,0,0"/>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="muted" Text="{loc:Loc 'Requires Admin'}"/>
+          <TextBlock Grid.Column="1" Classes="heading" Text="{Binding Summary.RequiresAdminText}" TextAlignment="Right" TextWrapping="Wrap" Margin="12,0,0,0"/>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="muted" Text="{loc:Loc 'Shortcuts'}"/>
+          <TextBlock Grid.Column="1" Classes="heading mono" Text="{Binding Shortcuts.Items.Count}" TextAlignment="Right" TextWrapping="Wrap" Margin="12,0,0,0"/>
+        </Grid>
+      </StackPanel>
+
+      <Border Classes="card" Margin="0,4,0,0">
+        <Grid ColumnDefinitions="Auto,*">
+          <mi:MaterialIcon Classes="accent" Kind="LightbulbOutline" VerticalAlignment="Top" Margin="0,0,8,0"/>
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Classes="heading secondary" FontSize="12" Text="{loc:Loc 'Quick Tip'}"/>
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                       Text="{loc:Loc 'Use VirusTotal scanning to ensure all files are safe before packaging.'}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

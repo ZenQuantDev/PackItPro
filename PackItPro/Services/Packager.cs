@@ -1,4 +1,5 @@
 ﻿// PackItPro/Services/Packager.cs
+using PackItPro.Localization;
 using ICSharpCode.SharpZipLib.Zip;
 using PackItPro.Models;
 using System;
@@ -47,35 +48,16 @@ namespace PackItPro.Services
             IProgress<(int percentage, string message)>? progress = null,
             ILogService? log = null,
             CancellationToken ct = default,
-            List<ShortcutEntry>? shortcuts = null)
+            List<ShortcutEntry>? shortcuts = null,
+            string? title = null,
+            string? welcomeText = null)
             => CreatePackageAsync(
                 filePaths.Select(e => e.Path).ToList(),
                 filePaths,
                 outputDirectory, packageName, requiresAdmin,
                 compressionLevel, includeWingetUpdateScript,
                 progress, log, ct,
-                shortcuts);
-
-        /// <summary>
-        /// Backward-compatible overload for callers that don't have Notes.
-        /// </summary>
-        public static Task<string> CreatePackageAsync(
-            List<string> filePaths,
-            string outputDirectory,
-            string packageName,
-            bool requiresAdmin,
-            int compressionLevel,
-            bool includeWingetUpdateScript,
-            IProgress<(int percentage, string message)>? progress = null,
-            ILogService? log = null,
-            CancellationToken ct = default)
-            => CreatePackageAsync(
-                filePaths,
-                filePaths.Select(p => new ManifestGenerator.FileEntry(p)).ToList(),
-                outputDirectory, packageName, requiresAdmin,
-                compressionLevel, includeWingetUpdateScript,
-                progress, log, ct,
-                shortcuts: null);
+                shortcuts, title, welcomeText);
 
         // ── Core implementation ───────────────────────────────────────────────
 
@@ -90,32 +72,40 @@ namespace PackItPro.Services
             IProgress<(int percentage, string message)>? progress,
             ILogService? log,
             CancellationToken ct,
-            List<ShortcutEntry>? shortcuts)
+            List<ShortcutEntry>? shortcuts,
+            string? title,
+            string? welcomeText)
         {
-            log ??= NullLogService.Instance;
+            log ??= LogService.Instance;
 
             // Sanitise packageName — strip characters invalid in Windows filenames.
             var invalidChars = Path.GetInvalidFileNameChars();
             packageName = string.Concat(packageName
                 .Select(ch => invalidChars.Contains(ch) ? '_' : ch))
-                .Trim('_', ' ', '.');
+                .Trim(' ', '.');
             if (string.IsNullOrWhiteSpace(packageName)) packageName = "Package";
 
             var tempDir = Path.Combine(Path.GetTempPath(), $"PackItPro_{Guid.NewGuid()}");
             string? zipPath = null;
             string? finalTemp = null;
+            string outputPath = Path.Combine(outputDirectory, $"{packageName}.exe");
+            // Open until the end: a file that changes between the hash and the ZIP would make a package that refuses to install.
+            var locks = new List<FileStream>();
 
             try
             {
+                if (filePaths.Any(f => Path.GetFullPath(f).Equals(Path.GetFullPath(outputPath), StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException(L.T("The package would replace '{0}', which is one of its own installers. Choose another name or folder.", Path.GetFileName(outputPath)));
+
                 Directory.CreateDirectory(tempDir);
-                Report(progress, 5, "Step 1 of 6 — Preparing files...");
+                Report(progress, 5, L.T("Step 1 of 6 — Preparing files..."));
                 log.Info("========== PACKAGE CREATION START ==========");
                 log.Info($"Package: '{packageName}' | Files: {filePaths.Count} | Admin: {requiresAdmin} | Compression: {compressionLevel} | Winget: {includeWingetUpdateScript} | Shortcuts: {shortcuts?.Count ?? 0}");
 
                 // ── STEP 1: VERIFY FILES ARE READABLE ─────────────────────────
                 // Files are NOT copied to temp — they are zipped directly from
                 // their source paths to eliminate a full payload copy from %TEMP%.
-                Report(progress, 8, "Step 1 of 6 — Verifying files...");
+                Report(progress, 8, L.T("Step 1 of 6 — Verifying files..."));
                 log.Info($"STEP 1: Verifying {filePaths.Count} file(s)...");
 
                 for (int i = 0; i < filePaths.Count; i++)
@@ -124,43 +114,52 @@ namespace PackItPro.Services
                     string src = filePaths[i];
                     try
                     {
-                        using (File.Open(src, FileMode.Open, FileAccess.Read, FileShare.Read)) { }
+                        locks.Add(File.Open(src, FileMode.Open, FileAccess.Read, FileShare.Read));
                         log.Info($"  [{i + 1}/{filePaths.Count}] {Path.GetFileName(src)} ({FormatBytes(new FileInfo(src).Length)})");
                         Report(progress, 8 + (int)((i + 1.0) / filePaths.Count * 12),
-                            $"Step 1 of 6 — Verifying files ({i + 1}/{filePaths.Count})...");
+                            L.T("Step 1 of 6 — Verifying files ({0}/{1})...", i + 1, filePaths.Count));
                     }
                     catch (UnauthorizedAccessException ex)
                     {
                         throw new UnauthorizedAccessException(
-                            $"Access denied to '{Path.GetFileName(src)}'. " +
-                            "Check file permissions or run PackItPro as Administrator.", ex);
+                            L.T("Access denied to '{0}'. " +
+                            "Check file permissions or run PackItPro as Administrator.", Path.GetFileName(src)), ex);
                     }
                     catch (IOException ex)
                     {
                         throw new IOException(
-                            $"Cannot read '{Path.GetFileName(src)}': {ex.Message}\n" +
-                            "Ensure the file is not locked by another program.", ex);
+                            L.T("Cannot read '{0}': {1}\n" +
+                            "Ensure the file is not locked by another program.", Path.GetFileName(src), ex.Message), ex);
                     }
                 }
 
                 // STEP 1b: Write update_all.bat when Winget Updater is enabled.
+                var allFiles = filePaths.ToList();
                 if (includeWingetUpdateScript)
                 {
                     var batPath = Path.Combine(tempDir, "update_all.bat");
                     await File.WriteAllTextAsync(batPath, WingetUpdaterScript(), ct);
+                    allFiles.Add(batPath);
                     log.Info("  Winget updater script added: update_all.bat");
                 }
 
+                // The payload is one flat folder, so a second file with the same name would replace the first.
+                if (allFiles.GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } same)
+                    throw new InvalidOperationException(L.T("Two files are called '{0}'. Rename one of them and try again.", same.Key));
+
                 // ── STEP 2: GENERATE MANIFEST (no checksum yet) ───────────────
-                Report(progress, 20, "Step 2 of 6 — Generating manifest...");
+                Report(progress, 20, L.T("Step 2 of 6 — Generating manifest..."));
                 log.Info("STEP 2: Generating manifest...");
 
-                var manifestJson = ManifestGenerator.Generate(
+                // Reads the installers to find their type: seconds for a big one.
+                var manifestJson = await Task.Run(() => ManifestGenerator.Generate(
                     fileEntries,
                     packageName,
                     requiresAdmin,
                     includeWingetUpdateScript,
-                    shortcuts);
+                    shortcuts,
+                    title,
+                    welcomeText), ct);
 
                 var manifestPath = Path.Combine(tempDir, "packitmeta.json");
                 await File.WriteAllTextAsync(manifestPath, manifestJson, ct);
@@ -171,11 +170,11 @@ namespace PackItPro.Services
 
                 // ── STEP 3: HASH INSTALLER FILES ──────────────────────────────
                 // SHA256 over large files is CPU-bound — run on the thread pool.
-                Report(progress, 25, "Step 3 of 6 — Computing integrity hash...");
+                Report(progress, 25, L.T("Step 3 of 6 — Computing integrity hash..."));
                 log.Info("STEP 3: Hashing installer files...");
 
                 string dirHash = await Task.Run(
-                    () => Convert.ToBase64String(FileHasher.ComputeFileListHash(filePaths, manifestPath)), ct);
+                    () => Convert.ToBase64String(FileHasher.ComputeFileListHash(allFiles, manifestPath)), ct);
                 log.Info($"  Hash: {dirHash[..16]}...");
 
                 var manifestObj = JsonSerializer.Deserialize<PackageManifest>(manifestJson)
@@ -188,14 +187,10 @@ namespace PackItPro.Services
                 // ── STEP 4: CREATE ZIP ARCHIVE ────────────────────────────────
                 // SharpZipLib is synchronous — we push all compression work onto
                 // a background thread to avoid blocking the UI thread pool.
-                Report(progress, 30, "Step 4 of 6 — Compressing payload (will take a moment)...");
+                Report(progress, 30, L.T("Step 4 of 6 — Compressing payload (will take a moment)..."));
                 log.Info("STEP 4: Compressing payload...");
 
                 zipPath = Path.Combine(Path.GetTempPath(), $"payload_{Guid.NewGuid()}.zip");
-
-                var allFiles = filePaths.ToList();
-                if (includeWingetUpdateScript)
-                    allFiles.Add(Path.Combine(tempDir, "update_all.bat"));
 
                 long totalBytes = allFiles.Sum(f => new FileInfo(f).Length);
                 int zipLevel = MapCompressionLevel(compressionLevel);
@@ -219,7 +214,7 @@ namespace PackItPro.Services
                     zip.SetLevel(zipLevel);
 
                     // Manifest goes first — stub reads it before extracting anything else
-                    AddFileToZipSync(zip, manifestPath, "packitmeta.json", ZipEpoch);
+                    AddFileToZipSync(zip, manifestPath, "packitmeta.json", ZipEpoch, ct);
 
                     var installers = allFiles
                         .Where(f => !Path.GetFileName(f).Equals("packitmeta.json", StringComparison.OrdinalIgnoreCase))
@@ -232,12 +227,12 @@ namespace PackItPro.Services
                         var entryName = Path.GetFileName(filePath);
                         long fileSize = new FileInfo(filePath).Length;
 
-                        AddFileToZipSync(zip, filePath, entryName, ZipEpoch);
+                        AddFileToZipSync(zip, filePath, entryName, ZipEpoch, ct);
 
                         processedBytes += fileSize;
                         int pct = 30 + (int)(processedBytes / (double)totalBytes * 35);
                         Report(progress, Math.Min(pct, 65),
-                            $"Step 4 of 6 — Compressing {Path.GetFileName(filePath)} ({i + 1}/{installers.Count})...");
+                            L.T("Step 4 of 6 — Compressing {0} ({1}/{2})...", Path.GetFileName(filePath), i + 1, installers.Count));
                     }
 
                     zip.Finish();
@@ -250,11 +245,12 @@ namespace PackItPro.Services
                 log.Info($"  ZIP: {FormatBytes(zipInfo.Length)} ({zipInfo.Length * 100.0 / Math.Max(totalBytes, 1):F1}% of original)");
 
                 // ── STEP 5: INJECT PAYLOAD INTO STUB ─────────────────────────
-                Report(progress, 68, "Step 5 of 6 — Injecting payload into stub...");
+                Report(progress, 68, L.T("Step 5 of 6 — Injecting payload into stub..."));
                 log.Info("STEP 5: Injecting payload...");
 
-                string stubPath = StubLocator.FindStubInstaller(log);
+                string stubPath = await Task.Run(() => StubLocator.FindStubInstaller(log), ct); // unpacks and hashes 48 MB
                 log.Info($"  Stub: {stubPath} ({FormatBytes(new FileInfo(stubPath).Length)})");
+                CheckPackageSize(new FileInfo(stubPath).Length + zipInfo.Length);
 
                 // Write the assembled exe next to its final destination (same drive)
                 // to avoid cross-drive copies that can fail on large packages.
@@ -268,26 +264,19 @@ namespace PackItPro.Services
                 log.Info("  Injection verified ✓");
 
                 // ── STEP 6: MOVE TO FINAL LOCATION ────────────────────────────
-                Report(progress, 92, "Step 6 of 6 — Finalizing...");
+                Report(progress, 92, L.T("Step 6 of 6 — Finalizing..."));
                 log.Info("STEP 6: Writing output...");
 
-                string outputPath = Path.Combine(outputDirectory, $"{packageName}.exe");
-
-                if (File.Exists(outputPath))
+                try { File.Move(finalTemp, outputPath, overwrite: true); }
+                catch (Exception ex) when (File.Exists(outputPath) && ex is IOException or UnauthorizedAccessException)
                 {
-                    try { File.Delete(outputPath); }
-                    catch (IOException ex)
-                    {
-                        throw new IOException(
-                            $"Cannot overwrite '{outputPath}' — it may be open in another program.", ex);
-                    }
+                    throw new InvalidOperationException(
+                        L.T("Cannot overwrite '{0}'. It may be open in another program.", outputPath), ex);
                 }
-
-                File.Move(finalTemp, outputPath, overwrite: true);
                 finalTemp = null; // consumed — don't delete in finally
 
                 log.Info($"  Output: {outputPath} ({FormatBytes(new FileInfo(outputPath).Length)})");
-                Report(progress, 100, "✅ Package created successfully!");
+                Report(progress, 100, L.T("Package created successfully!"));
                 log.Info("========== PACKAGE CREATION SUCCESS ==========");
 
                 return outputPath;
@@ -304,6 +293,7 @@ namespace PackItPro.Services
             }
             finally
             {
+                locks.ForEach(f => f.Dispose());
                 TryDelete(tempDir, isDir: true, log);
                 TryDelete(zipPath, isDir: false, log);
                 TryDelete(finalTemp, isDir: false, log);
@@ -311,6 +301,13 @@ namespace PackItPro.Services
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
+
+        /// <summary>Windows refuses to start a program of 4 GB or more ("not a valid application").</summary>
+        internal static void CheckPackageSize(long bytes)
+        {
+            if (bytes + ResourceInjector.FOOTER_LENGTH > uint.MaxValue)
+                throw new InvalidOperationException(L.T("The package would be {0}. Windows cannot start programs of 4 GB or more. Split the files into two packages.", L.FormatBytes(bytes)));
+        }
 
         // Embedded winget updater script — no external file dependency.
         private static string WingetUpdaterScript() =>
@@ -340,7 +337,7 @@ namespace PackItPro.Services
 
         // Sync ZIP helper — must be called from inside Task.Run.
         private static void AddFileToZipSync(
-            ZipOutputStream zip, string filePath, string entryName, DateTime timestamp)
+            ZipOutputStream zip, string filePath, string entryName, DateTime timestamp, CancellationToken ct)
         {
             var entry = new ZipEntry(entryName)
             {
@@ -353,7 +350,10 @@ namespace PackItPro.Services
             var buffer = new byte[81920];
             int read;
             while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                ct.ThrowIfCancellationRequested();
                 zip.Write(buffer, 0, read);
+            }
 
             zip.CloseEntry();
         }
@@ -381,4 +381,4 @@ namespace PackItPro.Services
             return $"{v:0.##} {s[o]}";
         }
     }
-}
+}

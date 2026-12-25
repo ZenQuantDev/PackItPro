@@ -4,7 +4,10 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 
 namespace StubInstaller.Core
@@ -15,8 +18,7 @@ namespace StubInstaller.Core
         private const int MarkerLength = 10;
         private const int SizeLength = sizeof(long);
         private const int HashLength = 32;
-        private const int FooterLengthV23 = SizeLength + HashLength + MarkerLength; // 50
-        private const int FooterLengthV22 = SizeLength + MarkerLength;              // 18
+        private const int FooterLength = SizeLength + HashLength + MarkerLength; // 50
 
         // ── Public API ────────────────────────────────────────────────────────
 
@@ -27,22 +29,18 @@ namespace StubInstaller.Core
         /// Returns the path of the temp directory containing the extracted files.
         /// Throws <see cref="InvalidOperationException"/> on any validation failure.
         /// </summary>
-        public static string ExtractAndDecompressPayload()
+        public static string ExtractAndDecompressPayload(string? exePath = null)
         {
-            string exePath = ResolveExePath();
+            exePath ??= ResolveExePath();
             Log($"Executable: {exePath}");
             Log($"File size:  {Util.FormatBytes(new FileInfo(exePath).Length)}");
 
-            // Read footer to get payload offset, size, and optional hash
-            var (payloadOffset, payloadSize, expectedHash, footerVersion) =
-                ReadFooter(exePath);
+            var (payloadOffset, payloadSize, expectedHash) = ReadFooter(exePath);
 
-            Log($"Footer:     v{footerVersion} ({(footerVersion == 23 ? FooterLengthV23 : FooterLengthV22)} bytes)");
             Log($"Payload:    {Util.FormatBytes(payloadSize)} at offset {payloadOffset}");
 
             // Create temp directory
-            string tempPath = Path.Combine(Path.GetTempPath(), "PackItPro", Guid.NewGuid().ToString());
-            Directory.CreateDirectory(tempPath);
+            string tempPath = CreateFolder(ElevationHelper.IsRunningAsAdmin());
             Log($"Temp dir:   {tempPath}");
 
             try
@@ -61,37 +59,34 @@ namespace StubInstaller.Core
                 // a different byte order than ResourceInjector, causing guaranteed mismatch.
                 // Fix: do one sequential read pass over the raw payload bytes first,
                 // then seek back to offset 0 and let ZipArchive read however it wants.
-                if (expectedHash != null)
+                Log("Verifying payload hash (sequential pass)...");
+                fs.Seek(payloadOffset, SeekOrigin.Begin);
+
+                using var sha = SHA256.Create();
+                var hashBuffer = new byte[81920];
+                long remaining = payloadSize;
+                int bytesRead;
+
+                while (remaining > 0 &&
+                       (bytesRead = fs.Read(hashBuffer, 0, (int)Math.Min(hashBuffer.Length, remaining))) > 0)
                 {
-                    Log("Verifying payload hash (sequential pass)...");
-                    fs.Seek(payloadOffset, SeekOrigin.Begin);
-
-                    using var sha = SHA256.Create();
-                    var hashBuffer = new byte[81920];
-                    long remaining = payloadSize;
-                    int bytesRead;
-
-                    while (remaining > 0 &&
-                           (bytesRead = fs.Read(hashBuffer, 0, (int)Math.Min(hashBuffer.Length, remaining))) > 0)
-                    {
-                        sha.TransformBlock(hashBuffer, 0, bytesRead, null, 0);
-                        remaining -= bytesRead;
-                    }
-                    sha.TransformFinalBlock(hashBuffer, 0, 0);
-                    byte[] actualHash = sha.Hash!;
-
-                    if (!CryptographicOperations.FixedTimeEquals(expectedHash, actualHash))
-                    {
-                        throw new InvalidOperationException(
-                            "PAYLOAD INTEGRITY CHECK FAILED!\n\n" +
-                            "The ZIP payload has been modified or corrupted.\n\n" +
-                            $"Expected: {Convert.ToBase64String(expectedHash)}\n" +
-                            $"Actual:   {Convert.ToBase64String(actualHash)}\n\n" +
-                            "Possible causes: file tampered, disk corruption, antivirus modification.\n" +
-                            "Installation cannot proceed.");
-                    }
-                    Log("Payload hash verified.");
+                    sha.TransformBlock(hashBuffer, 0, bytesRead, null, 0);
+                    remaining -= bytesRead;
                 }
+                sha.TransformFinalBlock(hashBuffer, 0, 0);
+                byte[] actualHash = sha.Hash!;
+
+                if (!CryptographicOperations.FixedTimeEquals(expectedHash, actualHash))
+                {
+                    throw new InvalidOperationException(
+                        "PAYLOAD INTEGRITY CHECK FAILED!\n\n" +
+                        "The ZIP payload has been modified or corrupted.\n\n" +
+                        $"Expected: {Convert.ToBase64String(expectedHash)}\n" +
+                        $"Actual:   {Convert.ToBase64String(actualHash)}\n\n" +
+                        "Possible causes: file tampered, disk corruption, antivirus modification.\n" +
+                        "Installation cannot proceed.");
+                }
+                Log("Payload hash verified.");
 
                 // ── STEP B: Extract — seek back to payload start ──────────────────────
                 // ZipArchive is free to seek in any order now that hash is confirmed.
@@ -104,6 +99,8 @@ namespace StubInstaller.Core
                 using (var archive = new ZipArchive(payloadStream, ZipArchiveMode.Read, leaveOpen: true))
                 {
                     Log($"ZIP entries: {archive.Entries.Count}");
+                    PrerequisiteChecker.CheckDiskSpace(tempPath, archive.Entries.Sum(e => e.Length), StubLogger.Log);
+
                     foreach (var entry in archive.Entries)
                     {
                         if (string.IsNullOrEmpty(entry.Name)) continue; // directory entry
@@ -136,83 +133,50 @@ namespace StubInstaller.Core
         }
 
         /// <summary>
-        /// Backward-compatible shim for callers that used the old two-step API.
-        /// Prefer <see cref="ExtractAndDecompressPayload"/> for new code.
+        /// An administrator gets a folder that only administrators can write to. In the user's temp folder any program
+        /// of the user could swap a checked installer, which would then run with administrator rights.
         /// </summary>
-        [Obsolete("Use ExtractAndDecompressPayload() — streams directly without RAM allocation.")]
-        public static byte[] ExtractPayloadFromEndOfFile()
+        internal static string CreateFolder(bool admin)
         {
-            // For compatibility: read the raw payload bytes.
-            // This still allocates — migrate callers to ExtractAndDecompressPayload.
-            string exePath = ResolveExePath();
-            var (payloadOffset, payloadSize, _, _) = ReadFooter(exePath);
+            string name = Guid.NewGuid().ToString();
+            if (!admin)
+                return Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "PackItPro", name)).FullName;
 
-            var payload = new byte[payloadSize];
-            using var fs = File.OpenRead(exePath);
-            fs.Seek(payloadOffset, SeekOrigin.Begin);
-            int totalRead = 0;
-            while (totalRead < payloadSize)
-            {
-                int read = fs.Read(payload, totalRead, (int)(payloadSize - totalRead));
-                if (read == 0) throw new InvalidOperationException("Unexpected EOF reading payload.");
-                totalRead += read;
-            }
-            return payload;
+            var security = new DirectorySecurity();
+            security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            void Allow(WellKnownSidType who, FileSystemRights rights) => security.AddAccessRule(new FileSystemAccessRule(
+                new SecurityIdentifier(who, null), rights,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+            Allow(WellKnownSidType.BuiltinAdministratorsSid, FileSystemRights.FullControl);
+            Allow(WellKnownSidType.LocalSystemSid, FileSystemRights.FullControl);
+            Allow(WellKnownSidType.BuiltinUsersSid, FileSystemRights.ReadAndExecute);
+            security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+
+            string windowsTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp");
+            return security.CreateDirectory(Path.Combine(windowsTemp, "PackItPro-" + name)).FullName;
         }
-
-        /// <summary>
-        /// Backward-compatible shim — wraps ExtractAndDecompressPayload.
-        /// <paramref name="payloadData"/> is ignored; extraction reads from the exe.
-        /// </summary>
-        [Obsolete("Use ExtractAndDecompressPayload() instead.")]
-        public static string ExtractPayloadToTempDirectory(byte[] payloadData)
-            => ExtractAndDecompressPayload();
 
         // ── Footer parsing ────────────────────────────────────────────────────
 
-        private static (long offset, long size, byte[]? hash, int version)
-            ReadFooter(string exePath)
+        private static (long Offset, long Size, byte[] Hash) ReadFooter(string exePath)
         {
-            var fi = new FileInfo(exePath);
-
-            if (fi.Length < FooterLengthV22)
+            long length = new FileInfo(exePath).Length;
+            if (length < FooterLength)
                 throw new InvalidOperationException(
-                    $"File too small ({fi.Length} bytes) to contain a payload footer. " +
+                    $"File too small ({length} bytes) to contain a payload footer. " +
                     "This may not be a packaged installer, or it may be the raw stub.");
 
             using var fs = File.OpenRead(exePath);
-
-            // Try v2.3 first (50-byte footer)
-            if (fi.Length >= FooterLengthV23)
-            {
-                fs.Seek(-FooterLengthV23, SeekOrigin.End);
-                var footer = ReadExact(fs, FooterLengthV23);
-                string marker = Encoding.ASCII.GetString(footer, SizeLength + HashLength, MarkerLength);
-                if (marker == PayloadMarker)
-                {
-                    long size = BitConverter.ToInt64(footer, 0);
-                    var hash = new byte[HashLength];
-                    Array.Copy(footer, SizeLength, hash, 0, HashLength);
-                    ValidatePayloadSize(size, fi.Length, FooterLengthV23);
-                    long offset = fi.Length - FooterLengthV23 - size;
-                    return (offset, size, hash, 23);
-                }
-            }
-
-            // Fall back to v2.2 (18-byte footer)
-            fs.Seek(-FooterLengthV22, SeekOrigin.End);
-            var footer22 = ReadExact(fs, FooterLengthV22);
-            string marker22 = Encoding.ASCII.GetString(footer22, SizeLength, MarkerLength);
-            if (marker22 != PayloadMarker)
+            fs.Seek(-FooterLength, SeekOrigin.End);
+            var footer = ReadExact(fs, FooterLength);
+            if (Encoding.ASCII.GetString(footer, SizeLength + HashLength, MarkerLength) != PayloadMarker)
                 throw new InvalidOperationException(
                     $"Invalid payload marker. Expected '{PayloadMarker}'. " +
                     "This file is not a packaged installer, or it is corrupted.");
 
-            long size22 = BitConverter.ToInt64(footer22, 0);
-            ValidatePayloadSize(size22, fi.Length, FooterLengthV22);
-            long offset22 = fi.Length - FooterLengthV22 - size22;
-            Log("Footer version: v2.2 (no hash — integrity check skipped)");
-            return (offset22, size22, null, 22);
+            long size = BitConverter.ToInt64(footer, 0);
+            ValidatePayloadSize(size, length, FooterLength);
+            return (length - FooterLength - size, size, footer[SizeLength..(SizeLength + HashLength)]);
         }
 
         private static void ValidatePayloadSize(long size, long fileSize, int footerSize)

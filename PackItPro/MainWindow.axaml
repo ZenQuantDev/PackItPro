@@ -1,0 +1,159 @@
+<!-- PackItPro/MainWindow.axaml -->
+<Window xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PackItPro.Localization"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:vm="using:PackItPro.ViewModels"
+        xmlns:views="using:PackItPro.Views"
+        x:Class="PackItPro.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{Binding WindowTitle}"
+        Width="1050" Height="650"
+        MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+  <!-- Delete is intentionally not a window shortcut: FileListPanel handles it only while
+       the list, not a Custom Args box, has focus. -->
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding BrowseFilesCommand}"/>
+    <KeyBinding Gesture="Ctrl+Shift+O" Command="{Binding OpenProjectCommand}"/>
+    <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveProjectCommand}"/>
+    <KeyBinding Gesture="Ctrl+K" Command="{Binding PackCommand}"/>
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding ScanFilesCommand}"/>
+    <KeyBinding Gesture="Ctrl+T" Command="{Binding ToggleThemeCommand}"/>
+  </Window.KeyBindings>
+
+  <Panel>
+    <!-- Opacity 0 until loaded: the window content fades in -->
+    <Grid x:Name="RootGrid" Margin="10" Opacity="0" RowDefinitions="Auto,*,Auto">
+      <Grid.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="CubicEaseOut"/>
+        </Transitions>
+      </Grid.Transitions>
+
+      <!-- MENU BAR -->
+      <Border Classes="panel" Margin="0,0,0,12" Padding="4">
+        <Grid ColumnDefinitions="*,Auto">
+          <Menu HorizontalAlignment="Left" Background="Transparent">
+            <MenuItem Header="{loc:Loc 'File'}">
+              <MenuItem Header="{loc:Loc 'Add Files…'}" Command="{Binding BrowseFilesCommand}" InputGesture="Ctrl+O">
+                <MenuItem.Icon><mi:MaterialIcon Kind="FilePlusOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Add from winget…'}" Command="{Binding AddFromWingetCommand}">
+                <MenuItem.Icon><mi:MaterialIcon Kind="CloudDownloadOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Clear All Files'}" Command="{Binding ClearAllFilesCommand}">
+                <MenuItem.Icon><mi:MaterialIcon Kind="TrashCanOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Undo Remove'}" Command="{Binding FileList.UndoRemoveCommand}" InputGesture="Ctrl+Z">
+                <MenuItem.Icon><mi:MaterialIcon Kind="Undo"/></MenuItem.Icon>
+              </MenuItem>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Open Project…'}" Command="{Binding OpenProjectCommand}" InputGesture="Ctrl+Shift+O">
+                <MenuItem.Icon><mi:MaterialIcon Kind="FolderOpenOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Save Project'}" Command="{Binding SaveProjectCommand}" InputGesture="Ctrl+Shift+S">
+                <MenuItem.Icon><mi:MaterialIcon Kind="ContentSaveOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Save Project As…'}" Command="{Binding SaveProjectAsCommand}"/>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Export Logs…'}" Command="{Binding ExportLogsCommand}">
+                <MenuItem.Icon><mi:MaterialIcon Kind="FileDocumentOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Exit'}" Command="{Binding ExitCommand}">
+                <MenuItem.Icon><mi:MaterialIcon Kind="CloseCircleOutline"/></MenuItem.Icon>
+              </MenuItem>
+            </MenuItem>
+
+            <MenuItem Header="{loc:Loc 'Settings'}">
+              <MenuItem Header="{loc:Loc 'Output Location…'}" Command="{Binding SetOutputLocationCommand}">
+                <MenuItem.Icon><mi:MaterialIcon Kind="FolderOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'VirusTotal API Key…'}" Command="{Binding SetVirusApiKeyCommand}"/>
+              <MenuItem Header="{loc:Loc 'Delete VirusTotal API Key'}" Command="{Binding DeleteVirusApiKeyCommand}"/>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'PackItPro Settings…'}" Command="{Binding PackItProSettingsCommand}"/>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Appearance'}">
+                <MenuItem Header="{loc:Loc 'Dark Theme'}" Command="{Binding SetThemeDarkCommand}"/>
+                <MenuItem Header="{loc:Loc 'Light Theme'}" Command="{Binding SetThemeLightCommand}"/>
+                <Separator/>
+                <MenuItem Header="{loc:Loc 'Open Themes Folder…'}" Command="{Binding OpenThemesFolderCommand}"/>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Language'}">
+                <MenuItem Header="{loc:Loc 'Same as Windows'}" Command="{Binding SetLanguageCommand}" CommandParameter=""/>
+                <MenuItem Header="English" Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
+                <MenuItem Header="Русский" Command="{Binding SetLanguageCommand}" CommandParameter="ru"/>
+              </MenuItem>
+            </MenuItem>
+
+            <MenuItem Header="{loc:Loc 'Tools'}">
+              <MenuItem Header="{loc:Loc 'Pack Now'}" Command="{Binding PackCommand}" InputGesture="Ctrl+K">
+                <MenuItem.Icon><mi:MaterialIcon Kind="PackageVariantClosed"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Scan Files'}" Command="{Binding ScanFilesCommand}" InputGesture="Ctrl+S">
+                <MenuItem.Icon><mi:MaterialIcon Kind="ShieldOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Check Installers for Updates'}" Command="{Binding CheckInstallersCommand}"/>
+              <MenuItem Header="{loc:Loc 'Test Package…'}" Command="{Binding TestPackageCommand}"/>
+              <MenuItem Header="{loc:Loc 'View Cache…'}" Command="{Binding ViewCacheCommand}"/>
+              <MenuItem Header="{loc:Loc 'Clear Cache'}" Command="{Binding ClearCacheCommand}"/>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Export List…'}" Command="{Binding ExportListCommand}"/>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Shortcuts'}">
+                <MenuItem.Icon><mi:MaterialIcon Kind="OpenInNew"/></MenuItem.Icon>
+                <MenuItem Header="{loc:Loc 'Manage Shortcuts…'}" Command="{Binding ManageShortcutsCommand}"
+                          ToolTip.Tip="{loc:Loc 'Add Desktop / Start Menu shortcuts that StubInstaller creates after installation'}"/>
+                <Separator/>
+                <MenuItem Header="{loc:Loc 'Add Shortcut'}" Command="{Binding AddShortcutCommand}"
+                          ToolTip.Tip="{loc:Loc 'Quickly add a new shortcut entry'}"/>
+              </MenuItem>
+            </MenuItem>
+
+            <MenuItem Header="{loc:Loc 'Help'}">
+              <MenuItem Header="{loc:Loc 'Documentation'}" Command="{Binding DocumentationCommand}"/>
+              <MenuItem Header="{loc:Loc 'GitHub Repository'}" Command="{Binding GitHubCommand}"/>
+              <MenuItem Header="{loc:Loc 'Report Issue'}" Command="{Binding ReportIssueCommand}"/>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Check for Updates'}" Command="{Binding CheckUpdatesCommand}"/>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'About PackItPro'}" Command="{Binding AboutCommand}"/>
+            </MenuItem>
+          </Menu>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,0,8,0" VerticalAlignment="Center">
+            <Button Classes="secondary compact" Command="{Binding ToggleThemeCommand}"
+                    ToolTip.Tip="{loc:Loc 'Toggle Light / Dark  (Ctrl+T)'}" AutomationProperties.Name="{loc:Loc 'Toggle Light / Dark'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <mi:MaterialIcon Kind="WeatherNight" Width="14" Height="14"/>
+                <Border Width="1" Background="{DynamicResource AppBorderLightColor}"/>
+                <mi:MaterialIcon Kind="WhiteBalanceSunny" Width="14" Height="14"/>
+              </StackPanel>
+            </Button>
+            <Border Width="1" Margin="0,4" Background="{DynamicResource AppDividerColor}"/>
+            <TextBlock Classes="muted mono" Text="{Binding AppVersion}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- MAIN CONTENT -->
+      <Grid Grid.Row="1" Margin="0,0,0,12" ColumnDefinitions="3*,10,2*">
+        <views:FileListPanel/>
+        <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="10">
+            <views:PackSettingsPanel/>
+            <views:SummaryPanel/>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+
+      <views:StatusPanel Grid.Row="2" Margin="4,0,4,4"/>
+    </Grid>
+
+    <views:EasterEggOverlay x:Name="EasterEgg" IsVisible="False" IsHitTestVisible="False"/>
+  </Panel>
+</Window>

@@ -1,15 +1,13 @@
 ﻿// StubInstaller/Program.cs
 // Entry point and logging setup only.
 // All other logic is split into Program.*.cs partial class files.
+using StubInstaller.Localization;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
 using StubInstaller.ViewModels;
 using StubInstaller.Views;
 using System;
 using System.IO;
-using System.Windows.Threading;
-using WinForms = System.Windows.Forms;
-using WpfApp = System.Windows.Application;
 
 namespace StubInstaller
 {
@@ -22,6 +20,14 @@ namespace StubInstaller
             string? resumeLogPath = ArgParser.GetValue(args, Constants.ArgLogPath);
             bool isElevatedResume = resumeTempDir != null && resumeLogPath != null;
 
+            L.Use(null); // the language of Windows: the person installing is not the one who packed
+            NativeDialogs.Quiet = StubOptions.WantsQuiet(args);
+            if (StubOptions.Parse(args) is not { } options || !PrepareLogFile(ref options, isElevatedResume))
+            {
+                NativeDialogs.ShowInfo(L.T("This package can be started with:\n\n/quiet    install without a window\n/log <file>    write the log to this file"), "PackItPro");
+                return StubOptions.ExitWrongSwitch;
+            }
+            _options = options;
             StubLogger.DetectConsoleMode();
 
             if (isElevatedResume)
@@ -41,18 +47,25 @@ namespace StubInstaller
             {
                 LogBanner(isElevatedResume, resumeTempDir, resumeLogPath);
 
-                var preResult = RunPreInstallSteps(isElevatedResume, resumeTempDir);
+                var preResult = RunPreInstallSteps(isElevatedResume, resumeTempDir, ArgParser.GetValue(args, Constants.ArgManifestHash));
                 if (preResult.ExitCode.HasValue)
+                {
+                    // 0: the copy started as administrator goes on with the files.
+                    if (preResult.ExitCode != 0) CleanUp(_extractedDir);
                     return preResult.ExitCode.Value;
+                }
 
-                return RunWpfInstaller(preResult.TempDir!, preResult.Manifest!);
+                return _options.Quiet
+                    ? RunQuiet(preResult.TempDir!, preResult.Manifest!)
+                    : RunInstallerWindow(preResult.TempDir!, preResult.Manifest!);
             }
             catch (Exception ex)
             {
                 StubLogger.LogError("UNHANDLED EXCEPTION IN MAIN", ex);
                 ShowError(
-                    $"An unexpected error occurred.\n\nError: {ex.Message}\n\nLog: {StubLogger.LogPath}",
-                    "Fatal Error");
+                    L.T("An unexpected error occurred.\n\nError: {0}\n\nLog: {1}", ex.Message, StubLogger.LogPath),
+                    L.T("Fatal Error"));
+                CleanUp(_extractedDir);
                 return 1;
             }
         }

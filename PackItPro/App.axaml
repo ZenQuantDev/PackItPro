@@ -1,0 +1,69 @@
+<!-- PackItPro/App.axaml -->
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:conv="using:PackItPro.Converters"
+             x:Class="PackItPro.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://PackItPro/Themes/Colors.axaml"/>
+      </ResourceDictionary.MergedDictionaries>
+      <conv:ByteToSizeConverter x:Key="ByteToSizeConverter"/>
+      <conv:PlusOneConverter x:Key="PlusOneConverter"/>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme/>
+    <mi:MaterialIconStyles/>
+    <StyleInclude Source="avares://PackItPro/Themes/Controls.axaml"/>
+
+    <Style Selector=":is(Window)">
+      <Setter Property="Icon" Value="/PackItPro.ico"/>
+    </Style>
+    <Style Selector="mi|MaterialIcon">
+      <Setter Property="Width" Value="16"/>
+      <Setter Property="Height" Value="16"/>
+    </Style>
+    <Style Selector="MenuItem mi|MaterialIcon, mi|MaterialIcon.muted">
+      <Setter Property="Foreground" Value="{DynamicResource AppTextTertiaryColor}"/>
+    </Style>
+    <Style Selector="mi|MaterialIcon.accent">
+      <Setter Property="Foreground" Value="{DynamicResource AppPrimaryTextColor}"/>
+    </Style>
+
+    <!-- Round icon in dialog headers: the class picks the colours -->
+    <Style Selector="Border.dialog-icon">
+      <Setter Property="Width" Value="36"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Background" Value="{DynamicResource AppPendingSubtleBg}"/>
+      <Style Selector="^ mi|MaterialIcon">
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Foreground" Value="{DynamicResource AppStatusPendingColor}"/>
+      </Style>
+      <Style Selector="^.success">
+        <Setter Property="Background" Value="{DynamicResource AppSuccessSubtleBg}"/>
+        <Style Selector="^ mi|MaterialIcon">
+          <Setter Property="Foreground" Value="{DynamicResource AppStatusCleanColor}"/>
+        </Style>
+      </Style>
+      <Style Selector="^.warning">
+        <Setter Property="Background" Value="{DynamicResource AppWarningSubtleBg}"/>
+        <Style Selector="^ mi|MaterialIcon">
+          <Setter Property="Foreground" Value="{DynamicResource AppStatusWarningColor}"/>
+        </Style>
+      </Style>
+      <Style Selector="^.error">
+        <Setter Property="Background" Value="{DynamicResource AppErrorSubtleBg}"/>
+        <Style Selector="^ mi|MaterialIcon">
+          <Setter Property="Foreground" Value="{DynamicResource AppStatusErrorColor}"/>
+        </Style>
+      </Style>
+    </Style>
+  </Application.Styles>
+</Application>

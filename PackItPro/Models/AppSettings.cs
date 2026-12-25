@@ -7,7 +7,16 @@ namespace PackItPro.Models
     public class AppSettings
     {
         public string OutputLocation { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+        /// <summary>The name a new package starts with.</summary>
+        public string DefaultFileName { get; set; } = "MyPackage";
+        /// <summary>The name of the package being made; not kept for the next start.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
         public string OutputFileName { get; set; } = "MyPackage";
+        /// <summary>Shown in the package window instead of the file name. Belongs to the package being made, like the text below it.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string PackageTitle { get; set; } = "";
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string WelcomeText { get; set; } = "";
         public bool OnlyScanExecutables { get; set; } = true;
         public bool AutoRemoveInfectedFiles { get; set; } = true;
 
@@ -39,7 +48,6 @@ namespace PackItPro.Models
         }
 
         public bool RequiresAdmin { get; set; } = false;
-        public bool DisclaimerAccepted { get; set; } = false;
         public bool ScanWithVirusTotal { get; set; } = true;
         public int MaxFilesInList { get; set; } = 20;
 
@@ -52,26 +60,6 @@ namespace PackItPro.Models
         /// </summary>
         public bool ScanOnAdd { get; set; } = false;
 
-        public List<string> TrustedEngines { get; set; } = new()
-        {
-            "Microsoft",
-            "Google",
-            "Kaspersky",
-            "DrWeb",
-            "BitDefender",
-            "ESET-NOD32",
-            "Sophos",
-            "Symantec",
-            "CrowdStrike Falcon",
-            "Malwarebytes",
-            "Avast",
-            "AVG",
-            "F-Secure",
-            "Trend Micro",
-        };
-
-        /// <summary>When true the light theme is active; false = dark (default).</summary>
-        public bool UseLightTheme { get; set; } = false;
 
         /// <summary>
         /// Display name of the last used theme ("Dark", "Light", or a custom pack name).
@@ -79,11 +67,24 @@ namespace PackItPro.Models
         /// </summary>
         public string ThemeName { get; set; } = "Dark";
 
+        /// <summary>Language of the texts ("en", "ru"). Empty: the language of Windows.</summary>
+        public string Language { get; set; } = "";
+
         /// <summary>
         /// List of recently created package paths, up to 5 most recent.
         /// Used in the File menu for quick access to recent packages.
         /// </summary>
         public List<string> RecentPackages { get; set; } = new();
+
+        /// <summary>SHA-256 of the last 20 projects saved or accepted on this PC: they open without a question.</summary>
+        public List<string> KnownProjects { get; set; } = new();
+
+        public void AddKnownProject(string hash)
+        {
+            KnownProjects.Remove(hash);
+            KnownProjects.Insert(0, hash);
+            if (KnownProjects.Count > 20) KnownProjects.RemoveRange(20, KnownProjects.Count - 20);
+        }
 
         /// <summary>
         /// Adds a package path to the recent list, removing duplicates and keeping only 5 most recent.

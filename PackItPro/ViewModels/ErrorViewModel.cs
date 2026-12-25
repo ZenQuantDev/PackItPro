@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/ErrorViewModel.cs
+using PackItPro.Localization;
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -58,6 +59,9 @@ namespace PackItPro.ViewModels
 
         private async Task ExecuteRetryAsync()
         {
+            // First, so that a new error from the retry stays visible.
+            IsErrorVisible = false;
+
             try
             {
                 if (_retryActionAsync != null)
@@ -72,12 +76,8 @@ namespace PackItPro.ViewModels
             catch (Exception ex)
             {
                 // If retry fails, show the new error
-                ShowError($"Retry failed: {ex.Message}");
-                return;
+                ShowError(L.T("Retry failed: {0}", ex.Message));
             }
-
-            // Hide error after successful retry
-            IsErrorVisible = false;
         }
 
         private void ExecuteDismiss(object? parameter)

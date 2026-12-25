@@ -1,0 +1,52 @@
+<!-- PackItPro/Views/WingetWindow.axaml
+     Opened from File > Add from winget. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PackItPro.Localization"
+        xmlns:vm="using:PackItPro.ViewModels"
+        xmlns:services="using:PackItPro.Services"
+        x:Class="PackItPro.Views.WingetWindow"
+        x:DataType="vm:WingetViewModel"
+        Title="{loc:Loc 'Add from winget'}" Width="720" Height="560" MinWidth="520" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Grid Margin="20" RowDefinitions="Auto,*,Auto,Auto">
+    <StackPanel Spacing="10" Margin="0,0,0,12">
+      <TextBlock Classes="muted" TextWrapping="Wrap"
+                 Text="{loc:Loc 'winget is Microsoft\'s app list. PackItPro downloads the installer from the address given there, and winget checks its checksum.'}"/>
+      <Grid ColumnDefinitions="*,8,Auto">
+        <TextBox x:Name="QueryBox" Text="{Binding Query}" PlaceholderText="{loc:Loc 'Name of the app'}" AutomationProperties.Name="{loc:Loc 'Name of the app'}"/>
+        <Button Grid.Column="2" Classes="secondary" Content="{loc:Loc 'Search'}" Command="{Binding SearchCommand}" IsDefault="True"/>
+      </Grid>
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="panel" ClipToBounds="True">
+      <ListBox x:Name="ResultList" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" Background="Transparent" BorderThickness="0"
+               AutomationProperties.Name="{loc:Loc 'Found apps'}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="services:WingetApp">
+            <Grid ColumnDefinitions="*,Auto" Margin="4,3">
+              <StackPanel>
+                <TextBlock Classes="heading" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="muted mono" FontSize="11" Text="{Binding Id}" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="muted mono" Text="{Binding Version}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <StackPanel Grid.Row="2" Spacing="8" Margin="0,12,0,0">
+      <TextBlock Classes="secondary" Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+      <ProgressBar IsIndeterminate="True" Height="4" IsVisible="{Binding IsBusy}" AutomationProperties.Name="{loc:Loc 'Working'}"/>
+    </StackPanel>
+
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto,8,Auto,8,Auto" Margin="0,12,0,0">
+      <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                 Text="{loc:Loc 'Downloading accepts the terms of the app\'s maker.'}"/>
+      <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc 'Stop'}" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}"/>
+      <Button Grid.Column="3" Classes="secondary" Content="{loc:Loc 'Close'}" IsCancel="True" Click="Close_Click"/>
+      <Button Grid.Column="5" Classes="primary" Content="{loc:Loc 'Download and add'}" Command="{Binding AddCommand}"/>
+    </Grid>
+  </Grid>
+</Window>

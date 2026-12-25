@@ -1,12 +1,4 @@
-﻿// StubInstaller/Manifest.cs - v1.3
-// Changes vs v1.2:
-//   - Three optional prerequisite fields added to PackageManifest:
-//       MinWindowsBuild (int?)  — minimum Windows build number (default: 18362 = Win10 1903)
-//       RequiresX64 (bool)      — true if package requires a 64-bit OS (default: false)
-//       MinFreeDiskMB (int?)    — minimum free MB required; null = auto-estimate from payload
-//     Defaults are chosen so existing manifests (without these fields) produce reasonable
-//     checks without packager changes: all packages get a Win10 1903 minimum and a
-//     disk space estimate. Set fields explicitly in the manifest to tighten or relax.
+﻿// StubInstaller/Manifest.cs
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
@@ -16,6 +8,13 @@ namespace StubInstaller
     {
         [JsonPropertyName("packageName")]
         public string PackageName { get; set; } = "MySoftwareBundle";
+
+        /// <summary>Shown instead of the package name when the packager wrote one.</summary>
+        [JsonPropertyName("title")]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("welcomeText")]
+        public string? WelcomeText { get; set; }
 
         [JsonPropertyName("version")]
         public string Version { get; set; } = "1.0";
@@ -35,31 +34,9 @@ namespace StubInstaller
         [JsonPropertyName("cleanup")]
         public bool Cleanup { get; set; } = true;
 
-        // ── Prerequisites ─────────────────────────────────────────────────────
-        // All optional. Null/false means "no requirement" or "auto-detect".
-        // Checked by PrerequisiteChecker in Program.cs before extraction begins.
-
-        /// <summary>
-        /// Minimum Windows build number required. Null = default (18362 = Win10 1903).
-        /// Examples: 18362 = Win10 1903, 19041 = Win10 2004, 22000 = Win11.
-        /// </summary>
-        [JsonPropertyName("minWindowsBuild")]
-        public int? MinWindowsBuild { get; set; }
-
-        /// <summary>
-        /// True if the package requires a 64-bit (x64) operating system.
-        /// False (default) means any architecture is accepted.
-        /// </summary>
-        [JsonPropertyName("requiresX64")]
-        public bool RequiresX64 { get; set; } = false;
-
-        /// <summary>
-        /// Minimum free disk space in MB. Null = auto-estimate from payload size.
-        /// Set explicitly if the installed software requires significantly more space
-        /// than the installer payload (e.g. a game that extracts 50 GB).
-        /// </summary>
-        [JsonPropertyName("minFreeDiskMB")]
-        public int? MinFreeDiskMB { get; set; }
+        /// <summary>Shortcuts to create once the apps are installed. Null when the packager defined none.</summary>
+        [JsonPropertyName("shortcuts")]
+        public List<ManifestShortcut>? Shortcuts { get; set; }
     }
 
     public class ManifestFile
@@ -120,6 +97,18 @@ namespace StubInstaller
         [JsonPropertyName("scanResult")]
         public string? ScanResult { get; set; }
 
+        /// <summary>Starts unticked.</summary>
+        [JsonPropertyName("optional")]
+        public bool? Optional { get; set; }
+
+        /// <summary>When it fails, the apps after it are not installed.</summary>
+        [JsonPropertyName("mustWork")]
+        public bool? MustWork { get; set; }
+
+        /// <summary>How to recognize the app when it is already installed. Null when PackItPro did not know.</summary>
+        [JsonPropertyName("detect")]
+        public DetectInfo? Detect { get; set; }
+
         /// <summary>
         /// Returns the best available display name: DisplayName if set,
         /// otherwise filename without extension. Never null or empty.
@@ -129,5 +118,20 @@ namespace StubInstaller
             !string.IsNullOrWhiteSpace(DisplayName)
                 ? DisplayName
                 : System.IO.Path.GetFileNameWithoutExtension(Name);
+    }
+
+    public class DetectInfo
+    {
+        /// <summary>Name of the key under "Uninstall" in the registry; for an .msi its product code.</summary>
+        [JsonPropertyName("productCode")]
+        public string? ProductCode { get; set; }
+
+        /// <summary>The same for all versions of an .msi.</summary>
+        [JsonPropertyName("upgradeCode")]
+        public string? UpgradeCode { get; set; }
+
+        /// <summary>The version in the package.</summary>
+        [JsonPropertyName("version")]
+        public string? Version { get; set; }
     }
 }

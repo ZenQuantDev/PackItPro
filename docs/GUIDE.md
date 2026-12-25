@@ -1,0 +1,123 @@
+# User guide
+
+- [Make a package](#make-a-package)
+- [Installers from winget](#installers-from-winget)
+- [Projects](#projects)
+- [Options for one app](#options-for-one-app)
+- [Silent arguments](#silent-arguments)
+- [Shortcuts](#shortcuts)
+- [VirusTotal](#virustotal)
+- [What the other person sees](#what-the-other-person-sees)
+- [Color packs](#color-packs)
+- [Windows on ARM](#windows-on-arm)
+- [Portable version](#portable-version)
+- [Troubleshooting](#troubleshooting)
+
+## Make a package
+
+1. Add installers: **File > Add Files**, drag them onto the window, or **File > Add from winget**.
+2. Put them in the right order by dragging. They install from top to bottom, so a runtime goes above the app that needs it.
+3. Set the output name, and if you like a title and a welcome text.
+4. Press **Pack Now** (Ctrl+K) and choose where the .exe goes.
+5. Try the package before you send it, best in Windows Sandbox: it really installs the apps.
+
+**Require administrator rights** makes the package ask once at the start. A package with `.msi` files, or with big installers that need these
+rights, does that by itself.
+
+## Installers from winget
+
+**File > Add from winget** searches Microsoft's app list by name. PackItPro downloads the installer to `Downloads\PackItPro` and adds it with its
+silent arguments. winget checks its checksum. The window shows the license: you pass the installer on, so check that you may.
+
+If an app needs others, PackItPro names them; add them yourself, above the app.
+
+**Tools > Check Installers for Updates** looks for newer versions of the installers that came from winget, and replaces them if you agree.
+
+## Projects
+
+**File > Save Project** (Ctrl+Shift+S) keeps the list, arguments, options and shortcuts in a `.packitpro` file. The installers themselves are not in
+it. If they lie in the folder of the project, you can move that folder as a whole.
+
+A project that was not saved on this PC first shows its arguments, shortcut targets and files on other computers. Only open it if they make sense to you.
+
+## Options for one app
+
+The button with the sliders in a row:
+
+| Option | What it does |
+| --- | --- |
+| **Optional** | Starts unticked in the package. A silent run leaves it out |
+| **Must work** | If it fails, the apps after it are not installed. For a runtime that others need |
+| **Note** | A line under the name of the app |
+
+## Silent arguments
+
+PackItPro looks into each installer and picks the arguments. The most common ones:
+
+| Type | Arguments |
+| --- | --- |
+| `.msi`, `.msp` | `/quiet /norestart` |
+| Inno Setup | `/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` |
+| NSIS | `/S` |
+| WiX bundle | `/quiet /norestart` |
+| Squirrel | `--silent` |
+
+An `.exe` that it does not know gets none and shows its own window. Write your own arguments into **Custom Args**; they replace the picked ones.
+
+An installer has 10 minutes, 30 if its file is over 100 MB, 60 over 500 MB; a few known ones have their own limit. After that it counts as failed.
+
+## Shortcuts
+
+**Tools > Shortcuts > Manage Shortcuts** adds shortcuts on the Desktop, in the Start Menu or in Startup. The target is a path on the
+**other** PC, for example `%ProgramFiles%\7-Zip\7zFM.exe`. A shortcut to a program that is not there after the installation is left out.
+
+## VirusTotal
+
+1. Make a free account at virustotal.com and copy the API key.
+2. **Settings > VirusTotal API Key**.
+3. **Tools > Scan Files** (Ctrl+S).
+
+| Label | Meaning |
+| --- | --- |
+| Clean | fewer detections than **Min detections to flag** (3 by default), and none by a well-known scanner |
+| Infected | that many detections, or one by a well-known scanner such as Microsoft or Kaspersky |
+| Trusted | you marked it as a false alarm (right click). Not possible after a detection by a well-known scanner; point at the label to see which one it was |
+
+A file that VirusTotal does not know is **uploaded** there. Do not scan files that must stay private ([PRIVACY.md](../PRIVACY.md)).
+
+## What the other person sees
+
+1. Your title and welcome text, and the terms to accept.
+2. The apps. Installed ones start unticked, older versions show "Update". Only `.msi` files and installers from winget can be recognized.
+3. The antivirus of the PC checks the chosen files. If it flags one, nothing is installed.
+4. The apps install one after another. **Retry** runs the failed ones again.
+5. A log on the Desktop.
+
+Without a window, for scripts: [SILENT.md](SILENT.md).
+
+## Color packs
+
+A pack is a `.xaml` file with colors in `%AppData%\PackItPro\Themes` (**Settings > Appearance > Open Themes Folder**). PackItPro reads its
+`SolidColorBrush` entries whose key starts with `App`; colors that are missing stay as they are. Packs of older versions still work.
+
+## Windows on ARM
+
+`PackItPro-arm64.exe` is PackItPro for PCs with an ARM processor. The packages it makes are x64 like all others: they run on normal PCs, and on
+ARM PCs with Windows 11, which can run x64 programs.
+
+## Portable version
+
+`PackItProPortable_<version>.paf.exe` puts PackItPro on a USB stick or into a synced folder, in the format of PortableApps.com. Start it with
+`PackItProPortable.exe`; settings, logs and winget downloads stay in its `Data` folder. An update is installed over the old version.
+On another PC you have to enter the VirusTotal key again. The apps in a package are installed normally, they do not become portable.
+
+## Troubleshooting
+
+| Problem | What helps |
+| --- | --- |
+| Windows says "unknown publisher" or SmartScreen warns | Packages and PackItPro are not signed. Tell the other person before you send it |
+| An app shows its own window, or hangs | It does not know the silent arguments. Look on the maker's page and enter them in **Custom Args** |
+| "Your antivirus flagged ..." | Take that installer out, get a fresh copy from the maker's page and scan it |
+| An app failed | The log on the Desktop has the exit code. **Retry** often helps if another installation was running |
+| A file is not added | The message names the reason: same name, a folder, a file type that cannot be packed, or the list is full |
+| PackItPro itself fails | **Help > Report Issue** puts a cleaned log on the Desktop and opens the bug form |

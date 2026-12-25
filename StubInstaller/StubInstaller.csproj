@@ -1,18 +1,25 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- WinExe: without it end users would see a console window behind the installer -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);STUB</DefineConstants>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+
+    <!-- Windows take their view model in the constructor and are never loaded by name -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);AVLN3001</MSBuildWarningsAsMessages>
 
     <AssemblyName>StubInstaller</AssemblyName>
     <RootNamespace>StubInstaller</RootNamespace>
-    <Version>1.4.0</Version>
-    <Authors>PackItPro Team</Authors>
-    <UseWindowsForms>true</UseWindowsForms>
-    <UseWPF>true</UseWPF>
+    <Version>1.5.0</Version>
+    <Authors>ZenQuant</Authors>
+    <Copyright>Copyright (c) 2026 ZenQuant</Copyright>
+    <!-- The icon of every finished package -->
+    <ApplicationIcon>..\PackItPro\PackItPro.ico</ApplicationIcon>
 
-	<StartupObject>StubInstaller.Program</StartupObject>
+    <StartupObject>StubInstaller.Program</StartupObject>
     <!-- Single-file publishing configuration -->
     <!-- Note: For development, we'll build normally. For release, we'll publish. -->
     <!-- This enables building a self-contained single EXE for PackItPro -->
@@ -29,12 +36,33 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.Text.Json" Version="8.0.5" />
-    <PackageReference Include="Vestris.ResourceLib" Version="2.2.0" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+  </ItemGroup>
+
+  <!-- The same texts and languages as PackItPro -->
+  <ItemGroup>
+    <Compile Include="..\PackItPro\Localization\*.cs" LinkBase="Localization" />
+    <Compile Include="..\PackItPro\Shared\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <!-- Same look as PackItPro, compiled into the stub -->
+  <ItemGroup>
+    <AvaloniaXaml Include="..\PackItPro\Themes\Colors.axaml" Link="Themes\Colors.axaml" />
+    <AvaloniaXaml Include="..\PackItPro\Themes\Controls.axaml" Link="Themes\Controls.axaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PackItPro.Tests" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="placeholder.zip" />
+    <!-- A package is one file, so the license texts travel inside it -->
+    <EmbeddedResource Include="..\LICENSE;..\THIRD-PARTY-NOTICES.md;..\LICENSES\**" LinkBase="Licenses" />
+    <AvaloniaResource Include="..\PackItPro\PackItPro.ico" Link="PackItPro.ico" />
   </ItemGroup>
-	
+
 </Project>

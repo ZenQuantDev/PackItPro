@@ -1,5 +1,6 @@
 ﻿// StubInstaller/Program.Manifest.cs
 // Manifest loading and log migration helpers.
+using StubInstaller.Localization;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
 using System;
@@ -14,7 +15,7 @@ namespace StubInstaller
         /// <summary>
         /// Loads and validates the package manifest from tempDir.
         /// Returns null and shows an error dialog if loading fails.
-        /// Synchronous wrapper — safe to call before the WPF message loop starts.
+        /// Synchronous wrapper — safe to call before the window opens.
         /// </summary>
         private static PackageManifest? LoadManifestSync(string tempDir)
         {
@@ -24,8 +25,8 @@ namespace StubInstaller
             {
                 StubLogger.LogError($"Manifest not found: {manifestPath}", null);
                 ShowError(
-                    $"Package manifest ({Constants.ManifestFileName}) not found.\n\nThis package may be corrupted.",
-                    "Invalid Package");
+                    L.T("Package manifest ({0}) not found.\n\nThis package may be corrupted.", Constants.ManifestFileName),
+                    L.T("Invalid Package"));
                 return null;
             }
 
@@ -64,19 +65,16 @@ namespace StubInstaller
             catch (Exception ex)
             {
                 StubLogger.LogError("FATAL: Failed to parse manifest", ex);
-                ShowError($"Could not read the package manifest.\n\nError: {ex.Message}", "Invalid Manifest");
+                ShowError(L.T("Could not read the package manifest.\n\nError: {0}", ex.Message), L.T("Invalid Manifest"));
                 return null;
             }
         }
 
         /// <summary>
-        /// Moves the bootstrap log (written to %TEMP% before extraction) into the
-        /// temp directory so it's co-located with the extracted files and cleaned up
-        /// together with them.
+        /// Goes on with the log in another place, such as the folder of the extracted files, which is deleted at the end.
         /// </summary>
-        private static void MigrateLogToTempDir(string tempDir)
+        private static void MoveLog(string newLogPath)
         {
-            string newLogPath = Path.Combine(tempDir, Constants.LogFileName);
             try
             {
                 string existing = !string.IsNullOrEmpty(StubLogger.LogPath) && File.Exists(StubLogger.LogPath)

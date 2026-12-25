@@ -1,11 +1,14 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/HelpHandler.cs
+using PackItPro.Localization;
 using PackItPro.Services;
+using PackItPro.Services.Logging;
 using PackItPro.Views;
+using Avalonia.Threading;
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels.CommandHandlers
@@ -23,9 +26,8 @@ namespace PackItPro.ViewModels.CommandHandlers
         public ICommand CheckUpdatesCommand { get; }
         public ICommand AboutCommand { get; }
 
-        private const string DocsUrl = "https://github.com/Alexsandrgardaphadze/PackItPro/wiki";
-        private const string GitHubUrl = "https://github.com/Alexsandrgardaphadze/PackItPro";
-        private const string IssuesUrl = "https://github.com/Alexsandrgardaphadze/PackItPro/issues/new";
+        private const string DocsUrl = GitHubUrl + "#readme";
+        private const string GitHubUrl = $"https://github.com/{AppConstants.GitHubOwner}/{AppConstants.GitHubRepo}";
 
         public HelpHandler(
             UpdateService updateService,
@@ -38,11 +40,36 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             DocumentationCommand = new RelayCommand(_ => OpenUrl(DocsUrl));
             GitHubCommand = new RelayCommand(_ => OpenUrl(GitHubUrl));
-            ReportIssueCommand = new RelayCommand(_ => OpenUrl(IssuesUrl));
-            AboutCommand = new RelayCommand(_ => ShowAbout());
+            ReportIssueCommand = new AsyncRelayCommand(_ => ReportIssueAsync());
+            AboutCommand = new AsyncRelayCommand(_ => new AboutWindow().ShowModalAsync<object>(null));
             CheckUpdatesCommand = new RelayCommand(
                 _ => _ = CheckUpdatesAsync(userInitiated: true),
-                _ => !_checkInProgress);
+                _ => !_checkInProgress && !_status.IsBusy); // an update closes PackItPro
+        }
+
+        // ---- Report Issue ----------------------------------------------------
+
+        /// <summary>The address of the bug form with the two versions filled in, and nothing else about this PC.</summary>
+        internal static string BugFormUrl() =>
+            $"{GitHubUrl}/issues/new?template=bug_report.yml&version={UpdateService.CurrentVersion.TrimStart('v')}" +
+            $"&os={Uri.EscapeDataString($"Windows {(Environment.OSVersion.Version.Build >= 22000 ? 11 : 10)}, build {Environment.OSVersion.Version.Build}")}";
+
+        private async Task ReportIssueAsync()
+        {
+            bool go = await ConfirmDialog.ShowAsync(Dialogs.Owner, L.T("Report a problem"),
+                L.T("PackItPro puts a copy of its log on your Desktop and opens the bug form on GitHub. Your VirusTotal key and user folder are not in the log, file names are.\n\nNothing is sent by itself: look through the log and attach it if you want."),
+                confirmLabel: L.T("Continue"), cancelLabel: L.T("Cancel"), kind: ConfirmDialog.Kind.Info);
+            if (!go) return;
+            try
+            {
+                if (LogConfig.CurrentFile() is { } log)
+                    File.Copy(log, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"PackItPro_Log_{DateTime.Now:yyyyMMdd_HHmmss}.log"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _log.Warning($"The log could not be copied to the Desktop: {ex.Message}");
+            }
+            OpenUrl(BugFormUrl());
         }
 
         // ---- Manual check ---------------------------------------------------
@@ -54,7 +81,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             RaiseCanExecuteChanged();
 
             string prevStatus = _status.Message;
-            _status.Message = "Checking for updates...";
+            _status.Message = L.T("Checking for updates...");
             _log.Info("Checking for updates...");
 
             UpdateCheckResult result;
@@ -75,10 +102,10 @@ namespace PackItPro.ViewModels.CommandHandlers
             if (!result.Success)
             {
                 if (userInitiated)
-                    AlertDialog.Show(
-                        Application.Current.MainWindow,
-                        "Update Check Failed",
-                        result.ErrorMessage ?? "Unknown error.",
+                    await AlertDialog.ShowAsync(
+                        Dialogs.Owner,
+                        L.T("Update Check Failed"),
+                        result.ErrorMessage ?? L.T("Unknown error."),
                         kind: AlertDialog.Kind.Warning);
                 return;
             }
@@ -86,10 +113,10 @@ namespace PackItPro.ViewModels.CommandHandlers
             if (result.NoReleasesPublished)
             {
                 if (userInitiated)
-                    AlertDialog.Show(
-                        Application.Current.MainWindow,
-                        "No Releases",
-                        "No releases have been published for this project yet.",
+                    await AlertDialog.ShowAsync(
+                        Dialogs.Owner,
+                        L.T("No Releases"),
+                        L.T("No releases have been published for this project yet."),
                         kind: AlertDialog.Kind.Info);
                 return;
             }
@@ -97,10 +124,10 @@ namespace PackItPro.ViewModels.CommandHandlers
             if (!result.UpdateAvailable)
             {
                 if (userInitiated)
-                    AlertDialog.Show(
-                        Application.Current.MainWindow,
-                        "Up to Date",
-                        $"PackItPro {result.CurrentVersion} is the latest version.",
+                    await AlertDialog.ShowAsync(
+                        Dialogs.Owner,
+                        L.T("Up to Date"),
+                        L.T("PackItPro {0} is the latest version.", result.CurrentVersion),
                         kind: AlertDialog.Kind.Success);
                 return;
             }
@@ -111,8 +138,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                 result.LatestVersion,
                 result.ReleaseUrl);
 
-            UpdateAvailableWindow.Show(
-                Application.Current.MainWindow,
+            await UpdateAvailableWindow.ShowAsync(
+                Dialogs.Owner,
                 _updateService,
                 result);
         }
@@ -134,7 +161,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                 _log.Info("Background update check (startup)...");
                 var result = await _updateService.CheckAsync(ct);
 
-                if (!result.Success || !result.UpdateAvailable) return;
+                if (!result.Success || !result.UpdateAvailable || _status.IsBusy) return;
 
                 _log.Info($"Startup update check: {result.LatestVersion} available.");
 
@@ -144,9 +171,9 @@ namespace PackItPro.ViewModels.CommandHandlers
                     result.LatestVersion,
                     result.ReleaseUrl);
 
-                Application.Current.Dispatcher.Invoke(() =>
-                    UpdateAvailableWindow.Show(
-                        Application.Current.MainWindow,
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                    UpdateAvailableWindow.ShowAsync(
+                        Dialogs.Owner,
                         _updateService,
                         result));
             }
@@ -158,15 +185,6 @@ namespace PackItPro.ViewModels.CommandHandlers
         }
 
         // ---- Other commands -------------------------------------------------
-
-        private static void ShowAbout()
-        {
-            var win = new AboutWindow
-            {
-                Owner = Application.Current?.MainWindow
-            };
-            win.ShowDialog();
-        }
 
         private static void OpenUrl(string url)
         {

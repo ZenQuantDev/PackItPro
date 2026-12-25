@@ -1,0 +1,71 @@
+<!-- PackItPro/Views/StatusPanel.axaml -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PackItPro.Localization"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:vm="using:PackItPro.ViewModels"
+             x:Class="PackItPro.Views.StatusPanel"
+             x:DataType="vm:MainViewModel">
+  <UserControl.Styles>
+    <Style Selector="Panel.spinning">
+      <Style.Animations>
+        <Animation Duration="0:0:0.9" IterationCount="Infinite">
+          <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0"/></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360"/></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <Style Selector="Button#PackButton">
+      <Setter Property="ToolTip.Tip" Value="{loc:Loc 'Create installer package (Ctrl+K)'}"/>
+    </Style>
+    <Style Selector="Button#PackButton:disabled">
+      <Setter Property="ToolTip.Tip" Value="{loc:Loc 'Add files to the list first (Ctrl+O)'}"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+    <!-- Spinner while busy, green check after success, dim check when idle -->
+    <Border Width="36" Height="36" CornerRadius="18" Margin="0,0,14,0" Background="{DynamicResource AppCardColor}"
+            BorderBrush="{DynamicResource AppBorderColor}" BorderThickness="1">
+      <Panel>
+        <Panel Width="20" Height="20" Classes.spinning="{Binding Status.IsBusy}" IsVisible="{Binding Status.IsBusy}">
+          <Ellipse Stroke="{DynamicResource AppBorderLightColor}" StrokeThickness="2"/>
+          <Arc StartAngle="-90" SweepAngle="270" Stroke="{DynamicResource AppPrimaryColor}" StrokeThickness="2.5" StrokeLineCap="Round"/>
+        </Panel>
+        <Panel IsVisible="{Binding !Status.IsBusy}">
+          <mi:MaterialIcon Kind="CheckCircle" Width="22" Height="22" Foreground="{DynamicResource AppStatusCleanColor}"
+                           IsVisible="{Binding Status.IsSuccess}"/>
+          <mi:MaterialIcon Classes="muted" Kind="CheckCircle" Width="22" Height="22" Opacity="0.5"
+                           IsVisible="{Binding !Status.IsSuccess}"/>
+        </Panel>
+      </Panel>
+    </Border>
+
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+      <TextBlock Text="{Binding Status.Message}" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                 AutomationProperties.LiveSetting="Polite"/>
+      <ProgressBar Height="4" Maximum="100" Value="{Binding Status.ProgressPercentage, Mode=OneWay}"
+                   IsVisible="{Binding Status.IsBusy}" AutomationProperties.Name="{loc:Loc 'Progress'}"/>
+    </StackPanel>
+
+    <TextBlock Grid.Column="2" Classes="muted mono" VerticalAlignment="Center" Margin="12,0"
+               Text="{Binding Status.ProgressPercentage, StringFormat={}{0:F0}%}" IsVisible="{Binding Status.IsBusy}"/>
+
+    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="12,0,0,0" Spacing="8">
+      <!-- Shown while files are in the list and none is marked clean or infected -->
+      <Border Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center" Background="{DynamicResource AppStatusWarningColor}"
+              ToolTip.Tip="{loc:Loc 'Consider scanning files with VirusTotal before packaging (Ctrl+S)'}">
+        <Border.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="FileList.HasFiles"/>
+            <Binding Path="!FileList.CleanCount"/>
+            <Binding Path="!FileList.InfectedCount"/>
+          </MultiBinding>
+        </Border.IsVisible>
+      </Border>
+      <Button x:Name="PackButton" Classes="primary" Content="{loc:Loc 'Pack Now'}" Command="{Binding PackCommand}"
+              IsEnabled="{Binding FileList.HasFiles}" MinWidth="120" MinHeight="40" ToolTip.ShowOnDisabled="True"
+              AutomationProperties.HelpText="{loc:Loc 'Create the installer package from the files in the list'}"/>
+    </StackPanel>
+  </Grid>
+</UserControl>

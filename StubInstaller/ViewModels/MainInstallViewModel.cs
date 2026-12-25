@@ -5,9 +5,11 @@
 //   - Constructed with the already-extracted tempDir and loaded manifest.
 //   - BeginInstallAsync() is called by the window when the user clicks "Install".
 //   - Progress is reported by mutating InstallerItemViewModel properties, which
-//     the WPF bindings pick up automatically via INotifyPropertyChanged.
+//     the bindings pick up automatically via INotifyPropertyChanged.
 //   - All InstallerRunner calls happen on Task.Run; all ViewModel mutations
 //     are marshalled back to the UI thread via _dispatcher.
+using StubInstaller.Localization;
+using Avalonia.Threading;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
 using System;
@@ -17,7 +19,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 namespace StubInstaller.ViewModels
 {
@@ -56,7 +57,7 @@ namespace StubInstaller.ViewModels
                     OnPropertyChanged(nameof(IsInstallingPhase));
                     OnPropertyChanged(nameof(IsCompletePhase));
                     OnPropertyChanged(nameof(InstallButtonLabel));
-                    CommandManager.InvalidateRequerySuggested();
+                    RelayCommand.RequeryAll();
                 }
             }
         }
@@ -76,7 +77,7 @@ namespace StubInstaller.ViewModels
             set
             {
                 if (SetField(ref _disclaimerAccepted, value))
-                    CommandManager.InvalidateRequerySuggested();
+                    RelayCommand.RequeryAll();
             }
         }
 
@@ -98,7 +99,7 @@ namespace StubInstaller.ViewModels
             private set => SetField(ref _overallPercent, value);
         }
 
-        private string _statusMessage = "Please review and accept the terms below.";
+        private string _statusMessage = L.T("Please review and accept the terms below.");
         public string StatusMessage
         {
             get => _statusMessage;
@@ -114,7 +115,8 @@ namespace StubInstaller.ViewModels
 
         // ── Package info ──────────────────────────────────────────────────────
 
-        public string PackageName => _manifest.PackageName;
+        public string PackageName => string.IsNullOrWhiteSpace(_manifest.Title) ? _manifest.PackageName : _manifest.Title;
+        public string? WelcomeText => _manifest.WelcomeText;
         public bool RequiresAdmin => _manifest.RequiresAdmin;
         public int TotalAppCount => Items.Count;
 
@@ -124,7 +126,8 @@ namespace StubInstaller.ViewModels
             get
             {
                 long bytes = Items.Where(i => i.FileSizeBytes > 0).Sum(i => i.FileSizeBytes);
-                return bytes > 0 ? $"{TotalAppCount} app{(TotalAppCount != 1 ? "s" : "")} · {FormatBytes(bytes)}" : $"{TotalAppCount} app{(TotalAppCount != 1 ? "s" : "")}";
+                string apps = L.T(TotalAppCount == 1 ? "1 app" : "{0} apps", TotalAppCount);
+                return bytes > 0 ? $"{apps} · {L.FormatBytes(bytes)}" : apps;
             }
         }
 
@@ -139,11 +142,12 @@ namespace StubInstaller.ViewModels
                     OnPropertyChanged(nameof(SelectionSummary));
                     OnPropertyChanged(nameof(SelectedSizeDisplay));
                     OnPropertyChanged(nameof(InstallButtonLabel));
+                    RelayCommand.RequeryAll(); // Install needs at least one selected app
                 }
             }
         }
 
-        public string SelectionSummary => $"{SelectedCount} of {TotalAppCount} selected";
+        public string SelectionSummary => L.T("{0} of {1} selected", SelectedCount, TotalAppCount);
 
         public string SelectedSizeDisplay
         {
@@ -152,7 +156,7 @@ namespace StubInstaller.ViewModels
                 long bytes = Items
                     .Where(i => i.IsSelected && i.FileSizeBytes > 0)
                     .Sum(i => i.FileSizeBytes);
-                return bytes > 0 ? $" · {FormatBytes(bytes)}" : string.Empty;
+                return bytes > 0 ? $" · {L.FormatBytes(bytes)}" : string.Empty;
             }
         }
 
@@ -164,7 +168,7 @@ namespace StubInstaller.ViewModels
                 long bytes = Items
                     .Where(i => i.IsSelected && i.FileSizeBytes > 0)
                     .Sum(i => i.FileSizeBytes);
-                return bytes > 0 ? $"Install  ({FormatBytes(bytes)})" : "Install";
+                return bytes > 0 ? L.T("Install  ({0})", L.FormatBytes(bytes)) : L.T("Install");
             }
         }
 
@@ -180,15 +184,20 @@ namespace StubInstaller.ViewModels
 
         // ── Constructor ───────────────────────────────────────────────────────
 
-        public MainInstallViewModel(PackageManifest manifest, string tempDir, Dispatcher dispatcher)
+        /// <param name="check">Looks whether an app is installed; tests pass their own.</param>
+        internal MainInstallViewModel(PackageManifest manifest, string tempDir, Dispatcher dispatcher,
+            Func<DetectInfo?, (InstallState State, string? Version)>? check = null,
+            Func<string, CancellationToken, bool>? isMalware = null)
         {
+            _isMalware = isMalware;
+            check ??= InstalledApps.Checker();
             _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
             _tempDir = tempDir ?? throw new ArgumentNullException(nameof(tempDir));
             _dispatcher = dispatcher;
 
             // Build item list from manifest
             foreach (var file in manifest.Files.OrderBy(f => f.InstallOrder))
-                Items.Add(new InstallerItemViewModel(file, tempDir));
+                Items.Add(new InstallerItemViewModel(file, tempDir, check(file.Detect)));
 
             // Watch each item's IsSelected so totals stay in sync
             foreach (var item in Items)
@@ -201,11 +210,17 @@ namespace StubInstaller.ViewModels
             RecalculateTotals();
 
             AcceptDisclaimerCommand = new RelayCommand(
-                _ => { Phase = InstallPhase.Selection; },
+                _ => { Phase = InstallPhase.Selection; StatusMessage = Items.All(i => i.InstallState == InstallState.SameOrNewer)
+                         ? L.T("All apps are installed already. Tick one to install it again.")
+                         : L.T("Choose the apps to install."); },
                 _ => DisclaimerAccepted);
             InstallCommand = new RelayCommand(_ => _ = BeginInstallAsync(),
                                                   _ => Phase == InstallPhase.Selection && SelectedCount > 0);
-            CancelCommand = new RelayCommand(_ => _cts?.Cancel(),
+            CancelCommand = new RelayCommand(_ =>
+                                                  {
+                                                      _cts?.Cancel();
+                                                      StatusMessage = L.T("Cancelling after the current app...");
+                                                  },
                                                   _ => Phase == InstallPhase.Installing);
             SelectAllCommand = new RelayCommand(_ => SetAllSelected(true),
                                                   _ => Phase == InstallPhase.Selection);
@@ -233,90 +248,77 @@ namespace StubInstaller.ViewModels
             if (Phase != InstallPhase.Selection) return;
 
             Phase = InstallPhase.Installing;
-            StatusMessage = "Installing...";
+            StatusMessage = L.T("Installing...");
             _cts = new CancellationTokenSource();
             var ct = _cts.Token;
 
             var toRun = Items.Where(i => i.IsSelected).ToList();
+            var files = toRun.Select(i => _manifest.Files.First(f => f.Name == i.FileName)).ToList();
             int done = 0;
 
-            try
-            {
-                foreach (var item in toRun)
+            StatusMessage = L.T("Your antivirus is checking the files...");
+            var result = await InstallRun.RunAsync(_manifest, _tempDir, files,
+                started: file => Dispatch(() =>
                 {
-                    ct.ThrowIfCancellationRequested();
+                    var item = toRun[done];
+                    item.Status = InstallItemStatus.Installing;
+                    StatusMessage = L.T("Installing {0}... ({1}/{2})", item.DisplayName, done + 1, toRun.Count);
+                    OverallPercent = done * 100 / toRun.Count;
+                }),
+                finished: app => Dispatch(() =>
+                {
+                    var item = toRun[done++];
+                    item.Status = app.Success ? InstallItemStatus.Done : InstallItemStatus.Failed;
+                    item.StatusDetail = ExitCodeClassifier.Describe(app.ExitCode, app.File.InstallType);
+                }),
+                ct, _isMalware);
 
-                    Dispatch(() =>
-                    {
-                        item.Status = InstallItemStatus.Installing;
-                        StatusMessage = $"Installing {item.DisplayName}... ({done + 1}/{toRun.Count})";
-                        OverallPercent = done * 100 / toRun.Count;
-                    });
+            _cts.Dispose();
+            _cts = null;
 
-                    var file = _manifest.Files.First(f => f.Name == item.FileName);
-                    string filePath = System.IO.Path.Combine(_tempDir, file.Name);
-                    var silentArgs = InstallerRunner.ResolveSilentArgs(file, StubLogger.Log);
-
-                    int exitCode = await InstallerRunner.RunSingleInstallerAsync(
-                        file, filePath, silentArgs, _tempDir,
-                        msg => Dispatch(() => StubLogger.Log(msg)),
-                        msg => Dispatch(() => StubLogger.LogError(msg, null)));
-
-                    var result = ExitCodeClassifier.Classify(exitCode);
-                    bool success = ExitCodeClassifier.IsSuccess(result);
-                    bool reboot = result is ExitCodeResult.SuccessRebootRequired
-                                         or ExitCodeResult.SuccessRebootInitiated;
-
-                    Dispatch(() =>
-                    {
-                        item.Status = success ? InstallItemStatus.Done : InstallItemStatus.Failed;
-                        item.StatusDetail = ExitCodeClassifier.Describe(exitCode);
-                        if (reboot) RebootRequired = true;
-                    });
-
-                    done++;
+            Dispatch(() =>
+            {
+                if (result.Malware != null)
+                {
+                    var flagged = toRun.First(i => i.FileName == result.Malware.Name);
+                    (flagged.Status, flagged.StatusDetail) = (InstallItemStatus.Failed, L.T("Flagged by your antivirus"));
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                Dispatch(() =>
-                {
-                    // Mark remaining waiting items as skipped
-                    foreach (var item in Items.Where(i => i.Status == InstallItemStatus.Waiting
-                                                       || i.Status == InstallItemStatus.Installing))
-                        item.Status = InstallItemStatus.Skipped;
-                    StatusMessage = "Installation cancelled.";
-                });
-            }
-            finally
-            {
-                _cts.Dispose();
-                _cts = null;
+                // The chosen apps that did not run
+                var left = toRun.Where(i => i.Status == InstallItemStatus.Waiting).ToList();
+                foreach (var item in left) item.Status = InstallItemStatus.Skipped;
+                _heldBack = result.StoppedBy != null || result.Malware != null ? left : [];
 
+                if (result.RebootRequired) RebootRequired = true;
                 bool anyFailed = Items.Any(i => i.Status == InstallItemStatus.Failed);
-                bool allDone = Items.Where(i => i.IsSelected)
-                                      .All(i => i.Status is InstallItemStatus.Done
-                                                          or InstallItemStatus.Failed
-                                                          or InstallItemStatus.Skipped);
-
-                Dispatch(() =>
-                {
-                    InstallSucceeded = !anyFailed;
-                    OverallPercent = 100;
-                    Phase = InstallPhase.Complete;
-                    StatusMessage = anyFailed
-                        ? "Completed with errors — see details below."
-                        : RebootRequired
-                            ? "All apps installed. A restart is required to complete setup."
-                            : "All apps installed successfully.";
-                });
-            }
+                int skipped = Items.Count(i => i.Status == InstallItemStatus.Skipped); // a retry leaves those of an earlier Cancel
+                InstallSucceeded = !anyFailed && !result.Cancelled && skipped == 0;
+                OverallPercent = 100;
+                Phase = InstallPhase.Complete;
+                StatusMessage = result.Cancelled
+                    ? L.T("Installation cancelled. {0} of {1} apps were processed.", result.Done, toRun.Count)
+                    : result.Malware != null
+                    ? L.T("Your antivirus flagged {0}, so the installation was stopped.", result.Malware.ResolvedDisplayName)
+                    : result.StoppedBy != null
+                    ? L.T("{0} did not install, so the apps after it were not started.", result.StoppedBy.ResolvedDisplayName)
+                    : anyFailed
+                    ? L.T("Completed with errors — see the log for details.")
+                    : skipped > 0
+                    ? L.T("The other apps are installed, {0} skipped.", skipped)
+                    : RebootRequired
+                        ? L.T("All apps installed. A restart is required to complete setup.")
+                        : L.T("All apps installed successfully.");
+            });
         }
+
+        private readonly Func<string, CancellationToken, bool>? _isMalware;
+
+        /// <summary>Apps that did not start because of another one: a "must work" app failed, or one was flagged. A retry runs them too.</summary>
+        private List<InstallerItemViewModel> _heldBack = [];
 
         private async Task RetryFailedAsync()
         {
             // Reset failed items back to Waiting and re-select them
-            foreach (var item in Items.Where(i => i.Status == InstallItemStatus.Failed))
+            foreach (var item in Items.Where(i => i.Status == InstallItemStatus.Failed).Concat(_heldBack).ToList())
             {
                 item.Status = InstallItemStatus.Waiting;
                 item.StatusDetail = string.Empty;
@@ -350,15 +352,6 @@ namespace StubInstaller.ViewModels
             else
                 _dispatcher.Invoke(action);
         }
-
-        private static string FormatBytes(long bytes)
-        {
-            if (bytes <= 0) return "0 B";
-            string[] u = { "B", "KB", "MB", "GB" };
-            double v = bytes; int i = 0;
-            while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
-            return $"{v:0.#} {u[i]}";
-        }
     }
 
     // Minimal RelayCommand — same pattern as PackItPro, avoids a dependency on it
@@ -373,11 +366,16 @@ namespace StubInstaller.ViewModels
             _canExecute = canExecute;
         }
 
+        private static event EventHandler? Requery;
+
         public event EventHandler? CanExecuteChanged
         {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
+            add => Requery += value;
+            remove => Requery -= value;
         }
+
+        /// <summary>Makes every bound button ask CanExecute again. Call on the UI thread.</summary>
+        internal static void RequeryAll() => Requery?.Invoke(null, EventArgs.Empty);
 
         public bool CanExecute(object? p) => _canExecute?.Invoke(p) ?? true;
         public void Execute(object? p) => _execute(p);

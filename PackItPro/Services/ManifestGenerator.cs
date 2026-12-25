@@ -25,13 +25,14 @@ namespace PackItPro.Services
         /// <summary>
         /// A file path paired with optional user-supplied custom args, note, and VirusTotal result.
         /// CustomArgs override the auto-detected silent arguments when non-empty.
-        /// Notes are written into the manifest JSON and visible to the stub UI.
+        /// Options.Note is written into the manifest JSON and visible to the stub UI.
         /// </summary>
         public record FileEntry(
             string Path,
             string? CustomArgs = null,
-            string? Notes = null,
-            string? ScanResult = null);
+            string? ScanResult = null,
+            Models.AppOptions? Options = null,
+            Models.AppSource? Source = null);
 
         /// <summary>
         /// Primary overload — preserves per-file Notes, scan results, and shortcuts.
@@ -41,19 +42,20 @@ namespace PackItPro.Services
             string packageName,
             bool requiresAdmin,
             bool includeWingetUpdateScript = false,
-            List<Models.ShortcutEntry>? shortcuts = null)
+            List<Models.ShortcutEntry>? shortcuts = null,
+            string? title = null,
+            string? welcomeText = null)
         {
             var manifestFiles = files
-                .OrderBy(f => f.Path)
                 .Select((entry, index) =>
                 {
                     var (type, source) = DetectInstallTypeWithSource(entry.Path);
 
                     // Office Click-to-Run: auto-inject a warning note so the user knows
                     // Office installs in the background long after the stub exits.
-                    string? resolvedNotes = type == "office-c2r" && string.IsNullOrWhiteSpace(entry.Notes)
+                    string? resolvedNotes = type == "office-c2r" && string.IsNullOrWhiteSpace(entry.Options?.Note)
                         ? "WARNING: Office installs in the background after this exits. Allow 10-30 min after stub closes."
-                        : (string.IsNullOrWhiteSpace(entry.Notes) ? null : entry.Notes.Trim());
+                        : (string.IsNullOrWhiteSpace(entry.Options?.Note) ? null : entry.Options.Note.Trim());
 
                     // If the user supplied custom args, use those verbatim (split on whitespace).
                     // Otherwise fall back to auto-detection as before.
@@ -73,7 +75,10 @@ namespace PackItPro.Services
                         CustomArgs = string.IsNullOrWhiteSpace(entry.CustomArgs) ? null : entry.CustomArgs.Trim(),
                         RequiresAdmin = DetectRequiresAdmin(entry.Path),
                         InstallOrder = index,
-                        TimeoutMinutes = GetDefaultTimeout(entry.Path),
+                        TimeoutMinutes = GetDefaultTimeout(type, entry.Path),
+                        Optional = entry.Options?.Optional == true ? true : null,
+                        MustWork = entry.Options?.MustWork == true ? true : null,
+                        Detect = GetDetectInfo(entry),
                     };
                 })
                 .ToList();
@@ -102,6 +107,8 @@ namespace PackItPro.Services
             var manifest = new PackageManifest
             {
                 PackageName = packageName,
+                Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim(),
+                WelcomeText = string.IsNullOrWhiteSpace(welcomeText) ? null : welcomeText.Trim(),
                 Files = manifestFiles,
                 RequiresAdmin = requiresAdmin,
                 Cleanup = true,
@@ -112,17 +119,17 @@ namespace PackItPro.Services
             return JsonSerializer.Serialize(manifest, WriteOptions);
         }
 
-        /// <summary>
-        /// Backward-compatible overload for callers that don't have Notes or shortcuts.
-        /// </summary>
-        public static string Generate(
-            List<string> filePaths,
-            string packageName,
-            bool requiresAdmin,
-            bool includeWingetUpdateScript = false)
+        /// <summary>How the installer finds the app on the other PC. Null when nothing certain is known: names are never compared.</summary>
+        private static DetectInfo? GetDetectInfo(FileEntry entry)
         {
-            var entries = filePaths.Select(p => new FileEntry(p)).ToList();
-            return Generate(entries, packageName, requiresAdmin, includeWingetUpdateScript);
+            var msi = MsiInfo.Read(entry.Path);
+            string? product = msi?.ProductCode ?? entry.Source?.ProductCode;
+            return product == null && msi?.UpgradeCode == null ? null : new DetectInfo
+            {
+                ProductCode = product,
+                UpgradeCode = msi?.UpgradeCode,
+                Version = msi?.ProductVersion ?? entry.Source?.Version,
+            };
         }
 
         /// <summary>Returns just the install type string (for callers that don't need the source).</summary>
@@ -144,6 +151,7 @@ namespace PackItPro.Services
                 ".appx" => ("appx", "extension"),
                 ".appxbundle" => ("appx", "extension"),
                 ".msix" => ("msix", "extension"),
+                ".msixbundle" => ("msix", "extension"),
                 ".exe" => DetectExeType(filePath),
                 _ => ("file", "extension"),
             };
@@ -156,9 +164,7 @@ namespace PackItPro.Services
 
         private static (string Type, string Source) DetectExeType(string filePath)
         {
-            // Pass 0: PE structure analysis via PeDetector.
-            // Catches Inno/NSIS/Burn from section headers and resource directories —
-            // more reliable than byte scanning for packed or large installers.
+            // Pass 0: names of the sections
             var peResult = PeDetector.TryDetect(filePath);
             if (peResult.HasValue) return peResult.Value;
 
@@ -203,7 +209,8 @@ namespace PackItPro.Services
                     return ("jdk", "header");
 
                 if (all.Contains("WEBVIEW2") || all.Contains("EDGEWEBVIEW") ||
-                    all.Contains("MICROSOFT EDGE WEBVIEW"))
+                    all.Contains("MICROSOFT EDGE WEBVIEW") ||
+                    all.Contains("MICROSOFT EDGE UPDATE")) // what the real WebView2 setup calls itself
                     return ("edgewebview2", "header");
 
                 if (all.Contains("VISUAL C++") || all.Contains("VCREDIST") ||
@@ -365,14 +372,14 @@ namespace PackItPro.Services
             "dxcab" => new[] { "/Q", "/T:{tempdir}" },
             "dxweb" => new[] { "/Q" },
             "jdk" => new[] { "/s" },
-            "edgewebview2" => new[] { "--silent", "--system-level" },
+            "edgewebview2" => new[] { "/silent", "/install" },
             "vcredist" => new[] { "/ai", "/gm2" },
             "vcredist-ms" => new[] { "/install", "/quiet", "/norestart" },
             _ => null,
         };
 
         /// <summary>
-        /// Detects whether an EXE requests administrator rights via its embedded
+        /// Detects whether a file needs administrator rights: Windows Installer files, and programs that ask in their
         /// UAC application manifest (requireAdministrator / highestAvailable).
         /// Never throws — returns false on any read error.
         /// </summary>
@@ -380,22 +387,20 @@ namespace PackItPro.Services
         {
             try
             {
-                ReadOnlyMemory<byte> data = ReadHeader(filePath, ScanSize);
-                if (data.IsEmpty) return false;
-                var span = data.Span;
-                if (ContainsAscii(span, "requireAdministrator")) return true;
-                if (ContainsAscii(span, "highestAvailable")) return true;
-                if (ContainsAscii(span, "level=\"requireAdministrator\"")) return true;
-                if (ContainsAscii(span, "level=\"highestAvailable\"")) return true;
-                return false;
+                // The installer runs every one of these as administrator, so the package asks once at the start.
+                if (Path.GetExtension(filePath).ToLowerInvariant() is ".msi" or ".msp") return true;
+
+                if (PeDetector.ReadManifest(filePath) is { } manifest)
+                    return manifest.Contains("requireAdministrator") || manifest.Contains("highestAvailable");
+
+                // A file that Windows cannot load, such as a damaged one.
+                var span = ReadHeader(filePath, ScanSize).Span;
+                return ContainsAscii(span, "requireAdministrator") || ContainsAscii(span, "highestAvailable");
             }
             catch { return false; }
         }
 
-        private static int GetDefaultTimeout(string filePath) =>
-            GetDefaultTimeoutForType(DetectInstallType(filePath), filePath);
-
-        private static int GetDefaultTimeoutForType(string installType, string filePath)
+        private static int GetDefaultTimeout(string installType, string filePath)
         {
             if (installType == "office-c2r") return 5;
             if (installType == "dxcab") return 5;
@@ -493,6 +498,15 @@ namespace PackItPro.Services
         [JsonPropertyName("packageName")]
         public string PackageName { get; set; } = "MySoftwareBundle";
 
+        /// <summary>Shown in the package window instead of the package name.</summary>
+        [JsonPropertyName("title")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("welcomeText")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? WelcomeText { get; set; }
+
         [JsonPropertyName("version")]
         public string Version { get; set; } = "1.0";
 
@@ -577,7 +591,39 @@ namespace PackItPro.Services
             [JsonPropertyName("scanResult")]
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
             public string? ScanResult { get; set; }
+
+            /// <summary>Starts unticked.</summary>
+            [JsonPropertyName("optional")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public bool? Optional { get; set; }
+
+            /// <summary>When it fails, the apps after it are not installed.</summary>
+            [JsonPropertyName("mustWork")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public bool? MustWork { get; set; }
+
+            [JsonPropertyName("detect")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public DetectInfo? Detect { get; set; }
         }
+
+    /// <summary>How Windows lists the app once it is installed.</summary>
+    public class DetectInfo
+    {
+        /// <summary>Name of the key under "Uninstall" in the registry; for an .msi its product code.</summary>
+        [JsonPropertyName("productCode")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ProductCode { get; set; }
+
+        /// <summary>The same for all versions of an .msi.</summary>
+        [JsonPropertyName("upgradeCode")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? UpgradeCode { get; set; }
+
+        [JsonPropertyName("version")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Version { get; set; }
+    }
 
     /// <summary>
     /// Describes a Windows shortcut (.lnk) the stub creates after all

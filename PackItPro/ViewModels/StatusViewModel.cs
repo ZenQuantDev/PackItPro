@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/StatusViewModel.cs
+using PackItPro.Localization;
 using System;
 using System.ComponentModel;
 
@@ -6,13 +7,12 @@ namespace PackItPro.ViewModels
 {
     public class StatusViewModel : INotifyPropertyChanged
     {
-        private string _message = "Ready to pack files. Add files to continue.";
+        private string _message = L.T("Ready to pack files. Add files to continue.");
         private double _progressPercentage = 0.0;
         private bool _isPacking = false;
         private bool _isScanning = false;
         private bool _isSuccess = false;
         private string _operationName = "Idle";
-        private DateTime? _operationStartTime;
 
         // ── Properties ────────────────────────────────────────────────
 
@@ -64,15 +64,6 @@ namespace PackItPro.ViewModels
             set { _operationName = value; OnPropertyChanged(); }
         }
 
-        /// <summary>
-        /// How many seconds the current (or last) operation has been running.
-        /// Useful for "Elapsed: 12s" labels in the UI.
-        /// </summary>
-        public int ElapsedSeconds =>
-            _operationStartTime.HasValue
-                ? (int)(DateTime.Now - _operationStartTime.Value).TotalSeconds
-                : 0;
-
         // ── Status setters ────────────────────────────────────────────
 
         /// <summary>
@@ -80,17 +71,16 @@ namespace PackItPro.ViewModels
         /// Call this when the user starts a NEW operation (e.g. adds files),
         /// NOT after a successful completion — use SetStatusSuccess() for that.
         /// </summary>
-        public void SetStatusReady()
+        public void SetStatusReady(string? message = null)
         {
             OperationName = "Idle";
-            Message = "Ready to create .exe package";
+            Message = message ?? L.T("Ready to create .exe package");
             // FIX: Do NOT reset ProgressPercentage here.
             // Resetting in the finally block caused the bar to flash 100% → 0%.
             // Progress resets when SetStatusPacking/Scanning begins a new run.
             IsPacking = false;
             IsScanning = false;
             IsSuccess = false;
-            _operationStartTime = null;
         }
 
         /// <summary>
@@ -104,30 +94,27 @@ namespace PackItPro.ViewModels
             IsSuccess = true;
             OperationName = "Done";
             ProgressPercentage = 100;
-            Message = message ?? "Completed successfully!";
-            _operationStartTime = null;
+            Message = message ?? L.T("Completed successfully!");
         }
 
         public void SetStatusScanning()
         {
             OperationName = "Scanning";
-            Message = "Scanning files with VirusTotal...";
+            Message = L.T("Scanning files with VirusTotal...");
             ProgressPercentage = 0;        // FIX: reset at START of operation
             IsScanning = true;
             IsPacking = false;
             IsSuccess = false;
-            _operationStartTime = DateTime.Now;
         }
 
         public void SetStatusPacking()
         {
             OperationName = "Packing";
-            Message = "Creating .exe package...";
+            Message = L.T("Creating .exe package...");
             ProgressPercentage = 0;        // FIX: reset at START of operation
             IsPacking = true;
             IsScanning = false;
             IsSuccess = false;
-            _operationStartTime = DateTime.Now;
         }
 
         // ── INotifyPropertyChanged ────────────────────────────────────

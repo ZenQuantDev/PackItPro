@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/MainViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Services;
 using PackItPro.ViewModels.CommandHandlers;
 using System;
@@ -28,8 +29,7 @@ namespace PackItPro.ViewModels
 
         #region Fields
 
-        private readonly string _appDataDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PackItPro");
+        private readonly string _appDataDir = AppPaths.DataDir;
         private readonly string _cacheFilePath;
         private readonly string _trustStorePath;
         // Single source of truth — AppConstants.ExecutableExtensions.
@@ -44,6 +44,7 @@ namespace PackItPro.ViewModels
         private readonly HttpClient _httpClient;
         private readonly UpdateService _updateService;
         private bool _isInitialized;
+        internal bool IsInitialized => _isInitialized;
         private bool _disposed;
 
         #endregion
@@ -68,6 +69,8 @@ namespace PackItPro.ViewModels
         private HelpHandler? _helpHandler;
         private ApplicationHandler? _applicationHandler;
         private MarkTrustCommandHandler? _markTrustHandler;
+        private WingetHandler? _wingetHandler;
+        internal ProjectHandler Project { get; }
 
         #endregion
 
@@ -83,6 +86,20 @@ namespace PackItPro.ViewModels
         public ICommand BrowseFilesCommand => _fileOperationsHandler?.BrowseFilesCommand ?? NullCommand;
         public ICommand ClearAllFilesCommand => _fileOperationsHandler?.ClearAllFilesCommand ?? NullCommand;
         public ICommand ExportListCommand => _fileOperationsHandler?.ExportListCommand ?? NullCommand;
+
+        // Projects
+        public ICommand OpenProjectCommand => Project.OpenCommand;
+        public ICommand SaveProjectCommand => Project.SaveCommand;
+        public ICommand SaveProjectAsCommand => Project.SaveAsCommand;
+
+        /// <summary>The name of the open project, then the name of the app.</summary>
+        public string WindowTitle => Project.CurrentPath is { } path
+            ? $"{Path.GetFileNameWithoutExtension(path)} - PackItPro"
+            : L.T("PackItPro - Secure Package Builder");
+
+        // winget
+        public ICommand AddFromWingetCommand => _wingetHandler?.AddFromWingetCommand ?? NullCommand;
+        public ICommand CheckInstallersCommand => _wingetHandler?.CheckInstallersCommand ?? NullCommand;
 
         // Settings
         public ICommand SetOutputLocationCommand => _settingsHandler?.SetOutputLocationCommand ?? NullCommand;
@@ -113,6 +130,8 @@ namespace PackItPro.ViewModels
         public ICommand SetThemeDarkCommand { get; }
         public ICommand SetThemeLightCommand { get; }
         public ICommand OpenThemesFolderCommand { get; }
+        /// <summary>Parameter: the language code, empty for the language of Windows.</summary>
+        public ICommand SetLanguageCommand { get; }
 
         // Shortcuts
         public ICommand AddShortcutCommand { get; }
@@ -129,8 +148,7 @@ namespace PackItPro.ViewModels
             _trustStorePath = Path.Combine(_appDataDir, "trusted_hashes.json");
             EnsureAppDataDirectoryExists();
 
-            var logPath = Path.Combine(_appDataDir, "packitpro.log");
-            _logService = new FileLogService(logPath);
+            _logService = LogService.Instance;
 
             _httpClient = new HttpClient();
             _updateService = new UpdateService(_httpClient);
@@ -141,18 +159,32 @@ namespace PackItPro.ViewModels
             Status = new StatusViewModel();
             Error = new ErrorViewModel();
             Shortcuts = new ShortcutListViewModel();
+            Project = new ProjectHandler(FileList, Settings, Shortcuts, Status, Error, _logService);
+            Project.CurrentPathChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
 
             // Initialize theme commands
-            ToggleThemeCommand = new RelayCommand(_ => ThemeService.Toggle());
-            SetThemeDarkCommand = new RelayCommand(_ => ThemeService.Apply(AppTheme.Dark));
-            SetThemeLightCommand = new RelayCommand(_ => ThemeService.Apply(AppTheme.Light));
+            ToggleThemeCommand = new RelayCommand(_ => Settings.ThemeName = ThemeService.IsDark ? "Light" : "Dark");
+            SetThemeDarkCommand = new RelayCommand(_ => Settings.ThemeName = "Dark");
+            SetThemeLightCommand = new RelayCommand(_ => Settings.ThemeName = "Light");
+            SetLanguageCommand = new RelayCommand(code => Settings.Language = code as string ?? "");
+            L.Live.PropertyChanged += OnLanguageChanged;
             OpenThemesFolderCommand = new RelayCommand(_ => ThemeService.OpenThemesFolder());
 
             // Initialize shortcut commands
             AddShortcutCommand = new RelayCommand(_ => Shortcuts.AddBlank());
-            ManageShortcutsCommand = new RelayCommand(_ => ShowShortcutsWindow());
+            ManageShortcutsCommand = new AsyncRelayCommand(_ => ShowShortcutsWindowAsync());
 
             _logService.Info("MainViewModel constructed");
+        }
+
+        /// <summary>The texts that view models put together; those in the windows follow by themselves.</summary>
+        private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            FileList.RefreshTexts();
+            Summary.RefreshTexts();
+            OnPropertyChanged(nameof(WindowTitle));
+            foreach (var shortcut in Shortcuts.Items) shortcut.RefreshTexts();
+            if (!Status.IsBusy && !Status.IsSuccess) Status.SetStatusReady();
         }
 
         private void EnsureAppDataDirectoryExists()
@@ -174,6 +206,8 @@ namespace PackItPro.ViewModels
                 await Settings.LoadSettingsAsync();
                 _logService.Info("Settings loaded");
 
+                L.Use(Settings.Language);
+
                 // Apply the saved theme preference
                 ThemeService.ApplyFromSettings(Settings.ThemeName);
                 _logService.Info($"Theme: {Settings.ThemeName}");
@@ -183,6 +217,7 @@ namespace PackItPro.ViewModels
                 _logService.Info("VirusTotal initialized");
 
                 _trustStore = new TrustStore(_trustStorePath);
+                _trustStore.Untrusted += FileList.ForgetTrust;
                 await _trustStore.LoadAsync(_logService);
                 _logService.Info("TrustStore initialized");
 
@@ -195,19 +230,20 @@ namespace PackItPro.ViewModels
 
                 // Silent background update check -- never blocks startup.
                 // Shows UpdateAvailableWindow only if a newer version exists.
-                _ = _helpHandler!.CheckForUpdatesOnStartupAsync();
+                if (!AppPaths.KeepsToDataDir) _ = _helpHandler!.CheckForUpdatesOnStartupAsync();
             }
             catch (Exception ex)
             {
                 _logService.Error("Initialization failed", ex);
-                Status.Message = "Failed to initialize";
-                Error.ShowErrorAsync("App failed to initialize. See logs.", retryActionAsync: InitializeAsync);
+                Status.Message = L.T("Failed to initialize");
+                Error.ShowErrorAsync(L.T("App failed to initialize. See logs."), retryActionAsync: InitializeAsync);
             }
         }
 
         private void InitializeHandlers()
         {
-            _packagingHandler = new PackagingCommandHandler(FileList, Settings, Status, Error, _logService, Shortcuts);
+            _packagingHandler = new PackagingCommandHandler(FileList, Settings, Status, Error, _logService, Shortcuts) { HasProject = () => Project.CurrentPath != null };
+            _wingetHandler = new WingetHandler(new WingetClient(), FileList, Status, Error, _logService);
 
             // FIX #2/#3: Pass _trustStore so the handler can skip trusted files
             //            before making any VirusTotal API call.
@@ -224,20 +260,16 @@ namespace PackItPro.ViewModels
             _logService.Info("All handlers initialized");
         }
 
-        private void ShowShortcutsWindow()
+        private async Task ShowShortcutsWindowAsync()
         {
             try
             {
-                var window = new PackItPro.Views.ShortcutsManagerWindow(Shortcuts)
-                {
-                    Owner = System.Windows.Application.Current?.MainWindow
-                };
-                window.ShowDialog();
+                await new PackItPro.Views.ShortcutsManagerWindow(Shortcuts).ShowModalAsync<object>(null);
             }
             catch (Exception ex)
             {
                 _logService.Error("Failed to open shortcuts manager", ex);
-                Error.ShowError("Could not open Shortcuts Manager. See logs for details.");
+                Error.ShowError(L.T("Could not open Shortcuts Manager. See logs for details."));
             }
         }
 
@@ -248,6 +280,8 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(BrowseFilesCommand));
             OnPropertyChanged(nameof(ClearAllFilesCommand));
             OnPropertyChanged(nameof(ExportListCommand));
+            OnPropertyChanged(nameof(AddFromWingetCommand));
+            OnPropertyChanged(nameof(CheckInstallersCommand));
             OnPropertyChanged(nameof(SetOutputLocationCommand));
             OnPropertyChanged(nameof(SetVirusApiKeyCommand));
             OnPropertyChanged(nameof(DeleteVirusApiKeyCommand));
@@ -274,12 +308,15 @@ namespace PackItPro.ViewModels
             _logService.Info("All command bindings refreshed");
         }
 
+        internal Task StopPackingAsync() => _packagingHandler?.StopAsync() ?? Task.CompletedTask;
+
         protected virtual void Dispose(bool disposing)
         {
             if (_disposed) return;
             if (disposing)
             {
                 _logService.Info("Disposing MainViewModel...");
+                L.Live.PropertyChanged -= OnLanguageChanged;
                 _packagingHandler?.Dispose();
                 _virusTotalHandler?.Dispose();
                 _fileOperationsHandler?.Dispose();
@@ -287,9 +324,9 @@ namespace PackItPro.ViewModels
                 _helpHandler?.Dispose();
                 _applicationHandler?.Dispose();
                 _markTrustHandler?.Dispose();
+                _wingetHandler?.Dispose();
                 FileList?.Dispose();
                 Summary?.Dispose();
-                Settings?.Dispose();
                 _virusTotalClient?.Dispose();
                 _httpClient?.Dispose();
             }

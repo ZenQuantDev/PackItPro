@@ -1,12 +1,13 @@
 ﻿// PackItPro/ViewModels/ShortcutListViewModel.cs
+using PackItPro.Localization;
 using PackItPro.Models;
+using PackItPro.Services;
 using PackItPro.Views;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels
@@ -62,6 +63,19 @@ namespace PackItPro.ViewModels
         /// <summary>Removes all shortcuts from the list.</summary>
         public void Clear() => _items.Clear();
 
+        /// <summary>Replaces the list with the shortcuts of a project.</summary>
+        public void Load(System.Collections.Generic.IEnumerable<ShortcutEntry> entries)
+        {
+            _items.Clear();
+            foreach (var entry in entries)
+            {
+                AddBlankInternal();
+                var row = _items[^1];
+                (row.Name, row.TargetPath, row.Arguments, row.Description, row.Location) =
+                    (entry.Name, entry.TargetPath, entry.Arguments, entry.Description, entry.Location);
+            }
+        }
+
         /// <summary>Public method to add a blank shortcut row from external commands.</summary>
         public void AddBlank()
         {
@@ -76,7 +90,7 @@ namespace PackItPro.ViewModels
             
             // Assign a RemoveCommand that shows a confirmation dialog
             // This prevents accidental deletion for keyboard users
-            vm.RemoveCommand = new RelayCommand(_ =>
+            vm.RemoveCommand = new AsyncRelayCommand(async _ =>
             {
                 // Only show confirmation if the shortcut has been filled in
                 bool hasContent = !string.IsNullOrWhiteSpace(vm.Name) ||
@@ -85,12 +99,12 @@ namespace PackItPro.ViewModels
                 if (hasContent)
                 {
                     // User filled in data — show confirmation before deleting
-                    bool confirmed = ConfirmDialog.Show(
-                        Application.Current?.MainWindow,
-                        title: "Delete Shortcut",
-                        message: $"Remove '{vm.Name.Trim()}' from the list?",
-                        confirmLabel: "Delete",
-                        cancelLabel: "Cancel",
+                    bool confirmed = await ConfirmDialog.ShowAsync(
+                        Dialogs.Owner,
+                        title: L.T("Delete Shortcut"),
+                        message: L.T("Remove '{0}' from the list?", vm.Name.Trim()),
+                        confirmLabel: L.T("Delete"),
+                        cancelLabel: L.T("Cancel"),
                         kind: ConfirmDialog.Kind.Warning);
                     
                     if (!confirmed) return; // User cancelled

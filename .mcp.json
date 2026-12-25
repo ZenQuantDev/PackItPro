@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "packitpro-dev": {
+      "command": "dotnet",
+      "args": ["run", "--project", "tools/PackItPro.DevMcp", "--", "--home", ".dev-scratch"]
+    }
+  }
+}

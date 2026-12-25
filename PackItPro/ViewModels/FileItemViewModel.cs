@@ -3,41 +3,37 @@
 // The "Notes" field was informational only. CustomArgs lets the user override
 // the auto-detected silent arguments per file. The stub uses these in preference
 // to the auto-detected ones when present.
+using PackItPro.Localization;
+using Material.Icons;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using System.Windows.Media;
 using PackItPro.Models;
 
 namespace PackItPro.ViewModels
 {
     public class FileItemViewModel : INotifyPropertyChanged
     {
-        private static readonly SolidColorBrush FallbackBrush =
-            Frozen(new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B)));
-
-        private sealed record FileTypeInfo(string Icon, SolidColorBrush Badge);
-        private static SolidColorBrush Frozen(SolidColorBrush b) { b.Freeze(); return b; }
-
-        private static readonly Dictionary<string, FileTypeInfo> ExtensionMap =
+        private static readonly Dictionary<string, MaterialIconKind> Icons =
             new(System.StringComparer.OrdinalIgnoreCase)
             {
-                [".exe"] = new("⚙️", Frozen(new SolidColorBrush(Color.FromRgb(0x63, 0x66, 0xF1)))),
-                [".msi"] = new("📦", Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81)))),
-                [".msp"] = new("🩹", Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81)))),
-                [".dll"] = new("🔧", Frozen(new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)))),
-                [".bat"] = new("📜", Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x5C, 0xF6)))),
-                [".cmd"] = new("📜", Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x5C, 0xF6)))),
-                [".ps1"] = new("💻", Frozen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)))),
-                [".vbs"] = new("📝", Frozen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)))),
-                [".jar"] = new("☕", Frozen(new SolidColorBrush(Color.FromRgb(0xFB, 0x92, 0x3C)))),
-                [".zip"] = new("🗜️", Frozen(new SolidColorBrush(Color.FromRgb(0xEC, 0x48, 0x99)))),
-                [".7z"] = new("🗜️", Frozen(new SolidColorBrush(Color.FromRgb(0xEC, 0x48, 0x99)))),
-                [".rar"] = new("🗜️", Frozen(new SolidColorBrush(Color.FromRgb(0xEC, 0x48, 0x99)))),
-                [".msix"] = new("📦", Frozen(new SolidColorBrush(Color.FromRgb(0x06, 0xB6, 0xD4)))),
-                [".appx"] = new("📦", Frozen(new SolidColorBrush(Color.FromRgb(0x06, 0xB6, 0xD4)))),
+                [".exe"] = MaterialIconKind.ApplicationCogOutline,
+                [".msi"] = MaterialIconKind.PackageVariantClosed,
+                [".msp"] = MaterialIconKind.PackageUp,
+                [".dll"] = MaterialIconKind.PuzzleOutline,
+                [".bat"] = MaterialIconKind.ScriptTextOutline,
+                [".cmd"] = MaterialIconKind.ScriptTextOutline,
+                [".ps1"] = MaterialIconKind.Powershell,
+                [".vbs"] = MaterialIconKind.ScriptTextOutline,
+                [".jar"] = MaterialIconKind.LanguageJava,
+                [".zip"] = MaterialIconKind.ZipBoxOutline,
+                [".7z"] = MaterialIconKind.ZipBoxOutline,
+                [".rar"] = MaterialIconKind.ZipBoxOutline,
+                [".msix"] = MaterialIconKind.PackageVariantClosed,
+                [".appx"] = MaterialIconKind.PackageVariantClosed,
             };
 
         // ── Backing fields ────────────────────────────────────────────────────
@@ -50,8 +46,6 @@ namespace PackItPro.ViewModels
         private int _totalScans;
         private int _installOrder;
         private bool _isTrustedFalsePositive;
-        private bool _flaggedByTrustedEngine;
-        private string? _trustedEngineName;
 
         /// <summary>
         /// Optional custom silent install arguments entered by the user.
@@ -76,9 +70,7 @@ namespace PackItPro.ViewModels
             {
                 _filePath = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(FileIcon));
                 OnPropertyChanged(nameof(FileTypeIcon));
-                OnPropertyChanged(nameof(FileTypeBadgeColor));
             }
         }
 
@@ -94,6 +86,7 @@ namespace PackItPro.ViewModels
             set
             {
                 _status = value;
+                if (value is FileStatusEnum.Pending or FileStatusEnum.ScanFailed) Positives = TotalScans = 0; // those of an earlier scan
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(StatusDisplay));
             }
@@ -110,6 +103,9 @@ namespace PackItPro.ViewModels
             get => _totalScans;
             set { _totalScans = value; OnPropertyChanged(); }
         }
+
+        /// <summary>SHA-256 of the content that VirusTotal checked.</summary>
+        public string? ScannedHash { get; set; }
 
         public int InstallOrder
         {
@@ -134,6 +130,35 @@ namespace PackItPro.ViewModels
             }
         }
 
+        private AppOptions _options = AppOptions.None;
+
+        /// <summary>The choices of the "App options" window.</summary>
+        public AppOptions Options
+        {
+            get => _options;
+            set
+            {
+                _options = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasOptions));
+                OnPropertyChanged(nameof(OptionsText));
+            }
+        }
+
+        public bool HasOptions => Options != AppOptions.None;
+
+        /// <summary>The tooltip of the options button.</summary>
+        public string OptionsText => string.Join("\n", new[]
+        {
+            L.T("App options…"),
+            Options.Optional ? L.T("Optional: starts unticked") : null,
+            Options.MustWork ? L.T("Must work: if it fails, the rest is not installed") : null,
+            Options.Note,
+        }.Where(t => !string.IsNullOrEmpty(t)));
+
+        /// <summary>Set for installers that came from winget.</summary>
+        public AppSource? Source { get; set; }
+
         /// <summary>True when the user has provided custom args for this file.</summary>
         public bool HasCustomArgs => !string.IsNullOrWhiteSpace(_customArgs);
 
@@ -151,16 +176,13 @@ namespace PackItPro.ViewModels
             }
         }
 
-        public bool FlaggedByTrustedEngine
-        {
-            get => _flaggedByTrustedEngine;
-            set { _flaggedByTrustedEngine = value; OnPropertyChanged(); }
-        }
+        private string? _flaggedBy;
 
-        public string? TrustedEngineName
+        /// <summary>The well-known engine that found something. Such a file cannot be marked as trusted.</summary>
+        public string? FlaggedBy
         {
-            get => _trustedEngineName;
-            set { _trustedEngineName = value; OnPropertyChanged(); OnPropertyChanged(nameof(TrustTooltip)); }
+            get => _flaggedBy;
+            set { _flaggedBy = value; OnPropertyChanged(); OnPropertyChanged(nameof(TrustTooltip)); }
         }
 
         // ── Computed display ──────────────────────────────────────────────────
@@ -169,45 +191,33 @@ namespace PackItPro.ViewModels
         {
             get
             {
-                if (FlaggedByTrustedEngine) return $"⚠ MALWARE ({TrustedEngineName})";
-                if (IsTrustedFalsePositive) return "✓ Trusted (FP)";
-                return Status.ToString();
+                if (IsTrustedFalsePositive) return L.T("Trusted (FP)");
+                return L.T(Status.ToString());
             }
         }
 
-        public string TrustTooltip
+        public string? TrustTooltip
         {
             get
             {
-                if (FlaggedByTrustedEngine)
-                    return $"Flagged by {TrustedEngineName} — considered real malware. Cannot be overridden.";
                 if (IsTrustedFalsePositive)
-                    return "Marked as trusted false positive. Will be included in package.";
-                return "";
+                    return L.T("Marked as trusted false positive. Will be included in package.");
+                if (FlaggedBy != null)
+                    return L.T("Flagged by {0}, a well-known scanner. This file cannot be marked as trusted.", FlaggedBy);
+                return null;
             }
         }
 
-        public string FileIcon => FileTypeIcon;
-
-        public string FileTypeIcon
+        /// <summary>After a change of the language.</summary>
+        public void RefreshTexts()
         {
-            get
-            {
-                if (string.IsNullOrEmpty(FilePath)) return "📄";
-                var ext = Path.GetExtension(FilePath);
-                return ExtensionMap.TryGetValue(ext, out var info) ? info.Icon : "📄";
-            }
+            OnPropertyChanged(nameof(StatusDisplay));
+            OnPropertyChanged(nameof(TrustTooltip));
+            OnPropertyChanged(nameof(OptionsText));
         }
 
-        public Brush FileTypeBadgeColor
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(FilePath)) return FallbackBrush;
-                var ext = Path.GetExtension(FilePath);
-                return ExtensionMap.TryGetValue(ext, out var info) ? info.Badge : FallbackBrush;
-            }
-        }
+        public MaterialIconKind FileTypeIcon =>
+            Icons.GetValueOrDefault(Path.GetExtension(FilePath ?? "") ?? "", MaterialIconKind.FileOutline);
 
         public ICommand? RemoveCommand { get; set; }
 

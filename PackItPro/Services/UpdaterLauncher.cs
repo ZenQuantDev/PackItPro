@@ -10,9 +10,7 @@ namespace PackItPro.Services
     /// Writes a self-deleting PowerShell script to <c>%TEMP%</c> and launches it
     /// detached so it can replace running binaries after the process exits.
     ///
-    /// The script replaces <c>PackItPro.exe</c> and, when provided,
-    /// <c>StubInstaller.exe</c> atomically (same-drive rename), then restarts
-    /// the main application.
+    /// The script replaces <c>PackItPro.exe</c> atomically (same-drive rename), then restarts it.
     /// </summary>
     public static class UpdaterLauncher
     {
@@ -35,19 +33,9 @@ namespace PackItPro.Services
         /// </summary>
         /// <param name="currentExePath">Full path of the running <c>PackItPro.exe</c>.</param>
         /// <param name="tempMainPath">Temp path of the downloaded <c>PackItPro.exe</c>.</param>
-        /// <param name="currentStubPath">
-        ///   Full path of the currently installed <c>StubInstaller.exe</c>, or null/empty
-        ///   to skip stub replacement.
-        /// </param>
-        /// <param name="tempStubPath">
-        ///   Temp path of the downloaded <c>StubInstaller.exe</c>, or null/empty
-        ///   to skip stub replacement.
-        /// </param>
         public static void LaunchUpdaterScript(
             string currentExePath,
-            string tempMainPath,
-            string? currentStubPath = null,
-            string? tempStubPath = null)
+            string tempMainPath)
         {
             if (string.IsNullOrWhiteSpace(currentExePath))
                 throw new ArgumentException("currentExePath must not be empty.", nameof(currentExePath));
@@ -56,81 +44,13 @@ namespace PackItPro.Services
             if (!File.Exists(tempMainPath))
                 throw new FileNotFoundException("Downloaded PackItPro update file not found.", tempMainPath);
 
-            // Validate stub paths together — both must be present, or neither is used.
-            bool replaceStub = !string.IsNullOrWhiteSpace(currentStubPath)
-                            && !string.IsNullOrWhiteSpace(tempStubPath);
-
-            if (replaceStub && !File.Exists(tempStubPath))
-                throw new FileNotFoundException("Downloaded StubInstaller update file not found.", tempStubPath);
-
-            int pid = Environment.ProcessId;
             string logPath = Path.Combine(Path.GetTempPath(), "PackItPro_updater.log");
             string scriptPath = Path.Combine(Path.GetTempPath(), $"PackItPro_update_{Guid.NewGuid():N}.ps1");
 
-            var sb = new StringBuilder();
-            sb.AppendLine("# PackItPro auto-updater — generated, do not edit");
-            sb.AppendLine($"$pid_to_wait   = {pid}");
-            sb.AppendLine($"$main_temp     = '{Esc(tempMainPath)}'");
-            sb.AppendLine($"$main_target   = '{Esc(currentExePath)}'");
-
-            if (replaceStub)
-            {
-                sb.AppendLine($"$stub_temp     = '{Esc(tempStubPath!)}'");
-                sb.AppendLine($"$stub_target   = '{Esc(currentStubPath!)}'");
-            }
-
-            sb.AppendLine($"$log_path      = '{Esc(logPath)}'");
-            sb.AppendLine($"$script_path   = '{Esc(scriptPath)}'");
-            sb.AppendLine();
-            AppendLogFunction(sb);
-            sb.AppendLine();
-            sb.AppendLine("try {");
-
-            // Wait for the main process to exit
-            sb.AppendLine("    Write-Log 'Waiting for PackItPro to exit...'");
-            sb.AppendLine("    $proc = Get-Process -Id $pid_to_wait -ErrorAction SilentlyContinue");
-            sb.AppendLine("    if ($proc) { $proc.WaitForExit(10000) | Out-Null }");
-            sb.AppendLine("    Start-Sleep -Milliseconds 1000");
-
-            // Verify main temp file
-            sb.AppendLine("    if (-not (Test-Path $main_temp)) {");
-            sb.AppendLine("        Write-Log 'ERROR: PackItPro temp file not found, aborting.'");
-            sb.AppendLine("        exit 1");
-            sb.AppendLine("    }");
-
-            // Replace PackItPro.exe
-            sb.AppendLine("    Write-Log 'Replacing PackItPro.exe...'");
-            sb.AppendLine("    Move-Item -Path $main_temp -Destination $main_target -Force");
-
-            // Replace StubInstaller.exe (conditional block)
-            if (replaceStub)
-            {
-                sb.AppendLine("    if (Test-Path $stub_temp) {");
-                sb.AppendLine("        Write-Log 'Replacing StubInstaller.exe...'");
-                sb.AppendLine("        Move-Item -Path $stub_temp -Destination $stub_target -Force");
-                sb.AppendLine("    } else {");
-                sb.AppendLine("        Write-Log 'WARN: StubInstaller temp file missing — skipping stub update.'");
-                sb.AppendLine("    }");
-            }
-
-            // Restart
-            sb.AppendLine("    Write-Log 'Restarting PackItPro...'");
-            sb.AppendLine("    Start-Process -FilePath $main_target");
-            sb.AppendLine("    Write-Log 'Update complete.'");
-            sb.AppendLine("} catch {");
-            sb.AppendLine("    Write-Log \"FAILED: $_\"");
-            sb.AppendLine("    if (Test-Path $main_temp) { Remove-Item $main_temp -Force -ErrorAction SilentlyContinue }");
-
-            if (replaceStub)
-                sb.AppendLine("    if (Test-Path $stub_temp) { Remove-Item $stub_temp -Force -ErrorAction SilentlyContinue }");
-
-            sb.AppendLine("    exit 1");
-            sb.AppendLine("} finally {");
-            sb.AppendLine("    Remove-Item $script_path -Force -ErrorAction SilentlyContinue");
-            sb.AppendLine("}");
+            string script = BuildScript(Environment.ProcessId, tempMainPath, currentExePath, logPath, scriptPath);
 
             // Write with UTF-8 BOM so PowerShell 5 reads it correctly
-            File.WriteAllText(scriptPath, sb.ToString(),
+            File.WriteAllText(scriptPath, script,
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
             var psi = new ProcessStartInfo
@@ -148,6 +68,53 @@ namespace PackItPro.Services
             _ = proc; // intentionally not awaited — caller shuts down next
         }
 
+        internal static string BuildScript(int pid, string tempMainPath, string currentExePath, string logPath, string scriptPath)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("# PackItPro auto-updater — generated, do not edit");
+            sb.AppendLine($"$pid_to_wait   = {pid}");
+            sb.AppendLine($"$main_temp     = '{Esc(tempMainPath)}'");
+            sb.AppendLine($"$main_target   = '{Esc(currentExePath)}'");
+
+            sb.AppendLine($"$log_path      = '{Esc(logPath)}'");
+            sb.AppendLine($"$script_path   = '{Esc(scriptPath)}'");
+            sb.AppendLine();
+            AppendLogFunction(sb);
+            sb.AppendLine();
+            sb.AppendLine("try {");
+
+            // Wait for the main process to exit
+            sb.AppendLine("    Write-Log 'Waiting for PackItPro to exit...'");
+            sb.AppendLine("    $proc = Get-Process -Id $pid_to_wait -ErrorAction SilentlyContinue");
+            sb.AppendLine("    if ($proc) { $proc.WaitForExit(10000) | Out-Null }");
+            sb.AppendLine("    Start-Sleep -Milliseconds 1000");
+
+            // Verify main temp file
+            sb.AppendLine("    if (-not (Test-Path -LiteralPath $main_temp)) {");
+            sb.AppendLine("        Write-Log 'ERROR: PackItPro temp file not found, aborting.'");
+            sb.AppendLine("        exit 1");
+            sb.AppendLine("    }");
+
+            // Replace PackItPro.exe
+            sb.AppendLine("    Write-Log 'Replacing PackItPro.exe...'");
+            sb.AppendLine("    Move-Item -LiteralPath $main_temp -Destination $main_target -Force -ErrorAction Stop");
+
+            sb.AppendLine("    Write-Log 'Update complete.'");
+            sb.AppendLine("} catch {");
+            sb.AppendLine("    Write-Log \"FAILED: $_\"");
+            sb.AppendLine("    if (Test-Path -LiteralPath $main_temp) { Remove-Item -LiteralPath $main_temp -Force -ErrorAction SilentlyContinue }");
+
+            sb.AppendLine("    exit 1");
+            sb.AppendLine("} finally {");
+            // Also after a failure: then the old version is still there.
+            sb.AppendLine("    Write-Log 'Restarting PackItPro...'");
+            sb.AppendLine("    Start-Process -FilePath $main_target");
+            sb.AppendLine("    Remove-Item -LiteralPath $script_path -Force -ErrorAction SilentlyContinue");
+            sb.AppendLine("}");
+
+            return sb.ToString();
+        }
+
         /// <summary>
         /// Returns the full path of the running executable.
         /// Safe for single-file apps — never uses <c>Assembly.Location</c>.
@@ -162,22 +129,6 @@ namespace PackItPro.Services
             return File.Exists(candidate) ? candidate : null;
         }
 
-        /// <summary>
-        /// Returns the full path of <c>StubInstaller.exe</c> sitting next to the
-        /// running executable, or <c>null</c> when it cannot be found.
-        /// </summary>
-        public static string? GetCurrentStubPath()
-        {
-            string? exePath = GetCurrentExePath();
-            if (string.IsNullOrEmpty(exePath)) return null;
-
-            string candidate = Path.Combine(
-                Path.GetDirectoryName(exePath) ?? AppContext.BaseDirectory,
-                "StubInstaller.exe");
-
-            return File.Exists(candidate) ? candidate : null;
-        }
-
         // ── Helpers ───────────────────────────────────────────────────────────
 
         /// <summary>Escapes single quotes for PowerShell single-quoted strings.</summary>
@@ -187,7 +138,7 @@ namespace PackItPro.Services
         {
             sb.AppendLine("function Write-Log([string]$msg) {");
             sb.AppendLine("    $ts = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'");
-            sb.AppendLine("    Add-Content -Path $log_path -Value \"[$ts] $msg\" -Encoding UTF8");
+            sb.AppendLine("    Add-Content -LiteralPath $log_path -Value \"[$ts] $msg\" -Encoding UTF8");
             sb.AppendLine("}");
         }
     }

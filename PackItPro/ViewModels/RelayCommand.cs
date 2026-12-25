@@ -1,4 +1,5 @@
-﻿// PackItPro/ViewModels/RelayCommand.cs
+// PackItPro/ViewModels/RelayCommand.cs
+using Avalonia.Threading;
 using System;
 using System.Windows.Input;
 
@@ -15,19 +16,22 @@ namespace PackItPro.ViewModels
             _canExecute = canExecute;
         }
 
+        /// <summary>One event for all commands. Controls unsubscribe when they leave the window.</summary>
+        internal static event EventHandler? RequerySuggested;
+
+        /// <summary>Makes every bound control ask CanExecute again. Safe from any thread.</summary>
+        internal static void RequeryAll() =>
+            Dispatcher.UIThread.Post(() => RequerySuggested?.Invoke(null, EventArgs.Empty));
+
         public event EventHandler? CanExecuteChanged
         {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
+            add => RequerySuggested += value;
+            remove => RequerySuggested -= value;
         }
 
         public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter) ?? true;
         public void Execute(object? parameter) => _execute(parameter);
 
-        // fixes "RaiseCanExecuteChanged not found" error
-        public void RaiseCanExecuteChanged()
-        {
-            CommandManager.InvalidateRequerySuggested();
-        }
+        public void RaiseCanExecuteChanged() => RequeryAll();
     }
 }

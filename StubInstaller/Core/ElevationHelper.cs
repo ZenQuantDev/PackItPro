@@ -1,13 +1,11 @@
 ﻿// StubInstaller/Core/ElevationHelper.cs
 // Admin detection and UAC elevation restart.
+using StubInstaller.Localization;
 using StubInstaller.Infrastrucure;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Linq;
 using System.Security.Principal;
-using System.Text;
-using WinForms = System.Windows.Forms;
 
 namespace StubInstaller.Core
 {
@@ -20,69 +18,37 @@ namespace StubInstaller.Core
         }
 
         /// <summary>
-        /// Relaunches this process via "runas" (UAC prompt), forwarding <paramref name="tempDir"/>
-        /// and <paramref name="logPath"/> so the elevated child can resume from Step 5.
-        /// Exits the current process on success; shows an error and exits(1) on denial.
+        /// Starts this program again as administrator (UAC prompt), which goes on with the files in
+        /// <paramref name="tempDir"/>. Null when that failed or was declined; an error was shown then.
+        /// A silent run waits and returns the exit code of the new copy, otherwise 0.
         /// </summary>
-        internal static void RestartElevated(string tempDir, string? logPath)
+        internal static int? RestartElevated(string tempDir, string? logPath, StubOptions options)
         {
-            string? exePath = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(exePath))
-            {
-                WinForms.MessageBox.Show(
-                    "Cannot determine the executable path needed for elevation.",
-                    "PackItPro — Elevation Error",
-                    WinForms.MessageBoxButtons.OK,
-                    WinForms.MessageBoxIcon.Error);
-                Environment.Exit(1);
-                return;
-            }
-
-            string args = BuildElevatedArgs(tempDir, logPath);
-            StubLogger.Log($"Launching elevated: {exePath} {args}");
-
+            string args = $"{Constants.ArgTempDir} \"{tempDir}\" {Constants.ArgLogPath} \"{logPath}\" " +
+                          $"{Constants.ArgManifestHash} {IntegrityChecker.HashManifest(tempDir)}" +
+                          (options.Quiet ? " /quiet" : "") + (options.LogFile != null ? $" /log \"{options.LogFile}\"" : "");
+            StubLogger.Log($"Launching elevated: {Environment.ProcessPath} {args}");
             try
             {
-                Process.Start(new ProcessStartInfo
+                using var process = Process.Start(new ProcessStartInfo
                 {
-                    FileName = exePath,
+                    FileName = Environment.ProcessPath,
                     Arguments = args,
                     UseShellExecute = true,
                     Verb = "runas",
                 });
-                Environment.Exit(0);
+                if (!options.Quiet || process == null) return 0;
+                process.WaitForExit();
+                return process.ExitCode;
             }
-            catch (Win32Exception)
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
             {
-                WinForms.MessageBox.Show(
-                    "Administrator rights are required but were denied.\n\nInstallation cancelled.",
-                    "PackItPro — UAC Denied",
-                    WinForms.MessageBoxButtons.OK,
-                    WinForms.MessageBoxIcon.Error);
-                Environment.Exit(1);
+                StubLogger.LogError("Restart as administrator failed", ex);
+                NativeDialogs.ShowError(
+                    L.T("Administrator rights are required but were denied.\n\nInstallation cancelled."),
+                    L.T("PackItPro — UAC Denied"));
+                return null;
             }
-        }
-
-        // ── Helpers ───────────────────────────────────────────────────────────
-
-        private static string BuildElevatedArgs(string tempDir, string? logPath)
-        {
-            // Rebuild the command line, dropping any stale --temp-dir / --log-path
-            // from a previous run, then appending the fresh values.
-            var sb = new StringBuilder();
-
-            foreach (var a in Environment.GetCommandLineArgs().Skip(1))
-            {
-                if (a.StartsWith(Constants.ArgTempDir, StringComparison.OrdinalIgnoreCase)) continue;
-                if (a.StartsWith(Constants.ArgLogPath, StringComparison.OrdinalIgnoreCase)) continue;
-                sb.Append(a.Contains(' ') ? $"\"{a}\" " : $"{a} ");
-            }
-
-            sb.Append($"{Constants.ArgTempDir} \"{tempDir}\"");
-            if (!string.IsNullOrEmpty(logPath))
-                sb.Append($" {Constants.ArgLogPath} \"{logPath}\"");
-
-            return sb.ToString();
         }
     }
 }

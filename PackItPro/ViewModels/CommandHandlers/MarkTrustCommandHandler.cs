@@ -1,10 +1,10 @@
 ﻿// PackItPro/ViewModels/CommandHandlers/MarkTrustCommandHandler.cs
+using PackItPro.Localization;
 using PackItPro.Models;
 using PackItPro.Services;
 using PackItPro.Views;
 using System;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace PackItPro.ViewModels.CommandHandlers
@@ -12,7 +12,7 @@ namespace PackItPro.ViewModels.CommandHandlers
     /// <summary>
     /// Handles trust management for file items.
     /// Lives on MainViewModel (not FileListViewModel) so the right-click context
-    /// menu can reach these commands via ListView.Tag binding.
+    /// menu can reach these commands.
     /// </summary>
     public class MarkTrustCommandHandler : CommandHandlerBase
     {
@@ -32,7 +32,7 @@ namespace PackItPro.ViewModels.CommandHandlers
         }
 
         private static bool CanMark(object? parameter) =>
-            parameter is FileItemViewModel item && !item.IsTrustedFalsePositive;
+            parameter is FileItemViewModel item && !item.IsTrustedFalsePositive && item.FlaggedBy == null;
 
         private static bool CanRemove(object? parameter) =>
             parameter is FileItemViewModel item && item.IsTrustedFalsePositive;
@@ -41,34 +41,21 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             if (parameter is not FileItemViewModel item) return;
 
-            // Guard: never allow overriding a trusted-engine detection
-            if (item.FlaggedByTrustedEngine)
-            {
-                AlertDialog.Show(
-                    Application.Current?.MainWindow,
-                    "Cannot Mark as Trusted",
-                    $"This file was flagged by a trusted security engine ({item.TrustedEngineName}).\n\n" +
-                    "Trusted-engine detections cannot be overridden as a false positive.",
-                    kind: AlertDialog.Kind.Warning);
-                return;
-            }
-
-            string hash = FileHasher.ComputeFileHashString(item.FilePath);
+            string hash = await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath));
             // TrustStore.TrustAsync is the correct method name (not AddAsync)
             await _trustStore.TrustAsync(hash, item.FileName, "Marked as false positive by user");
 
+            item.ScannedHash = hash;
             item.IsTrustedFalsePositive = true;
-            item.Status = FileStatusEnum.Clean;
+            item.Status = FileStatusEnum.Trusted;
             _log.Info($"[Trust] '{item.FileName}' marked as trusted FP (hash={hash[..8]}…)");
             ToastService.NotifyFileTrusted(item.FileName);
         }
 
         private async Task ExecuteRemoveTrustAsync(object? parameter)
         {
-            if (parameter is not FileItemViewModel item) return;
-
-            string hash = FileHasher.ComputeFileHashString(item.FilePath);
-            // TrustStore.UntrustAsync is the correct method name (not RemoveAsync)
+            // The hash that was trusted: the file can be changed or gone by now.
+            if (parameter is not FileItemViewModel { ScannedHash: { } hash } item) return;
             await _trustStore.UntrustAsync(hash);
 
             item.IsTrustedFalsePositive = false;
