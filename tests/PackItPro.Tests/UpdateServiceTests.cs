@@ -38,6 +38,24 @@ public class UpdateServiceTests
         Assert.Equal((Host + "PackItPro.exe", Host + "SHA256SUMS.txt"), (result.DownloadUrl, result.ChecksumsUrl));
     }
 
+    /// <summary>The wrong file would replace the running program with one that is not PackItPro or does not start.</summary>
+    [Theory]
+    [InlineData("StubInstaller.exe")]
+    [InlineData("PackItPro-arm64.exe")]
+    [InlineData("PackItProPortable_99.9.0.paf.exe")]
+    public async Task Another_program_in_the_release_is_never_taken(string name)
+    {
+        var result = await Releases($"[{Release("v99.9.0").Replace("\"PackItPro.exe\"", $"\"{name}\"")}]").CheckAsync();
+        Assert.Equal((true, null), (result.UpdateAvailable, result.DownloadUrl));
+    }
+
+    [Fact]
+    public void Each_processor_has_its_own_file()
+    {
+        Assert.Equal("PackItPro.exe", UpdateService.ExeNameFor(System.Runtime.InteropServices.Architecture.X64));
+        Assert.Equal("PackItPro-arm64.exe", UpdateService.ExeNameFor(System.Runtime.InteropServices.Architecture.Arm64));
+    }
+
     [Fact]
     public async Task No_update_for_the_same_or_an_older_version()
     {

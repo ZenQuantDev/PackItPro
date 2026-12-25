@@ -54,7 +54,8 @@ The bytes of the installer program at the start of a package have no check of th
 ### On GitHub
 
 - `ci.yml`, on every push and pull request: secret scan, known-vulnerable packages, build without warnings, tests, smoke test. The run keeps the test results and the screenshots.
-- `release.yml`, on a `v*` tag: tests, full build, then the smoke test with the finished `PackItPro.exe`. Only after that does it create the draft.
+- `release.yml`, on a `v*` tag: tests, x64 and ARM64 build, then the smoke test with the finished `PackItPro.exe`. Only after that does it create the draft.
+  The ARM64 program gets the same smoke test on an ARM64 machine, next to it.
 - What else runs, and the steps of a release: [PUBLISHING.md](PUBLISHING.md).
 
 Never test on your real data folders: use `--dev --home <folder>` ([DEV-CONTROL.md](DEV-CONTROL.md)).
@@ -83,5 +84,6 @@ Packages that install something, ask for administrator rights or create shortcut
 - [x] Portable version in Windows Sandbox, 25-Dec-2026: install, start, pack, new drive letter, install over it, locked update button. Nothing left in
   the user profile, TEMP or the notification list.
 - [ ] Portable version from a real USB stick, on a second PC, and inside the PortableApps.com platform.
+- [ ] `PackItPro-arm64.exe` on an ARM64 PC, and a package on Windows 11 for ARM. (The ARM64 file was only built so far.)
 - [ ] **Report Issue** up to the end: the log on the Desktop and the filled-in form in the browser.
 - [ ] winget on a PC where it was never used, and on a PC without it.

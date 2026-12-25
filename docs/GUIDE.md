@@ -9,6 +9,7 @@
 - [VirusTotal](#virustotal)
 - [What the other person sees](#what-the-other-person-sees)
 - [Color packs](#color-packs)
+- [Windows on ARM](#windows-on-arm)
 - [Portable version](#portable-version)
 - [Troubleshooting](#troubleshooting)
 
@@ -98,6 +99,11 @@ Without a window, for scripts: [SILENT.md](SILENT.md).
 
 A pack is a `.xaml` file with colors in `%AppData%\PackItPro\Themes` (**Settings > Appearance > Open Themes Folder**). PackItPro reads its
 `SolidColorBrush` entries whose key starts with `App`; colors that are missing stay as they are. Packs of older versions still work.
+
+## Windows on ARM
+
+`PackItPro-arm64.exe` is PackItPro for PCs with an ARM processor. The packages it makes are x64 like all others: they run on normal PCs, and on
+ARM PCs with Windows 11, which can run x64 programs.
 
 ## Portable version
 

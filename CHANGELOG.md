@@ -25,6 +25,8 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
   in **About**. New: [PRIVACY.md](PRIVACY.md).
 - **New logo:** an open box with three installers in it. PackItPro and the installer window use it.
 - **Finished packages have the PackItPro icon** instead of the empty Windows one.
+- **ARM64:** `PackItPro-arm64.exe` for PCs with an ARM processor. Its packages stay x64, so they run on both kinds of PC. The updater takes only
+  the file for its own processor.
 - **Portable version** in the format of PortableApps.com: everything stays in its own `Data` folder, also when the drive letter changes
   ([packaging/portableapps](packaging/portableapps/README.md)).
 - **Screen readers** get a name for the file list, the output name, the compression level and the progress bars.

@@ -22,7 +22,8 @@ How it compares: [RESEARCH.md](RESEARCH.md).
 
 | Topic | Decision |
 | --- | --- |
-| Platform | Windows x64 only |
+| Platform | Windows, x64 and ARM64. No Linux |
+| Packages | Always x64, also when made on an ARM64 PC: Windows 11 on ARM runs x64 programs, but no x64 PC runs ARM64 ones |
 | Installers | Never changed. PackItPro only picks arguments |
 | Administrator prompt | Never bypassed, not even by a silent run |
 | Projects from other people | Their arguments are shown before anything is touched |
@@ -45,7 +46,7 @@ with `PACKITPRO_HOME` turns it on; the flag alone does nothing, so it can never 
 
 ## Must stay the same
 
-- The release has files named exactly `PackItPro.exe`, `StubInstaller.exe` and `SHA256SUMS.txt`: updaters of released versions look for them.
+- The release has files named exactly `PackItPro.exe`, `PackItPro-arm64.exe`, `StubInstaller.exe` and `SHA256SUMS.txt`: updaters look for them.
 - `PackItPro/Resources/StubInstaller.exe` is built from `StubInstaller/`; after a change there it must be rebuilt (`build.ps1 -SkipPackItPro`).
 - A package that runs as administrator unpacks into a folder that only administrators can write to.
 

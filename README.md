@@ -46,7 +46,7 @@ installation, a silent run and Russian. The full list: [CHANGELOG.md](CHANGELOG.
 
 ## Download
 
-Get `PackItPro.exe` from the [Releases page](https://github.com/ZenQuantDev/PackItPro/releases). Windows x64, no installation, .NET is included.
+Get `PackItPro.exe` from the [Releases page](https://github.com/ZenQuantDev/PackItPro/releases), or `PackItPro-arm64.exe` for a PC with an ARM processor. No installation, .NET is included.
 It is not code-signed, so Windows SmartScreen may warn.
 
 `StubInstaller.exe` on the same page is only needed by the updater of versions before 0.9.0.

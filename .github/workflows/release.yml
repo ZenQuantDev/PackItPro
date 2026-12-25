@@ -49,22 +49,33 @@ jobs:
         with: { global-json-file: global.json }
       # Code that fails its tests must not reach a release. Here and not in "verify": the tests need Windows.
       - run: dotnet test tests/PackItPro.Tests -c Release
-      - run: ./build.ps1 -NoPause
+      # Both processors on one machine: cross-published, building never runs the app.
+      - run: ./build-release.ps1
         shell: pwsh
       # The exact file people will download: every window in both themes, then a package from it.
       - name: Smoke test of the finished PackItPro.exe
         shell: bash
-        env: { PACKITPRO_EXE: "${{ github.workspace }}/PackItPro/publish/PackItPro.exe" }
+        env: { PACKITPRO_EXE: "${{ github.workspace }}/artifacts/PackItPro.exe" }
         run: dotnet run --project tools/PackItPro.DevMcp -- --home .dev-scratch --smoke
-      # UpdateService.cs looks for exactly these two file names. Do not rename them.
-      - name: Collect the files and their checksums
-        shell: bash
-        run: |
-          mkdir assets
-          cp PackItPro/publish/PackItPro.exe StubInstaller/publish/StubInstaller.exe assets/
-          cd assets && sha256sum -- *.exe | tee SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
-        with: { name: win-x64, path: assets/**, if-no-files-found: error }
+        with: { name: windows, path: artifacts/**, if-no-files-found: error }
+
+  # Starts the ARM64 build on a real ARM64 machine: every window, then packing two files. It does not hold up a release:
+  # when it is red, the release notes have to say that ARM64 is not tested.
+  smoke-arm64:
+    needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { global-json-file: global.json }
+      - uses: actions/download-artifact@v8
+        with: { name: windows, path: package }
+      - name: Smoke test of PackItPro-arm64.exe
+        shell: bash
+        env: { PACKITPRO_EXE: "${{ github.workspace }}/package/PackItPro-arm64.exe" }
+        run: dotnet run --project tools/PackItPro.DevMcp -- --home .dev-scratch --smoke
 
   draft-release:
     needs: build
@@ -75,7 +86,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-        with: { name: win-x64, path: assets }
+        with: { name: windows, path: assets }
       - uses: actions/download-artifact@v8
         with: { name: notes }
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6

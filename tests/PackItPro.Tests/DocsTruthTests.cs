@@ -73,6 +73,7 @@ public class DocsTruthTests
     {
         var names = Regex.Matches(RepoFiles.Read("PackItPro/Services/UpdateService.cs"), @"const string \w+Name = ""([^""]+\.\w+)""").Select(m => m.Groups[1].Value).ToList();
         Assert.Equal(3, names.Count);
-        Assert.All(names, name => Assert.Contains(name, RepoFiles.Read(".github/workflows/release.yml")));
+        Assert.All(names, name => Assert.Contains(name, RepoFiles.Read("build-release.ps1")));
+        Assert.Contains("./build-release.ps1", RepoFiles.Read(".github/workflows/release.yml"));
     }
 }

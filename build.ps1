@@ -6,6 +6,7 @@
 #   .\build.ps1                        # Full build (stub -> Resources -> PackItPro)
 #   .\build.ps1 -SkipStub              # Only republish PackItPro (stub already built)
 #   .\build.ps1 -SkipPackItPro         # Only rebuild StubInstaller and copy to Resources
+#   .\build.ps1 -Rid win-arm64         # PackItPro for ARM64 PCs (StubInstaller stays x64, see below)
 #   .\build.ps1 -Configuration Debug   # Debug build
 #   .\build.ps1 -Verify                # Check last build outputs without recompiling
 #   .\build.ps1 -Clean                 # Delete all publish\ and bin\obj dirs, then exit
@@ -14,6 +15,7 @@
 
 param(
     [string]$Configuration = "Release",
+    [ValidateSet("win-x64", "win-arm64")][string]$Rid = "win-x64",
     [switch]$SkipStub,
     [switch]$SkipPackItPro,
     [switch]$Verify,
@@ -112,7 +114,7 @@ function Invoke-AtomicPublish {
         [string]$ProjectPath,
         [string]$TmpDir,
         [string]$FinalDir,
-        [string[]]$ExtraArgs = @()
+        [string]$Runtime = "win-x64"
     )
     # Clean any leftover temp from a previous crashed build
     if (Test-Path $TmpDir) { Remove-Item $TmpDir -Recurse -Force }
@@ -120,13 +122,13 @@ function Invoke-AtomicPublish {
     $publishArgs = @(
         "publish", $ProjectPath,
         "--configuration", $Configuration,
-        "--runtime", "win-x64",
+        "--runtime", $Runtime,
         "--self-contained", "true",
         "-p:PublishSingleFile=true",
         "-p:IncludeNativeLibrariesForSelfExtract=true",
         "--output", $TmpDir,
         "--nologo", "-v", "minimal"
-    ) + $ExtraArgs
+    )
 
     Invoke-Cmd dotnet $publishArgs
 
@@ -287,7 +289,8 @@ if (-not (Test-Path $ResourcesDir)) {
 Write-Ok "Pre-flight passed"
 
 # -----------------------------------------------------------------------------
-# STEP 1  -  Publish StubInstaller (self-contained, single-file, win-x64)
+# STEP 1  -  Publish StubInstaller (self-contained, single-file, always win-x64)
+# It runs on the other person's PC: x64 works on x64 and, emulated, on ARM64 with Windows 11; ARM64 would only work there.
 # -----------------------------------------------------------------------------
 
 if (-not $SkipStub) {
@@ -345,17 +348,18 @@ if (-not $SkipStub) {
 }
 
 # -----------------------------------------------------------------------------
-# STEP 3  -  Publish PackItPro (self-contained, single-file, win-x64)
+# STEP 3  -  Publish PackItPro (self-contained, single-file, $Rid)
 # -----------------------------------------------------------------------------
 
 if (-not $SkipPackItPro) {
-    Write-Step "Step 3: Publish PackItPro ($Configuration)"
+    Write-Step "Step 3: Publish PackItPro ($Configuration, $Rid)"
 
     try {
         Invoke-AtomicPublish `
             -ProjectPath $PackItProProj `
             -TmpDir      $PackItProPublishTmp `
-            -FinalDir    $PackItProPublish
+            -FinalDir    $PackItProPublish `
+            -Runtime     $Rid
 
         if (-not $WhatIf) {
             if (-not (Test-Path $PackItProBin)) {

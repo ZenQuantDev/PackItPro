@@ -5,7 +5,7 @@
 | Workflow | When | What |
 | --- | --- | --- |
 | `ci.yml` | every push and pull request | secret scan, vulnerable packages, build without warnings, tests, smoke test |
-| `release.yml` | a `v*` tag; by hand it only builds | tests, full build, smoke test of the finished file, checksums, draft, then waits for the approval |
+| `release.yml` | a `v*` tag; by hand it only builds | tests, x64 and ARM64 build, smoke test of the x64 file, checksums, draft, then waits for the approval. A second job starts the ARM64 file on an ARM64 machine; it does not stop the release |
 | `winget.yml` | started by `release.yml` after a stable release, or by hand | opens the update at microsoft/winget-pkgs. Does nothing without the `WINGET_TOKEN` secret |
 
 `master` takes only pull requests with green `build` and `secret-scan` checks. It also wants signed commits in a straight line, so use **Squash and merge**: GitHub signs that commit itself.
@@ -17,7 +17,7 @@
 3. Optional: `docs/RELEASE-NOTES-<version>.md`, a short text for readers. Without it the release shows the section of the changelog.
 4. Merge the pull request into `master`. Then run `release.yml` by hand there (Actions > Release > Run workflow): it builds and tests everything and publishes nothing.
 5. Push the tag `v<version>` on `master`.
-6. Look at the draft, then approve: Actions > the run > Review deployments. **Reject** leaves the draft.
+6. Look at the draft. When the job `smoke-arm64` is red, the notes have to say that ARM64 is not tested. Add the portable version if there is one ([how to build it](../packaging/portableapps/README.md)), then approve: Actions > the run > Review deployments. **Reject** leaves the draft.
 7. Update an older version with **Help > Check for Updates** and see that it works.
 
 A release that is out is never changed. A mistake is fixed in the next version.

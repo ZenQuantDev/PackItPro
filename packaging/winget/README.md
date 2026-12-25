@@ -10,7 +10,7 @@ Goal: `winget install ZenQuantDev.PackItPro`. Nothing has been sent yet, and no 
 
    ```powershell
    winget install Microsoft.WingetCreate
-   wingetcreate new https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.0/PackItPro.exe
+   wingetcreate new https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.0/PackItPro.exe https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.0/PackItPro-arm64.exe
    ```
 
    Identifier `ZenQuantDev.PackItPro`, installer type `portable`, command `packitpro`, license MIT.

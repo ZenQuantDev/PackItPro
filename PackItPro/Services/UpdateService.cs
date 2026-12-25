@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -27,11 +28,12 @@ namespace PackItPro.Services
         private const string ApiUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=30";
         private const string ReleasesUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/latest";
 
-        /// <summary>Primary executable asset name expected in every release.</summary>
-        private const string MainExeName = "PackItPro.exe";
+        // The app in every release, one per processor
+        private const string X64ExeName = "PackItPro.exe";
+        private const string Arm64ExeName = "PackItPro-arm64.exe";
+        private static readonly string MainExeName = ExeNameFor(RuntimeInformation.ProcessArchitecture);
+        internal static string ExeNameFor(Architecture processor) => processor == Architecture.Arm64 ? Arm64ExeName : X64ExeName;
 
-        /// <summary>In a release for versions before 0.9.0, which download it too. Never the app itself.</summary>
-        private const string StubExeName = "StubInstaller.exe";
         private const string ChecksumsName = "SHA256SUMS.txt";
 
         private const int DownloadBufferSize = 81_920; // 80 KB chunks
@@ -118,7 +120,7 @@ namespace PackItPro.Services
         // ── Download ──────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Downloads <c>PackItPro.exe</c> to a temp file on the same drive as the running executable and checks it
+        /// Downloads the new program to a temp file on the same drive as the running executable and checks it
         /// against the published checksum. On cancellation or failure the temp file is deleted.
         /// </summary>
         public async Task<DownloadResult> DownloadUpdateAsync(
@@ -250,12 +252,9 @@ namespace PackItPro.Services
             return AppContext.BaseDirectory;
         }
 
-        /// <summary>The address of PackItPro.exe, or of the first other .exe that is not the installer program.</summary>
+        /// <summary>Only the exact name: another .exe could be the installer program, the portable version or for another processor.</summary>
         private static string? FindMainUrl(GitHubRelease release) =>
-            (release.Assets?.FirstOrDefault(a => string.Equals(a.Name, MainExeName, StringComparison.OrdinalIgnoreCase))
-             ?? release.Assets?.FirstOrDefault(a => a.Name?.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true
-                    && !string.Equals(a.Name, StubExeName, StringComparison.OrdinalIgnoreCase)))
-            ?.BrowserDownloadUrl;
+            release.Assets?.FirstOrDefault(a => string.Equals(a.Name, MainExeName, StringComparison.OrdinalIgnoreCase))?.BrowserDownloadUrl;
 
         private static bool IsNewerVersion(string latest, string current)
         {
