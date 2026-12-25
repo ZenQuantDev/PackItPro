@@ -113,7 +113,7 @@
                   <TextBlock Grid.Column="1" Text="{Binding FileName}" ToolTip.Tip="{Binding FilePath}"
                              TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0"/>
                   <TextBlock Grid.Column="2" Classes="muted mono" Text="{Binding Size}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                  <Border Grid.Column="3" Classes="chip" HorizontalAlignment="Left" Margin="8,0,0,0"
+                  <Border Grid.Column="3" Classes="chip" HorizontalAlignment="Left" Margin="8,0,0,0" ToolTip.Tip="{Binding TrustTooltip}"
                           Classes.clean="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Clean}}"
                           Classes.error="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Infected}}"
                           Classes.warning="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.ScanFailed}}"

@@ -38,6 +38,8 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
 - **App options** for each file: **Optional** (starts unticked), **Must work** (if it fails, the apps after it are not installed) and a note for
   the other person.
 - **Your own title and welcome text** in the package window.
+- **Well-known scanners count more:** one detection by Microsoft, Kaspersky, ESET or another of 14 well-known scanners on VirusTotal marks a file
+  as infected, whatever **Min detections to flag** says. Such a file cannot be marked as trusted; point at its label to see which scanner it was.
 - **Undo Remove** (Ctrl+Z) brings back removed files, also after **Clear All**.
 - **Report Issue** puts a copy of the cleaned log on the Desktop and opens the bug form with both versions filled in. Nothing is sent by itself.
 

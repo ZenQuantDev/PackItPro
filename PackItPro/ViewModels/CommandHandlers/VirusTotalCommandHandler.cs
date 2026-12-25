@@ -183,6 +183,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                     string hash = await Task.Run(() => FileHasher.ComputeFileHashString(item.FilePath), ct);
                     item.ScannedHash = hash;
                     item.IsTrustedFalsePositive = false; // the trust may be gone since the last scan
+                    item.FlaggedBy = null;
 
                     if (_trustStore.IsTrusted(hash))
                     {
@@ -203,12 +204,13 @@ namespace PackItPro.ViewModels.CommandHandlers
                         hash);
                     item.Positives = result.Positives;
                     item.TotalScans = result.TotalScans;
+                    item.FlaggedBy = result.TrustedEngine;
                     item.Status = result.IsInfected ? FileStatusEnum.Infected : FileStatusEnum.Clean;
 
                     if (result.IsInfected)
                         infectedFiles.Add(item);
 
-                    _logService.Info($"Scanned '{item.FileName}': {result.Positives}/{result.TotalScans} detections — {item.Status}");
+                    _logService.Info($"Scanned '{item.FileName}': {result.Positives}/{result.TotalScans} detections — {item.Status}{(result.TrustedEngine == null ? "" : $", flagged by {result.TrustedEngine}")}");
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {

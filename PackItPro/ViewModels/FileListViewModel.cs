@@ -170,7 +170,7 @@ namespace PackItPro.ViewModels
             string name = Path.GetFileName(path);
             if (_items.Any(i => i != item && i.FileName.Equals(name, StringComparison.OrdinalIgnoreCase))) return false;
             (item.FilePath, item.FileName, item.Size, item.Source) = (path, name, L.FormatBytes(FileLength(path)), source);
-            (item.ScannedHash, item.IsTrustedFalsePositive, item.Status) = (null, false, FileStatusEnum.Pending);
+            (item.ScannedHash, item.IsTrustedFalsePositive, item.FlaggedBy, item.Status) = (null, false, null, FileStatusEnum.Pending);
             _cachedTotalSize = -1;
             NotifyListChanged();
             return true;

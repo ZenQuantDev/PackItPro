@@ -175,6 +175,15 @@ namespace PackItPro.ViewModels
             }
         }
 
+        private string? _flaggedBy;
+
+        /// <summary>The well-known engine that found something. Such a file cannot be marked as trusted.</summary>
+        public string? FlaggedBy
+        {
+            get => _flaggedBy;
+            set { _flaggedBy = value; OnPropertyChanged(); OnPropertyChanged(nameof(TrustTooltip)); }
+        }
+
         // ── Computed display ──────────────────────────────────────────────────
 
         public string StatusDisplay
@@ -186,13 +195,15 @@ namespace PackItPro.ViewModels
             }
         }
 
-        public string TrustTooltip
+        public string? TrustTooltip
         {
             get
             {
                 if (IsTrustedFalsePositive)
                     return L.T("Marked as trusted false positive. Will be included in package.");
-                return "";
+                if (FlaggedBy != null)
+                    return L.T("Flagged by {0}, a well-known scanner. This file cannot be marked as trusted.", FlaggedBy);
+                return null;
             }
         }
 

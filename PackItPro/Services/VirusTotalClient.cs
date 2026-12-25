@@ -115,7 +115,7 @@ namespace PackItPro.Services
                         .ReadFromJsonAsync<VtFileReport>(cancellationToken: ct);
                     // All zero: VirusTotal knows the file but has not analysed it yet.
                     return report?.Data?.Attributes?.LastAnalysisStats is { Total: > 0 } s
-                        ? MakeResult(hash, s) : null;
+                        ? MakeResult(hash, s, report.Data.Attributes.LastAnalysisResults) : null;
                 }
                 catch (JsonException ex)
                 {
@@ -180,7 +180,7 @@ namespace PackItPro.Services
                         var analysis = await r.Content
                             .ReadFromJsonAsync<VtFileReport>(cancellationToken: ct);
                         return analysis?.Data?.Attributes is { Status: "completed", Stats: { } s }
-                            ? MakeResult(hash, s) : null;
+                            ? MakeResult(hash, s, analysis.Data.Attributes.Results) : null;
                     }
                     catch (JsonException ex)
                     {
@@ -335,22 +335,24 @@ namespace PackItPro.Services
         // Helpers
         // ──────────────────────────────────────────────────────────────
 
-        private static VirusScanResult MakeResult(string hash, VtAnalysisStats s) => new()
+        private static VirusScanResult MakeResult(string hash, VtAnalysisStats s, Dictionary<string, VtEngineResult>? engines) => new()
         {
             FileHash = hash,
             Positives = s.Malicious,
             TotalScans = s.Total,
             ScanDate = DateTime.UtcNow,
+            FlaggedBy = engines?.Where(e => e.Value?.Category is "malicious" or "suspicious").Select(e => e.Key).ToList() ?? [],
         };
 
         private static VirusScanResult WithThreshold(VirusScanResult r, int threshold) => new()
         {
+            FlaggedBy = r.FlaggedBy,
             FileHash = r.FileHash,
             Positives = r.Positives,
             TotalScans = r.TotalScans,
             ScanDate = r.ScanDate,
             Error = r.Error,
-            IsInfected = r.Positives >= threshold,
+            IsInfected = r.Positives >= threshold || r.TrustedEngine != null,
         };
 
         private static VirusScanResult Skipped(string filePath, string reason) => new()
@@ -380,6 +382,12 @@ namespace PackItPro.Services
         public DateTime ScanDate { get; set; } = DateTime.UtcNow;
         public string? Error { get; set; }
         public bool IsInfected { get; set; }
+
+        /// <summary>The engines that found something.</summary>
+        public List<string> FlaggedBy { get; set; } = [];
+
+        /// <summary>The first of the well-known engines among them.</summary>
+        [JsonIgnore] public string? TrustedEngine => AppConstants.TrustedEngines.FirstOrDefault(e => FlaggedBy?.Contains(e, StringComparer.OrdinalIgnoreCase) == true);
     }
 
     public class CachedScanResult
@@ -395,9 +403,13 @@ namespace PackItPro.Services
     internal class VtFileAttributes
     {
         [JsonPropertyName("last_analysis_stats")] public VtAnalysisStats? LastAnalysisStats { get; set; }
+        [JsonPropertyName("last_analysis_results")] public Dictionary<string, VtEngineResult>? LastAnalysisResults { get; set; }
         public VtAnalysisStats? Stats { get; set; }
+        public Dictionary<string, VtEngineResult>? Results { get; set; }
         public string? Status { get; set; }
     }
+
+    internal class VtEngineResult { public string? Category { get; set; } }
 
     internal class VtAnalysisStats
     {

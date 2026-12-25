@@ -32,7 +32,7 @@ namespace PackItPro.ViewModels.CommandHandlers
         }
 
         private static bool CanMark(object? parameter) =>
-            parameter is FileItemViewModel item && !item.IsTrustedFalsePositive;
+            parameter is FileItemViewModel item && !item.IsTrustedFalsePositive && item.FlaggedBy == null;
 
         private static bool CanRemove(object? parameter) =>
             parameter is FileItemViewModel item && item.IsTrustedFalsePositive;

@@ -31,7 +31,7 @@
         <TextBlock Classes="label" Text="{loc:Loc 'SECURITY'}"/>
         <Grid ColumnDefinitions="180,*">
           <TextBlock Classes="secondary" Text="{loc:Loc 'Min detections to flag'}" VerticalAlignment="Center"
-                     ToolTip.Tip="{loc:Loc 'Number of VirusTotal engines that must flag a file before it\'s marked Infected'}"/>
+                     ToolTip.Tip="{loc:Loc 'Number of VirusTotal engines that must flag a file before it\'s marked Infected. One is enough from a well-known scanner such as Microsoft or Kaspersky.'}"/>
           <TextBox x:Name="MinDetectionsBox" Grid.Column="1" AutomationProperties.Name="{loc:Loc 'Min detections to flag'}" Classes="mono"/>
         </Grid>
         <Grid ColumnDefinitions="180,*">

@@ -29,6 +29,13 @@ namespace PackItPro
         // ── VirusTotal ────────────────────────────────────────────────────────
         public const int MaxDetectionsToFlag = 72;
 
+        /// <summary>One detection by these is enough, whatever "Min detections to flag" says. Names as VirusTotal writes them.</summary>
+        public static readonly IReadOnlyList<string> TrustedEngines =
+        [
+            "Microsoft", "Google", "Kaspersky", "DrWeb", "BitDefender", "ESET-NOD32", "Sophos", "Symantec",
+            "CrowdStrike", "Malwarebytes", "Avast", "AVG", "WithSecure", "TrendMicro",
+        ];
+
         // ── Extensions the file list accepts and VirusTotal scans ─────────────
         // Shared between VirusTotalClient and MainViewModel so both sides
         // stay in sync. Add new extensions here only.
