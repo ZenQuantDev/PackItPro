@@ -9,7 +9,7 @@
 | `scheduled-release.yml` | on the day written in it, or by hand | merges the pull request of the version, sets the tag and starts `release.yml`, which waits for the approval. By hand it only checks, unless `dry-run` is off |
 | `winget.yml` | started by `release.yml` after a stable release, or by hand | opens the update at microsoft/winget-pkgs. Does nothing without the `WINGET_TOKEN` secret |
 
-`master` takes only pull requests with green `build` and `secret-scan` checks. It also wants signed commits in a straight line, so use **Squash and merge**: GitHub signs that commit itself.
+`master` takes only pull requests with green `build` and `secret-scan` checks. It also wants a straight line, so use **Squash and merge**. Since 26-Dec-2026 it no longer asks for signed commits: that blocked every normal merge. `v*` tags cannot be moved or deleted.
 
 ## Release steps
 
