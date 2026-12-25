@@ -19,6 +19,8 @@ Not released yet. StubInstaller: v1.5.0 → v1.5.1
 - **Offer updates with winget** (was "Include Winget Updater"): when all apps are installed, the package offers to update the apps on that PC. It opens a
   window that lists the updates and asks first. Until now the script was in the package, but nothing started it.
 - The menus mark the theme and the language in use.
+- **The file list works with the keyboard:** Alt+Up and Alt+Down change the order, F2 edits the arguments. Both are in the menu of a row as well.
+- **Scoop** can install and update PackItPro from a file in the release ([packaging/scoop](packaging/scoop/README.md)).
 
 ### Changed
 
@@ -44,6 +46,10 @@ Not released yet. StubInstaller: v1.5.0 → v1.5.1
 
 ### Fixed
 
+- **Screen readers** read a file or a found app by its name instead of an internal one, find the headings, and speak when a window opens.
+- **Tab** goes through every window from top to bottom. It used to start at the buttons at the bottom, and it did not get past the first link in a text.
+- PackItPro does not look for updates by itself when winget or Scoop installed it. **Check for Updates** then shows the command to use.
+- The update window says in plain sight why it cannot install, instead of only in a hint under the mouse.
 - Without a graphics card (old PCs, virtual machines) the pulsing icon alone kept one to two processor cores busy. It needs about a tenth of that now, and the spinner redraws less often as well.
 - Every window fits the screen. On a small or strongly scaled one (1920×1080 at 200 %), **Pack Now** and the buttons of taller windows were below its edge.
 - The question after an unexpected error showed a trash can; it shows a warning now.

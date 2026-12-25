@@ -35,6 +35,7 @@ How it compares: [RESEARCH.md](RESEARCH.md).
 | Look | Every window except the main one: strip with icon and title, content, strip with buttons. `DialogHeader` and the `band`, `strip` and `row` styles in `Themes/Controls.axaml` |
 | Main window | The menu is in the title bar. Avalonia draws minimize, maximize and close over its right end, so 140 units stay free there. `Window.tinted` is set only when Windows really draws Mica; panels stay opaque |
 | Name, version and icon of an app | Read from the file by `Services/AppInfo.cs`, only for showing. The name also goes into the package |
+| Installed by winget or Scoop | Those two update PackItPro then: no check at the start, and the update window shows their command. Seen from the folder the program runs in |
 | Updates with winget | The package only offers them, after all apps are installed. `Core/WingetUpdate.cs` of StubInstaller writes the script and starts it through Explorer, so it runs as the person at the PC, not as administrator. It covers all apps of that PC, because most packed files have no winget id |
 | AI | PackItPro is described openly as AI assisted, as NullWave is |
 
@@ -59,7 +60,7 @@ PackItPro 0.8.0 cannot read the new layout; after going back the key has to be e
 
 ## Must stay the same
 
-- The release has files named exactly `PackItPro.exe`, `PackItPro-arm64.exe`, `StubInstaller.exe` and `SHA256SUMS.txt`: updaters look for them.
+- The release has files named exactly `PackItPro.exe`, `PackItPro-arm64.exe`, `StubInstaller.exe` and `SHA256SUMS.txt`: updaters look for them. Scoop looks for `packitpro.json`.
 - `PackItPro/Resources/StubInstaller.exe` is built from `StubInstaller/`; after a change there it must be rebuilt (`build.ps1 -SkipPackItPro`).
 - A package that runs as administrator unpacks into a folder that only administrators can write to.
 

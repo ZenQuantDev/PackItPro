@@ -26,6 +26,7 @@
 > [!IMPORTANT]
 > A package runs the installers inside it. Only pack files you trust and may redistribute. Read [DISCLAIMER.md](DISCLAIMER.md) before use, and [PRIVACY.md](PRIVACY.md) to see every address the app contacts.
 
+<p align="center"><img src="docs/screenshots/demo.gif" alt="Four installers are added, packed into one .exe, and the package installs them" width="100%"></p>
 <p align="center"><img src="docs/screenshots/main-dark.webp" alt="PackItPro with four installers in the list, dark theme" width="100%"></p>
 <p align="center">
   <img src="docs/screenshots/package.webp" alt="The window of a finished package: apps to choose, one update, one already installed" width="49%">
@@ -47,6 +48,8 @@ installation, a silent run and Russian. The full list: [CHANGELOG.md](CHANGELOG.
 ## Download
 
 Get `PackItPro.exe` from the [Releases page](https://github.com/ZenQuantDev/PackItPro/releases), or `PackItPro-arm64.exe` for a PC with an ARM processor. No installation, .NET is included.
+With [Scoop](packaging/scoop/README.md), from v0.9.1 on: `scoop install https://github.com/ZenQuantDev/PackItPro/releases/latest/download/packitpro.json`
+
 It is not code-signed, so Windows SmartScreen may warn.
 
 `StubInstaller.exe` on the same page is only needed by the updater of versions before 0.9.0.
@@ -89,6 +92,8 @@ It is not code-signed, so Windows SmartScreen may warn.
 | Ctrl+S                     | Scan the files with VirusTotal           |
 | Ctrl+K                     | Pack now                                 |
 | Delete                     | Remove the selected file                 |
+| Alt+Up, Alt+Down           | Move the selected file up or down        |
+| F2                         | Edit the arguments of the selected file  |
 | Ctrl+Z                     | Undo Remove (in a text box: undo typing) |
 | Ctrl+T                     | Dark or light theme                      |
 

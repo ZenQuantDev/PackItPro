@@ -12,6 +12,7 @@ The tests build real packages and open them with StubInstaller's code. VirusTota
 | Tests | What they catch |
 | --- | --- |
 | `ViewTests`, `InstallFlowTests` | broken bindings and controls without a name for screen readers, in every window; install, cancel and retry in StubInstaller. The windows are opened without a screen |
+| `AccessibilityTests` | a control Tab does not reach, buttons before the content, a window Esc does not close, rows without a name, the keys of the file list |
 | `LocalizationTests` | texts without a translation, lost placeholders, plain text left in a window, a switch that misses something or changes another setting |
 | `ThemeTests` | text with too little contrast, missing colors, custom color files |
 | `ManifestTests`, `PackageTests`, `StubTests` | installer detection, arguments, package content, installed apps, running and exit codes; a finished package is started with `/quiet` |
@@ -98,6 +99,10 @@ Packages that install something, ask for administrator rights or create shortcut
 - [ ] Portable version from a real USB stick and on a second PC.
 - [x] `PackItPro-arm64.exe` on an ARM64 machine of GitHub, 25-Dec-2026: every window opens, and two files are packed.
 - [ ] A package on Windows 11 for ARM.
+- [x] Installed with the real Scoop and the real winget from a local address: PackItPro starts and does not look for updates; Scoop also installed a
+  "newer" version over it (Windows Sandbox, 25-Dec-2026).
+- [ ] The same from the public release.
+- [ ] The main window and a package with Narrator.
 - [x] **Report Issue**: the log is on the Desktop (Windows Sandbox, 25-Dec-2026).
 - [ ] **Report Issue**: the filled-in form in the browser. (Windows Sandbox had no browser, and GitHub asks for a login.)
 - [x] winget on a PC without it, and its first use (Windows Sandbox, 25-Dec-2026). The first search failed once with 0x8A15000F and worked once;

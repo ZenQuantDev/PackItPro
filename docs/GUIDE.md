@@ -11,12 +11,13 @@
 - [Color packs](#color-packs)
 - [Windows on ARM](#windows-on-arm)
 - [Portable version](#portable-version)
+- [Updates](#updates)
 - [Troubleshooting](#troubleshooting)
 
 ## Make a package
 
 1. Add installers: **+ Add** above the list or **File > Add Files**, drag them onto the window, or **File > Add from winget**.
-2. Put them in the right order by dragging the dots at the start of a row. They install from top to bottom, so a runtime goes above the app that needs it.
+2. Put them in the right order by dragging the dots at the start of a row, or with Alt+Up and Alt+Down. They install from top to bottom, so a runtime goes above the app that needs it.
 3. Set the output name, and if you like a title and a welcome text. The preview shows what the other person will see.
 4. Press **Pack Now** (Ctrl+K) and choose where the .exe goes. **Cancel** stops it, and nothing unfinished stays behind.
    The card above the list then opens its folder or copies its path.
@@ -117,6 +118,10 @@ ARM PCs with Windows 11, which can run x64 programs.
 `PackItProPortable_<version>.paf.exe` puts PackItPro on a USB stick or into a synced folder, in the format of PortableApps.com. Start it with
 `PackItProPortable.exe`; settings, logs and winget downloads stay in its `Data` folder. An update is installed over the old version.
 On another PC you have to enter the VirusTotal key again. The apps in a package are installed normally, they do not become portable.
+
+## Updates
+
+Installed with winget or Scoop? Then PackItPro does not look for updates by itself: use `winget upgrade ZenQuantDev.PackItPro` or `scoop update packitpro`.
 
 ## Troubleshooting
 

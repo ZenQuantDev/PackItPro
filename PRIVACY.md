@@ -28,7 +28,7 @@ filled in. The log is not sent; you decide whether to attach it.
 
 ## What goes over the network
 
-- **GitHub** (`api.github.com`, `github.com`): 8 seconds after the start PackItPro asks for the newest release. It downloads one only when you agree.
+- **GitHub** (`api.github.com`, `github.com`): 8 seconds after the start PackItPro asks for the newest release (not when winget or Scoop installed it). It downloads one only when you agree.
 - **VirusTotal** (`www.virustotal.com`): only when you scan, with your own key. It sends the SHA-256 of a file. If VirusTotal does not know the
   file, **the file itself is uploaded**, and VirusTotal may share it with security companies. Do not scan files that must stay private.
 - **winget** (part of Windows, by Microsoft): only when you search, download or check installers. PackItPro starts it, and winget sends the search

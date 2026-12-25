@@ -26,11 +26,9 @@ Background: [docs/RESEARCH.md](docs/RESEARCH.md).
 
 | # | Feature | To know before starting |
 | --- | --- | --- |
-| 1 | Short GIF of the app in the README | - |
-| 2 | WinGet entry | the workflow is ready; the own updater has to keep quiet there first ([packaging/winget](packaging/winget/README.md)) |
+| 2 | WinGet entry | ready on our side; the first version is sent by the maintainer after v0.9.1 is out ([packaging/winget](packaging/winget/README.md)) |
 | 2b | PortableApps.com entry | the package can be built; posting it is a step for the maintainer ([packaging/portableapps](packaging/portableapps/README.md)) |
-| 3 | Own Scoop bucket | needs the same change of the updater |
-| 4 | Accessibility pass: keyboard, screen reader, contrast | - |
+| 4 | Windows contrast themes and the text size of Windows | PackItPro follows neither yet; the rest of the accessibility work is in v0.9.1 |
 | 5 | Code signing | costs money, or a free program that wants a known project; does not sign the packages |
 | 6 | "Also offer test versions" switch | useful once there are testers |
 | 7 | Website from the texts of the repository | - |
@@ -54,7 +52,6 @@ Artwork uses the same colors as the app, headlines in the Anton font, and rows o
 | --- | --- | --- |
 | 1 | GitHub preview picture (1280 x 640) | "New PC? One file.", tiles running into the logo, one line that says what it is |
 | 2 | Release banner for 0.9.0 (3000 x 1000) | "Many installers. One file.", the version, one line of features |
-| 3 | GIF for the README | add installers, pack, run the package |
 | 4 | Animated logo | three installers drop into the box, the box closes, they light up one by one |
 | 5 | Posts: square, wide, story | "All your apps, in one file", with the address |
 | 6 | Logo inside the app | in About; the title bar of the main window has it |
