@@ -25,13 +25,14 @@ namespace PackItPro.Services
         /// <summary>
         /// A file path paired with optional user-supplied custom args, note, and VirusTotal result.
         /// CustomArgs override the auto-detected silent arguments when non-empty.
-        /// Notes are written into the manifest JSON and visible to the stub UI.
+        /// Options.Note is written into the manifest JSON and visible to the stub UI.
         /// </summary>
         public record FileEntry(
             string Path,
             string? CustomArgs = null,
-            string? Notes = null,
-            string? ScanResult = null);
+            string? ScanResult = null,
+            Models.AppOptions? Options = null,
+            Models.AppSource? Source = null);
 
         /// <summary>
         /// Primary overload — preserves per-file Notes, scan results, and shortcuts.
@@ -41,7 +42,9 @@ namespace PackItPro.Services
             string packageName,
             bool requiresAdmin,
             bool includeWingetUpdateScript = false,
-            List<Models.ShortcutEntry>? shortcuts = null)
+            List<Models.ShortcutEntry>? shortcuts = null,
+            string? title = null,
+            string? welcomeText = null)
         {
             var manifestFiles = files
                 .Select((entry, index) =>
@@ -50,9 +53,9 @@ namespace PackItPro.Services
 
                     // Office Click-to-Run: auto-inject a warning note so the user knows
                     // Office installs in the background long after the stub exits.
-                    string? resolvedNotes = type == "office-c2r" && string.IsNullOrWhiteSpace(entry.Notes)
+                    string? resolvedNotes = type == "office-c2r" && string.IsNullOrWhiteSpace(entry.Options?.Note)
                         ? "WARNING: Office installs in the background after this exits. Allow 10-30 min after stub closes."
-                        : (string.IsNullOrWhiteSpace(entry.Notes) ? null : entry.Notes.Trim());
+                        : (string.IsNullOrWhiteSpace(entry.Options?.Note) ? null : entry.Options.Note.Trim());
 
                     // If the user supplied custom args, use those verbatim (split on whitespace).
                     // Otherwise fall back to auto-detection as before.
@@ -73,6 +76,9 @@ namespace PackItPro.Services
                         RequiresAdmin = DetectRequiresAdmin(entry.Path),
                         InstallOrder = index,
                         TimeoutMinutes = GetDefaultTimeout(type, entry.Path),
+                        Optional = entry.Options?.Optional == true ? true : null,
+                        MustWork = entry.Options?.MustWork == true ? true : null,
+                        Detect = GetDetectInfo(entry),
                     };
                 })
                 .ToList();
@@ -101,6 +107,8 @@ namespace PackItPro.Services
             var manifest = new PackageManifest
             {
                 PackageName = packageName,
+                Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim(),
+                WelcomeText = string.IsNullOrWhiteSpace(welcomeText) ? null : welcomeText.Trim(),
                 Files = manifestFiles,
                 RequiresAdmin = requiresAdmin,
                 Cleanup = true,
@@ -109,6 +117,19 @@ namespace PackItPro.Services
             };
 
             return JsonSerializer.Serialize(manifest, WriteOptions);
+        }
+
+        /// <summary>How the installer finds the app on the other PC. Null when nothing certain is known: names are never compared.</summary>
+        private static DetectInfo? GetDetectInfo(FileEntry entry)
+        {
+            var msi = MsiInfo.Read(entry.Path);
+            string? product = msi?.ProductCode ?? entry.Source?.ProductCode;
+            return product == null && msi?.UpgradeCode == null ? null : new DetectInfo
+            {
+                ProductCode = product,
+                UpgradeCode = msi?.UpgradeCode,
+                Version = msi?.ProductVersion ?? entry.Source?.Version,
+            };
         }
 
         /// <summary>Returns just the install type string (for callers that don't need the source).</summary>
@@ -477,6 +498,15 @@ namespace PackItPro.Services
         [JsonPropertyName("packageName")]
         public string PackageName { get; set; } = "MySoftwareBundle";
 
+        /// <summary>Shown in the package window instead of the package name.</summary>
+        [JsonPropertyName("title")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("welcomeText")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? WelcomeText { get; set; }
+
         [JsonPropertyName("version")]
         public string Version { get; set; } = "1.0";
 
@@ -561,7 +591,39 @@ namespace PackItPro.Services
             [JsonPropertyName("scanResult")]
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
             public string? ScanResult { get; set; }
+
+            /// <summary>Starts unticked.</summary>
+            [JsonPropertyName("optional")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public bool? Optional { get; set; }
+
+            /// <summary>When it fails, the apps after it are not installed.</summary>
+            [JsonPropertyName("mustWork")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public bool? MustWork { get; set; }
+
+            [JsonPropertyName("detect")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public DetectInfo? Detect { get; set; }
         }
+
+    /// <summary>How Windows lists the app once it is installed.</summary>
+    public class DetectInfo
+    {
+        /// <summary>Name of the key under "Uninstall" in the registry; for an .msi its product code.</summary>
+        [JsonPropertyName("productCode")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ProductCode { get; set; }
+
+        /// <summary>The same for all versions of an .msi.</summary>
+        [JsonPropertyName("upgradeCode")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? UpgradeCode { get; set; }
+
+        [JsonPropertyName("version")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Version { get; set; }
+    }
 
     /// <summary>
     /// Describes a Windows shortcut (.lnk) the stub creates after all

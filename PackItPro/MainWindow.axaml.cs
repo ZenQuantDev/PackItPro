@@ -43,6 +43,15 @@ namespace PackItPro
 
             // Tunnel: see the keys before menus and lists use them.
             AddHandler(KeyDownEvent, OnPreviewKeyDownKonami, RoutingStrategies.Tunnel);
+
+            // Not a KeyBinding: in a text box Ctrl+Z undoes the typing.
+            KeyDown += (_, e) =>
+            {
+                if (e.Handled || e.Key != Key.Z || e.KeyModifiers != KeyModifiers.Control || e.Source is TextBox) return;
+                var undo = _viewModel.FileList.UndoRemoveCommand;
+                if (undo.CanExecute(null)) undo.Execute(null);
+                e.Handled = true;
+            };
         }
 
         private async void Window_Loaded(object? sender, RoutedEventArgs e)

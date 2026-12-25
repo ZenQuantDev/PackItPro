@@ -63,6 +63,19 @@ namespace PackItPro.ViewModels
         /// <summary>Removes all shortcuts from the list.</summary>
         public void Clear() => _items.Clear();
 
+        /// <summary>Replaces the list with the shortcuts of a project.</summary>
+        public void Load(System.Collections.Generic.IEnumerable<ShortcutEntry> entries)
+        {
+            _items.Clear();
+            foreach (var entry in entries)
+            {
+                AddBlankInternal();
+                var row = _items[^1];
+                (row.Name, row.TargetPath, row.Arguments, row.Description, row.Location) =
+                    (entry.Name, entry.TargetPath, entry.Arguments, entry.Description, entry.Location);
+            }
+        }
+
         /// <summary>Public method to add a blank shortcut row from external commands.</summary>
         public void AddBlank()
         {

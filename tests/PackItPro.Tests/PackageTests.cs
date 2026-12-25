@@ -54,6 +54,80 @@ public class PackageTests
     }
 
     [Fact]
+    public async Task Options_title_and_codes_reach_the_installer()
+    {
+        var dir = TestHome.NewDir();
+        var exe = await Packager.CreatePackageAsync(
+            [
+                new(TestHome.File(dir, "a.bat"), Options: new() { Optional = true, MustWork = true, Note = " for photos " }, Source: new("A.B", "1.2", "a_is1")),
+                new(TestHome.File(dir, "b.bat")),
+            ],
+            dir, "t", requiresAdmin: false, compressionLevel: 0, includeWingetUpdateScript: false, title: " Hello ", welcomeText: "Line 1\nLine 2");
+        var extracted = PayloadExtractor.ExtractAndDecompressPayload(exe);
+        try
+        {
+            var manifest = ReadManifest(extracted);
+            Assert.Equal(("Hello", "Line 1\nLine 2"), (manifest.Title, manifest.WelcomeText));
+            var a = manifest.Files[0];
+            Assert.Equal((true, true, "for photos"), (a.Optional, a.MustWork, a.Notes));
+            Assert.Equal(("a_is1", null, "1.2"), (a.Detect!.ProductCode, a.Detect.UpgradeCode, a.Detect.Version));
+            var b = manifest.Files[1];
+            Assert.Equal((null, null, null, null), (b.Optional, b.MustWork, b.Notes, b.Detect)); // no choice, nothing written
+        }
+        finally { Directory.Delete(extracted, true); }
+    }
+
+    /// <summary>The finished .exe itself, started as a script would start it. Needs an up-to-date Resources/StubInstaller.exe.</summary>
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("3010", 3010)]
+    [InlineData("5", 1)]
+    public async Task A_silent_run_of_a_real_package_returns_its_exit_code(string script, int expected)
+    {
+        var dir = TestHome.NewDir();
+        var ran = Path.Combine(dir, "ran.txt");
+        var exe = await Packager.CreatePackageAsync(
+            [
+                new(TestHome.File(dir, "a.bat", $"@echo a>>\"{ran}\"\r\n@exit /b {script}")),
+                new(TestHome.File(dir, "extra.bat", $"@echo extra>>\"{ran}\""), Options: new() { Optional = true }),
+            ],
+            dir, "quiet", requiresAdmin: false, compressionLevel: 0, includeWingetUpdateScript: false);
+        var log = Path.Combine(dir, "logs", "my log.txt");
+        Assert.Equal(expected, await Start(exe, "/quiet", "/log", log));
+        Assert.Equal(["a"], File.ReadAllLines(ran)); // the optional app stays out
+        Assert.Contains("Silent run finished", File.ReadAllText(log));
+        Assert.Contains("Left out: extra.bat", File.ReadAllText(log));
+    }
+
+    [Fact]
+    public async Task A_silent_run_never_waits_for_somebody_to_close_a_message()
+    {
+        var dir = TestHome.NewDir();
+        var exe = await Pack(dir, [new(TestHome.File(dir, "a.bat"))]);
+        Assert.Equal(87, await Start(exe, "/quiet", "/lgo", "x.txt"));
+        Assert.Equal(87, await Start(exe, "/quiet", "/log", dir)); // a folder
+
+        using (var fs = new FileStream(exe, FileMode.Open, FileAccess.ReadWrite))
+        {
+            fs.Seek(-60, SeekOrigin.End);
+            fs.WriteByte(0);
+        }
+        var log = TestHome.File(dir, "log.txt", "from the run before");
+        Assert.Equal(1, await Start(exe, "/quiet", "/log", log));
+        Assert.Contains("INTEGRITY CHECK FAILED", File.ReadAllText(log));
+        Assert.DoesNotContain("the run before", File.ReadAllText(log));
+    }
+
+    private static async Task<int> Start(string exe, params string[] args)
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = false })!;
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try { await process.WaitForExitAsync(limit.Token); }
+        catch (OperationCanceledException) { process.Kill(); throw new TimeoutException($"{Path.GetFileName(exe)} {string.Join(' ', args)} did not end"); }
+        return process.ExitCode;
+    }
+
+    [Fact]
     public async Task A_changed_package_is_refused()
     {
         var dir = TestHome.NewDir();

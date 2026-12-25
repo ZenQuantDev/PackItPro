@@ -21,6 +21,18 @@
 
       <Border Classes="divider" Margin="0,8"/>
 
+      <TextBlock Classes="heading" Text="{loc:Loc 'Package Window'}"/>
+      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Title (optional)'}"/>
+      <TextBox Text="{Binding Settings.PackageTitle}" MaxLength="60" AutomationProperties.Name="{loc:Loc 'Title (optional)'}"
+               PlaceholderText="{Binding Settings.OutputFileName}"
+               ToolTip.Tip="{loc:Loc 'The headline the other person sees. Empty: the file name of the package.'}"/>
+      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Welcome text (optional)'}"/>
+      <TextBox Text="{Binding Settings.WelcomeText}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="120"
+               AutomationProperties.Name="{loc:Loc 'Welcome text (optional)'}"
+               ToolTip.Tip="{loc:Loc 'Shown before the terms, for example who made the package and what it is for.'}"/>
+
+      <Border Classes="divider" Margin="0,8"/>
+
       <TextBlock Classes="heading" Text="{loc:Loc 'Security Options'}"/>
       <Grid ColumnDefinitions="*,Auto">
         <CheckBox Content="{loc:Loc 'Scan with VirusTotal'}" IsChecked="{Binding Settings.ScanWithVirusTotal}"

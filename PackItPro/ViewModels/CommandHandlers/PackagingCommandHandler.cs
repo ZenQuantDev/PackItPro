@@ -24,6 +24,9 @@ namespace PackItPro.ViewModels.CommandHandlers
         private CancellationTokenSource? _packCts;
         private string? _lastPackedFile; // used by TestPackageCommand
 
+        /// <summary>True while a project is open.</summary>
+        internal Func<bool> HasProject { get; init; } = () => false;
+
         public ICommand PackCommand { get; }
         public ICommand TestPackageCommand { get; }
 
@@ -120,6 +123,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                     .Select(f => new ManifestGenerator.FileEntry(
                         Path: f.FilePath,
                         CustomArgs: string.IsNullOrWhiteSpace(f.CustomArgs) ? null : f.CustomArgs.Trim(),
+                        Options: f.Options,
+                        Source: f.Source,
                         ScanResult: f.Status switch
                         {
                             FileStatusEnum.Clean => "clean",
@@ -141,10 +146,13 @@ namespace PackItPro.ViewModels.CommandHandlers
                     progress: progress,
                     log: _log,
                     ct: _packCts.Token,
-                    shortcuts: shortcuts.Count > 0 ? shortcuts : null);
+                    shortcuts: shortcuts.Count > 0 ? shortcuts : null,
+                    title: _settings.PackageTitle,
+                    welcomeText: _settings.WelcomeText);
 
                 _lastPackedFile = outputPath;
-                _settings.OutputFileName = _settings.SettingsModel.DefaultFileName;
+                // An open project keeps its name, or the next save would write the default one into it.
+                if (!HasProject()) _settings.OutputFileName = _settings.SettingsModel.DefaultFileName;
                 _settings.SettingsModel.AddRecentPackage(outputPath);
                 _settings.SaveSettings();
                 _status.SetStatusSuccess(L.T("Package created — {0}", Path.GetFileName(outputPath)));

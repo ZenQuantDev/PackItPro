@@ -16,7 +16,8 @@ namespace PackItPro.Services
         private static IClassicDesktopStyleApplicationLifetime? Desktop =>
             Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
 
-        public static Window? MainWindow => Desktop?.MainWindow;
+        /// <summary>Tests, which have no desktop lifetime, set their own.</summary>
+        public static Window? MainWindow { get => Desktop?.MainWindow ?? field; internal set; }
 
         /// <summary>The window a new dialog belongs to: the active one, else the main window.</summary>
         public static Window? Owner => Desktop?.Windows.FirstOrDefault(w => w.IsActive) ?? MainWindow;

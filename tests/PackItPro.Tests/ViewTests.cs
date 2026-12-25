@@ -17,8 +17,8 @@ public class ViewTests
 {
     private static readonly string[] Names =
     [
-        "AboutWindow", "AlertDialog", "CacheViewWindow", "ConfirmDialog", "DisclaimerWindow", "FileAddResultWindow", "MainWindow",
-        "PackItProSettingsWindow", "ScanResultsWindow", "ShortcutsManagerWindow", "UpdateAvailableWindow", "VirusApiKeyWindow",
+        "AboutWindow", "AlertDialog", "AppOptionsWindow", "CacheViewWindow", "ConfirmDialog", "DisclaimerWindow", "FileAddResultWindow", "MainWindow",
+        "PackItProSettingsWindow", "ProjectReviewWindow", "ScanResultsWindow", "ShortcutsManagerWindow", "UpdateAvailableWindow", "VirusApiKeyWindow", "WingetWindow",
     ];
 
     public static TheoryData<string, string, string> Windows()
@@ -70,6 +70,7 @@ public class ViewTests
             "PackItProSettingsWindow" => new PackItProSettingsWindow(new AppSettings(), @"C:\settings.json", await Trusted()),
             "ShortcutsManagerWindow" => new ShortcutsManagerWindow(Shortcuts()),
             "VirusApiKeyWindow" => new VirusApiKeyWindow(""),
+            "WingetWindow" => await Winget(),
             _ => null,
         };
         if (window != null)
@@ -84,7 +85,9 @@ public class ViewTests
         _ = name switch // these are opened by their own Show method, as in the app
         {
             "AlertDialog" => AlertDialog.ShowAsync(owner, "Title", "Message", detail: "Detail", kind: AlertDialog.Kind.Error),
-            "ConfirmDialog" => ConfirmDialog.ShowAsync(owner, "Title", "Message", "Go", "Stop"),
+            "AppOptionsWindow" => AppOptionsWindow.ShowAsync("setup.exe", new AppOptions { Optional = true, Note = "x" }, owner),
+            "ProjectReviewWindow" => ProjectReviewWindow.ShowAsync("p.packitpro", ["a.exe: /S"], owner),
+            "ConfirmDialog" => ConfirmDialog.ShowAsync(owner, "Title", "Message", "Go", "Halt"),
             "DisclaimerWindow" => DisclaimerWindow.ShowAsync(owner, requiresAdmin: true, hasInfectedFiles: true, hasUnscannedFiles: true),
             "FileAddResultWindow" => FileAddResultWindow.ShowAsync(owner, 1, 1, ["a.zip: not supported"]),
             "ScanResultsWindow" => ScanResultsWindow.ShowInfectedAsync(owner, 1, 3, autoRemoved: false),
@@ -106,6 +109,13 @@ public class ViewTests
         Assert.Equal(states.Length, vm.FileList.Count);
         for (int i = 0; i < states.Length; i++) vm.FileList.Items[i].Status = states[i];
         vm.Status.SetStatusScanning(); // shows the progress bar
+    }
+
+    private static async Task<WingetWindow> Winget()
+    {
+        var vm = new WingetViewModel(WingetTests.Client(0, WingetTests.EnglishTable), new FileListViewModel(new AppSettings(), [])) { Query = "zip" };
+        await vm.SearchAsync();
+        return new WingetWindow(vm);
     }
 
     private static ShortcutListViewModel Shortcuts()

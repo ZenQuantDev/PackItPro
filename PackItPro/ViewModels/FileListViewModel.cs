@@ -105,6 +105,7 @@ namespace PackItPro.ViewModels
             AddFilesCommand = new RelayCommand(ExecuteAddFiles);
             ClearAllFilesCommand = new RelayCommand(_ => ClearAll());
             RemoveFileCommand = new RelayCommand(ExecuteRemoveFile);
+            UndoRemoveCommand = new RelayCommand(_ => UndoRemove(), _ => _removed.Count > 0);
 
             _items.CollectionChanged += OnItemsCollectionChanged;
         }
@@ -127,7 +128,53 @@ namespace PackItPro.ViewModels
             }
         }
 
-        public void ClearAll() => _items.Clear();
+        public void ClearAll()
+        {
+            if (_items.Count == 0) return;
+            _removed.Push(_items.Select((item, i) => (i, item)).ToList());
+            _items.Clear();
+            RelayCommand.RequeryAll();
+        }
+
+        // ── Undo of Remove and Clear All ──────────────────────────────────────
+
+        // One entry per step: the rows it took out and where they were.
+        private readonly Stack<List<(int Index, FileItemViewModel Item)>> _removed = new();
+
+        /// <summary>Puts back what the last Remove or Clear All took out.</summary>
+        public ICommand UndoRemoveCommand { get; }
+
+        private void UndoRemove()
+        {
+            foreach (var (index, item) in _removed.Pop())
+            {
+                // Added again meanwhile, or no room any more.
+                if (_items.Count >= _settings.MaxFilesInList || HasName(item.FileName)) continue;
+                _items.Insert(Math.Min(index, _items.Count), item);
+            }
+            RelayCommand.RequeryAll();
+        }
+
+        private bool HasName(string name) => _items.Any(i => i.FileName.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Another project was opened: the rows of the one before cannot come back.</summary>
+        internal void ForgetRemoved()
+        {
+            _removed.Clear();
+            RelayCommand.RequeryAll();
+        }
+
+        /// <summary>A newer installer for a row; its place, arguments and options stay. False when another row has that file name.</summary>
+        internal bool Replace(FileItemViewModel item, string path, AppSource source)
+        {
+            string name = Path.GetFileName(path);
+            if (_items.Any(i => i != item && i.FileName.Equals(name, StringComparison.OrdinalIgnoreCase))) return false;
+            (item.FilePath, item.FileName, item.Size, item.Source) = (path, name, L.FormatBytes(FileLength(path)), source);
+            (item.ScannedHash, item.IsTrustedFalsePositive, item.Status) = (null, false, FileStatusEnum.Pending);
+            _cachedTotalSize = -1;
+            NotifyListChanged();
+            return true;
+        }
 
         private string _sortColumn = "";
         private bool _sortAscending = true;
@@ -326,8 +373,12 @@ namespace PackItPro.ViewModels
         {
             try
             {
-                if (parameter is FileItemViewModel item && item != null && _items.Contains(item))
-                    _items.Remove(item);
+                if (parameter is FileItemViewModel item && _items.IndexOf(item) is >= 0 and int index)
+                {
+                    _removed.Push([(index, item)]);
+                    _items.RemoveAt(index);
+                    RelayCommand.RequeryAll();
+                }
             }
             catch (Exception ex)
             {

@@ -85,6 +85,39 @@ public class ManifestTests
     }
 
     [Fact]
+    public void An_msi_tells_its_codes_and_version()
+    {
+        var path = Path.Combine(TestHome.NewDir(), "real.msi");
+        string longVersion = "1." + new string('2', 400);
+        CreateMsi(path, longVersion);
+        GC.Collect(); // lets go of the COM objects, which keep the file open
+        GC.WaitForPendingFinalizers();
+
+        Assert.Equal(new MsiInfo("{P}", null, longVersion), MsiInfo.Read(path));
+        Assert.Null(MsiInfo.Read(TestHome.File(TestHome.NewDir(), "fake.msi", "text")));
+        Assert.Null(MsiInfo.Read(@"C:\no such folder\x.msi"));
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void CreateMsi(string path, string longVersion)
+    {
+        dynamic installer = Activator.CreateInstance(Type.GetTypeFromProgID("WindowsInstaller.Installer")!)!;
+        dynamic database = installer.OpenDatabase(path, 3); // creates it
+        foreach (var sql in new[]
+        {
+            "CREATE TABLE `Property` (`Property` CHAR(72) NOT NULL, `Value` LONGCHAR NOT NULL PRIMARY KEY `Property`)",
+            "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductCode', '{P}')",
+            $"INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductVersion', '{longVersion}')",
+        })
+        {
+            dynamic view = database.OpenView(sql);
+            view.Execute();
+            view.Close();
+        }
+        database.Commit();
+    }
+
+    [Fact]
     public void Unfinished_shortcut_rows_stay_out_of_the_package()
     {
         var json = ManifestGenerator.Generate([new(Exe())], "Test", false, false,

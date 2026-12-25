@@ -69,6 +69,8 @@ namespace PackItPro.ViewModels
         private HelpHandler? _helpHandler;
         private ApplicationHandler? _applicationHandler;
         private MarkTrustCommandHandler? _markTrustHandler;
+        private WingetHandler? _wingetHandler;
+        internal ProjectHandler Project { get; }
 
         #endregion
 
@@ -84,6 +86,20 @@ namespace PackItPro.ViewModels
         public ICommand BrowseFilesCommand => _fileOperationsHandler?.BrowseFilesCommand ?? NullCommand;
         public ICommand ClearAllFilesCommand => _fileOperationsHandler?.ClearAllFilesCommand ?? NullCommand;
         public ICommand ExportListCommand => _fileOperationsHandler?.ExportListCommand ?? NullCommand;
+
+        // Projects
+        public ICommand OpenProjectCommand => Project.OpenCommand;
+        public ICommand SaveProjectCommand => Project.SaveCommand;
+        public ICommand SaveProjectAsCommand => Project.SaveAsCommand;
+
+        /// <summary>The name of the open project, then the name of the app.</summary>
+        public string WindowTitle => Project.CurrentPath is { } path
+            ? $"{Path.GetFileNameWithoutExtension(path)} - PackItPro"
+            : L.T("PackItPro - Secure Package Builder");
+
+        // winget
+        public ICommand AddFromWingetCommand => _wingetHandler?.AddFromWingetCommand ?? NullCommand;
+        public ICommand CheckInstallersCommand => _wingetHandler?.CheckInstallersCommand ?? NullCommand;
 
         // Settings
         public ICommand SetOutputLocationCommand => _settingsHandler?.SetOutputLocationCommand ?? NullCommand;
@@ -143,6 +159,8 @@ namespace PackItPro.ViewModels
             Status = new StatusViewModel();
             Error = new ErrorViewModel();
             Shortcuts = new ShortcutListViewModel();
+            Project = new ProjectHandler(FileList, Settings, Shortcuts, Status, Error, _logService);
+            Project.CurrentPathChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
 
             // Initialize theme commands
             ToggleThemeCommand = new RelayCommand(_ => Settings.ThemeName = ThemeService.IsDark ? "Light" : "Dark");
@@ -164,6 +182,7 @@ namespace PackItPro.ViewModels
         {
             FileList.RefreshTexts();
             Summary.RefreshTexts();
+            OnPropertyChanged(nameof(WindowTitle));
             foreach (var shortcut in Shortcuts.Items) shortcut.RefreshTexts();
             if (!Status.IsBusy && !Status.IsSuccess) Status.SetStatusReady();
         }
@@ -222,7 +241,8 @@ namespace PackItPro.ViewModels
 
         private void InitializeHandlers()
         {
-            _packagingHandler = new PackagingCommandHandler(FileList, Settings, Status, Error, _logService, Shortcuts);
+            _packagingHandler = new PackagingCommandHandler(FileList, Settings, Status, Error, _logService, Shortcuts) { HasProject = () => Project.CurrentPath != null };
+            _wingetHandler = new WingetHandler(new WingetClient(), FileList, Status, Error, _logService);
 
             // FIX #2/#3: Pass _trustStore so the handler can skip trusted files
             //            before making any VirusTotal API call.
@@ -259,6 +279,8 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(BrowseFilesCommand));
             OnPropertyChanged(nameof(ClearAllFilesCommand));
             OnPropertyChanged(nameof(ExportListCommand));
+            OnPropertyChanged(nameof(AddFromWingetCommand));
+            OnPropertyChanged(nameof(CheckInstallersCommand));
             OnPropertyChanged(nameof(SetOutputLocationCommand));
             OnPropertyChanged(nameof(SetVirusApiKeyCommand));
             OnPropertyChanged(nameof(DeleteVirusApiKeyCommand));
@@ -301,6 +323,7 @@ namespace PackItPro.ViewModels
                 _helpHandler?.Dispose();
                 _applicationHandler?.Dispose();
                 _markTrustHandler?.Dispose();
+                _wingetHandler?.Dispose();
                 FileList?.Dispose();
                 Summary?.Dispose();
                 _virusTotalClient?.Dispose();

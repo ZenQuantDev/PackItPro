@@ -65,7 +65,7 @@
       <!-- FILE LIST: header and rows use the same columns -->
       <Grid RowDefinitions="Auto,*" Margin="12" IsVisible="{Binding FileList.HasFiles}">
         <Border BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1" Padding="0,4,0,8" Margin="0,0,0,4">
-          <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34">
+          <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34,34">
             <mi:MaterialIcon Classes="muted" Kind="FileOutline" Width="14" Height="14" HorizontalAlignment="Center"/>
             <TextBlock Grid.Column="1" Classes="label" Text="{loc:Loc 'File Name'}" Margin="8,0"/>
             <TextBlock Grid.Column="2" Classes="label" Text="{loc:Loc 'Size'}" Margin="8,0"/>
@@ -84,6 +84,10 @@
             </ListBox.ItemsPanel>
             <ListBox.ContextMenu>
               <ContextMenu Opening="ContextMenu_Opening">
+                <MenuItem Header="{loc:Loc 'App options…'}" Click="AppOptions_Click">
+                  <MenuItem.Icon><mi:MaterialIcon Kind="TuneVariant"/></MenuItem.Icon>
+                </MenuItem>
+                <Separator/>
                 <MenuItem x:Name="MarkTrustedItem" Header="{loc:Loc 'Mark as Trusted (False Positive)'}">
                   <MenuItem.Icon><mi:MaterialIcon Kind="ShieldCheckOutline"/></MenuItem.Icon>
                 </MenuItem>
@@ -95,7 +99,7 @@
             </ListBox.ContextMenu>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:FileItemViewModel">
-                <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34" Background="Transparent">
+                <Grid ColumnDefinitions="40,1.6*,75,110,1.2*,34,34" Background="Transparent">
                   <Panel Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <mi:MaterialIcon Kind="{Binding FileTypeIcon}" Width="20" Height="20"/>
                     <!-- install order, 1-based -->
@@ -120,7 +124,16 @@
                   <TextBox Grid.Column="4" Classes="quiet" Text="{Binding CustomArgs, UpdateSourceTrigger=LostFocus}"
                            PlaceholderText="{loc:Loc 'Override args…'}" AutomationProperties.Name="{loc:Loc 'Custom Args'}" MaxLength="120" MinWidth="0" VerticalAlignment="Center"
                            ToolTip.Tip="{loc:Loc 'Override auto-detected silent args (e.g. /S /D=C:\\MyApp)'}"/>
-                  <Button Grid.Column="5" Classes="icon danger" Command="{Binding RemoveCommand}"
+                  <Button Grid.Column="5" Classes="icon" Click="AppOptions_Click"
+                          ToolTip.Tip="{Binding OptionsText}" AutomationProperties.Name="{loc:Loc 'App options…'}">
+                    <Panel>
+                      <mi:MaterialIcon Kind="TuneVariant"/>
+                      <!-- a dot when something is set -->
+                      <Border Width="7" Height="7" CornerRadius="4" Margin="0,-3,-4,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                              Background="{DynamicResource AppPrimaryColor}" IsVisible="{Binding HasOptions}"/>
+                    </Panel>
+                  </Button>
+                  <Button Grid.Column="6" Classes="icon danger" Command="{Binding RemoveCommand}"
                           ToolTip.Tip="{loc:Loc 'Remove'}" AutomationProperties.Name="{loc:Loc 'Remove file'}">
                     <mi:MaterialIcon Kind="TrashCanOutline"/>
                   </Button>

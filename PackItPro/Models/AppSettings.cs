@@ -12,6 +12,11 @@ namespace PackItPro.Models
         /// <summary>The name of the package being made; not kept for the next start.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public string OutputFileName { get; set; } = "MyPackage";
+        /// <summary>Shown in the package window instead of the file name. Belongs to the package being made, like the text below it.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string PackageTitle { get; set; } = "";
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string WelcomeText { get; set; } = "";
         public bool OnlyScanExecutables { get; set; } = true;
         public bool AutoRemoveInfectedFiles { get; set; } = true;
 
@@ -70,6 +75,16 @@ namespace PackItPro.Models
         /// Used in the File menu for quick access to recent packages.
         /// </summary>
         public List<string> RecentPackages { get; set; } = new();
+
+        /// <summary>SHA-256 of the last 20 projects saved or accepted on this PC: they open without a question.</summary>
+        public List<string> KnownProjects { get; set; } = new();
+
+        public void AddKnownProject(string hash)
+        {
+            KnownProjects.Remove(hash);
+            KnownProjects.Insert(0, hash);
+            if (KnownProjects.Count > 20) KnownProjects.RemoveRange(20, KnownProjects.Count - 20);
+        }
 
         /// <summary>
         /// Adds a package path to the recent list, removing duplicates and keeping only 5 most recent.

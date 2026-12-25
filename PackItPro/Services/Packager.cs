@@ -48,14 +48,16 @@ namespace PackItPro.Services
             IProgress<(int percentage, string message)>? progress = null,
             ILogService? log = null,
             CancellationToken ct = default,
-            List<ShortcutEntry>? shortcuts = null)
+            List<ShortcutEntry>? shortcuts = null,
+            string? title = null,
+            string? welcomeText = null)
             => CreatePackageAsync(
                 filePaths.Select(e => e.Path).ToList(),
                 filePaths,
                 outputDirectory, packageName, requiresAdmin,
                 compressionLevel, includeWingetUpdateScript,
                 progress, log, ct,
-                shortcuts);
+                shortcuts, title, welcomeText);
 
         // ── Core implementation ───────────────────────────────────────────────
 
@@ -70,7 +72,9 @@ namespace PackItPro.Services
             IProgress<(int percentage, string message)>? progress,
             ILogService? log,
             CancellationToken ct,
-            List<ShortcutEntry>? shortcuts)
+            List<ShortcutEntry>? shortcuts,
+            string? title,
+            string? welcomeText)
         {
             log ??= LogService.Instance;
 
@@ -147,7 +151,9 @@ namespace PackItPro.Services
                     packageName,
                     requiresAdmin,
                     includeWingetUpdateScript,
-                    shortcuts), ct);
+                    shortcuts,
+                    title,
+                    welcomeText), ct);
 
                 var manifestPath = Path.Combine(tempDir, "packitmeta.json");
                 await File.WriteAllTextAsync(manifestPath, manifestJson, ct);

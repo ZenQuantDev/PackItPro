@@ -55,6 +55,18 @@ namespace PackItPro.ViewModels
             }
         }
 
+        public string PackageTitle
+        {
+            get => SettingsModel.PackageTitle;
+            set { SettingsModel.PackageTitle = value ?? ""; OnPropertyChanged(); }
+        }
+
+        public string WelcomeText
+        {
+            get => SettingsModel.WelcomeText;
+            set { SettingsModel.WelcomeText = value ?? ""; OnPropertyChanged(); }
+        }
+
         /// <summary>
         /// Preview of the output file path shown under the Output Location field.
         /// Updates whenever OutputLocation or OutputFileName changes.
@@ -193,6 +205,8 @@ namespace PackItPro.ViewModels
 
                         if (loadedSettings.RecentPackages?.Count > 0)
                             SettingsModel.RecentPackages = loadedSettings.RecentPackages;
+
+                        SettingsModel.KnownProjects = loadedSettings.KnownProjects ?? [];
 
                         await MigrateLegacyApiKeyIfNeededAsync(json, cancellationToken);
                         OnPropertyChanged(""); // all of them

@@ -293,6 +293,17 @@
     </Style>
   </Style>
 
+  <Style Selector="ListBoxItem">
+    <Style Selector="^:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppHoverOverlayColor}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
+    </Style>
+    <Style Selector="^:selected /template/ ContentPresenter, ^:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppPanelHoverColor}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
+    </Style>
+  </Style>
+
   <!-- MENUS -->
   <Style Selector="ContextMenu, MenuFlyoutPresenter">
     <Setter Property="Background" Value="{DynamicResource AppPopupColor}"/>

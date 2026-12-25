@@ -8,6 +8,7 @@ using Material.Icons;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using PackItPro.Models;
@@ -128,6 +129,35 @@ namespace PackItPro.ViewModels
             }
         }
 
+        private AppOptions _options = AppOptions.None;
+
+        /// <summary>The choices of the "App options" window.</summary>
+        public AppOptions Options
+        {
+            get => _options;
+            set
+            {
+                _options = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasOptions));
+                OnPropertyChanged(nameof(OptionsText));
+            }
+        }
+
+        public bool HasOptions => Options != AppOptions.None;
+
+        /// <summary>The tooltip of the options button.</summary>
+        public string OptionsText => string.Join("\n", new[]
+        {
+            L.T("App options…"),
+            Options.Optional ? L.T("Optional: starts unticked") : null,
+            Options.MustWork ? L.T("Must work: if it fails, the rest is not installed") : null,
+            Options.Note,
+        }.Where(t => !string.IsNullOrEmpty(t)));
+
+        /// <summary>Set for installers that came from winget.</summary>
+        public AppSource? Source { get; set; }
+
         /// <summary>True when the user has provided custom args for this file.</summary>
         public bool HasCustomArgs => !string.IsNullOrWhiteSpace(_customArgs);
 
@@ -171,6 +201,7 @@ namespace PackItPro.ViewModels
         {
             OnPropertyChanged(nameof(StatusDisplay));
             OnPropertyChanged(nameof(TrustTooltip));
+            OnPropertyChanged(nameof(OptionsText));
         }
 
         public MaterialIconKind FileTypeIcon =>

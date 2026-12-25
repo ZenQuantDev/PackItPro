@@ -60,6 +60,13 @@ namespace PackItPro.Views
             RemoveTrustItem.Command = Main?.RemoveTrustCommand;
         }
 
+        /// <summary>From the button of a row, or from the menu for the selected one.</summary>
+        private async void AppOptions_Click(object? sender, RoutedEventArgs e)
+        {
+            var row = (sender as Button)?.DataContext as FileItemViewModel ?? FileListBox.SelectedItem as FileItemViewModel;
+            if (row != null && await AppOptionsWindow.ShowAsync(row.FileName, row.Options) is { } options) row.Options = options;
+        }
+
         // ── Drag to reorder ───────────────────────────────────────────────────
 
         private void Row_PointerPressed(object? sender, PointerPressedEventArgs e)

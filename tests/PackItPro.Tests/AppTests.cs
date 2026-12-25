@@ -44,6 +44,36 @@ public class AppTests
     }
 
     [Fact]
+    public void Removed_files_come_back_where_they_were()
+    {
+        var dir = TestHome.NewDir();
+        var list = NewList(max: 3);
+        list.AddFilesWithValidation([TestHome.File(dir, "a.bat"), TestHome.File(dir, "b.bat"), TestHome.File(dir, "c.bat")]);
+        list.Items[1].CustomArgs = "/x";
+        Assert.False(list.UndoRemoveCommand.CanExecute(null));
+        list.Items[1].RemoveCommand!.Execute(null);
+        list.ClearAll();
+        list.UndoRemoveCommand.Execute(null);
+        Assert.Equal(["a.bat", "c.bat"], list.Items.Select(i => i.FileName));
+        list.UndoRemoveCommand.Execute(null);
+        Assert.Equal([("a.bat", ""), ("b.bat", "/x"), ("c.bat", "")], list.Items.Select(i => (i.FileName, i.CustomArgs)));
+        Assert.False(list.UndoRemoveCommand.CanExecute(null));
+
+        // Added again meanwhile: not twice, and never more than the limit.
+        list.ClearAll();
+        list.AddFilesWithValidation([Path.Combine(dir, "b.bat"), TestHome.File(dir, "d.bat")]);
+        list.UndoRemoveCommand.Execute(null);
+        Assert.Equal(["a.bat", "b.bat", "d.bat"], list.Items.Select(i => i.FileName));
+    }
+
+    [Fact]
+    public void The_bug_form_gets_the_versions_and_nothing_private()
+    {
+        var url = Uri.UnescapeDataString(PackItPro.ViewModels.CommandHandlers.HelpHandler.BugFormUrl());
+        Assert.Matches(@"^https://github\.com/ZenQuantDev/PackItPro/issues/new\?template=bug_report\.yml&version=\d+\.\d+\.\d+&os=Windows 1[01], build \d+$", url);
+    }
+
+    [Fact]
     public async Task A_file_changed_after_its_scan_is_not_clean_any_more() => await ChangedFile(FileStatusEnum.Clean);
 
     [Fact]

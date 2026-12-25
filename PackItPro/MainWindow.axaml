@@ -7,7 +7,7 @@
         xmlns:views="using:PackItPro.Views"
         x:Class="PackItPro.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="{loc:Loc 'PackItPro - Secure Package Builder'}"
+        Title="{Binding WindowTitle}"
         Width="1050" Height="650"
         MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen">
@@ -16,6 +16,8 @@
        the list, not a Custom Args box, has focus. -->
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+O" Command="{Binding BrowseFilesCommand}"/>
+    <KeyBinding Gesture="Ctrl+Shift+O" Command="{Binding OpenProjectCommand}"/>
+    <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveProjectCommand}"/>
     <KeyBinding Gesture="Ctrl+K" Command="{Binding PackCommand}"/>
     <KeyBinding Gesture="Ctrl+S" Command="{Binding ScanFilesCommand}"/>
     <KeyBinding Gesture="Ctrl+T" Command="{Binding ToggleThemeCommand}"/>
@@ -38,9 +40,23 @@
               <MenuItem Header="{loc:Loc 'Add Files…'}" Command="{Binding BrowseFilesCommand}" InputGesture="Ctrl+O">
                 <MenuItem.Icon><mi:MaterialIcon Kind="FilePlusOutline"/></MenuItem.Icon>
               </MenuItem>
+              <MenuItem Header="{loc:Loc 'Add from winget…'}" Command="{Binding AddFromWingetCommand}">
+                <MenuItem.Icon><mi:MaterialIcon Kind="CloudDownloadOutline"/></MenuItem.Icon>
+              </MenuItem>
               <MenuItem Header="{loc:Loc 'Clear All Files'}" Command="{Binding ClearAllFilesCommand}">
                 <MenuItem.Icon><mi:MaterialIcon Kind="TrashCanOutline"/></MenuItem.Icon>
               </MenuItem>
+              <MenuItem Header="{loc:Loc 'Undo Remove'}" Command="{Binding FileList.UndoRemoveCommand}" InputGesture="Ctrl+Z">
+                <MenuItem.Icon><mi:MaterialIcon Kind="Undo"/></MenuItem.Icon>
+              </MenuItem>
+              <Separator/>
+              <MenuItem Header="{loc:Loc 'Open Project…'}" Command="{Binding OpenProjectCommand}" InputGesture="Ctrl+Shift+O">
+                <MenuItem.Icon><mi:MaterialIcon Kind="FolderOpenOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Save Project'}" Command="{Binding SaveProjectCommand}" InputGesture="Ctrl+Shift+S">
+                <MenuItem.Icon><mi:MaterialIcon Kind="ContentSaveOutline"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{loc:Loc 'Save Project As…'}" Command="{Binding SaveProjectAsCommand}"/>
               <Separator/>
               <MenuItem Header="{loc:Loc 'Export Logs…'}" Command="{Binding ExportLogsCommand}">
                 <MenuItem.Icon><mi:MaterialIcon Kind="FileDocumentOutline"/></MenuItem.Icon>
@@ -81,6 +97,7 @@
                 <MenuItem.Icon><mi:MaterialIcon Kind="ShieldOutline"/></MenuItem.Icon>
               </MenuItem>
               <Separator/>
+              <MenuItem Header="{loc:Loc 'Check Installers for Updates'}" Command="{Binding CheckInstallersCommand}"/>
               <MenuItem Header="{loc:Loc 'Test Package…'}" Command="{Binding TestPackageCommand}"/>
               <MenuItem Header="{loc:Loc 'View Cache…'}" Command="{Binding ViewCacheCommand}"/>
               <MenuItem Header="{loc:Loc 'Clear Cache'}" Command="{Binding ClearCacheCommand}"/>
