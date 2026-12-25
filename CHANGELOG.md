@@ -1,5 +1,9 @@
 ﻿# PackItPro — Changelog
 
+## v0.9.2
+
+Not released yet. StubInstaller: v1.5.1
+
 ## v0.9.1
 
 02-Jan-2027. StubInstaller: v1.5.0 → v1.5.1

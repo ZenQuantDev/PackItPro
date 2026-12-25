@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+
+PackageIdentifier: ZenQuantDev.PackItPro
+PackageVersion: 0.9.1
+PackageLocale: en-US
+Publisher: ZenQuant
+PublisherUrl: https://github.com/ZenQuantDev
+PublisherSupportUrl: https://github.com/ZenQuantDev/PackItPro/issues
+PrivacyUrl: https://github.com/ZenQuantDev/PackItPro/blob/master/PRIVACY.md
+Author: ZenQuant
+PackageName: PackItPro
+PackageUrl: https://github.com/ZenQuantDev/PackItPro
+License: MIT
+LicenseUrl: https://github.com/ZenQuantDev/PackItPro/blob/master/LICENSE
+Copyright: Copyright (c) 2026 ZenQuant
+ShortDescription: Bundles several installers into one self-extracting Windows executable.
+Description: |-
+  PackItPro packs several installers into one .exe that installs them one after another, with integrity checks and
+  optional VirusTotal scans. The other person picks the apps in a small window, or the package runs silently.
+Moniker: packitpro
+Tags:
+- avalonia
+- bundle
+- installer
+- packager
+- self-extracting
+- silent-install
+- virustotal
+ReleaseNotesUrl: https://github.com/ZenQuantDev/PackItPro/releases/tag/v0.9.1
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0
