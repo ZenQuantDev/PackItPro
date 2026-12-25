@@ -33,4 +33,5 @@ filled in. The log is not sent; you decide whether to attach it.
   text or app name to Microsoft's app list (`cdn.winget.microsoft.com`) and downloads installers from the address of the app's maker.
   Microsoft may collect usage data through winget; that is a setting of winget, not of PackItPro.
 
-A finished package contacts nobody. The installers inside it may.
+A finished package contacts nobody. The installers inside it may. It hands the chosen files to the antivirus of that PC, which may have its own
+cloud check; that is a setting of the antivirus.

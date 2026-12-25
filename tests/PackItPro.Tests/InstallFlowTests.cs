@@ -11,10 +11,10 @@ namespace PackItPro.Tests;
 /// <summary>Clicks through the real installer window with harmless scripts as the packed apps.</summary>
 public class InstallFlowTests
 {
-    private static (MainInstallViewModel Vm, MainInstallWindow Window) Open(string dir, params string[] scripts) => Open(dir, null, null, scripts);
+    private static (MainInstallViewModel Vm, MainInstallWindow Window) Open(string dir, params string[] scripts) => Open(dir, null, null, scripts: scripts);
 
     private static (MainInstallViewModel Vm, MainInstallWindow Window) Open(string dir, Action<List<ManifestFile>>? change,
-        Func<DetectInfo?, (InstallState State, string? Version)>? check, params string[] scripts)
+        Func<DetectInfo?, (InstallState State, string? Version)>? check, Func<string, CancellationToken, bool>? isMalware = null, params string[] scripts)
     {
         for (int i = 0; i < scripts.Length; i++) TestHome.File(dir, $"app{i}.bat", scripts[i]);
         var manifest = new PackageManifest
@@ -27,7 +27,7 @@ public class InstallFlowTests
             Files = [.. scripts.Select((_, i) => new ManifestFile { Name = $"app{i}.bat", InstallType = "file", InstallOrder = i, TimeoutMinutes = 1, ScanResult = i == 0 ? "clean" : null })],
         };
         change?.Invoke(manifest.Files);
-        var vm = new MainInstallViewModel(manifest, dir, Dispatcher.UIThread, check);
+        var vm = new MainInstallViewModel(manifest, dir, Dispatcher.UIThread, check, isMalware);
         Assert.Equal("Alex's apps", vm.PackageName);
         var window = new MainInstallWindow(vm);
         window.Show();
@@ -92,7 +92,7 @@ public class InstallFlowTests
     public Task A_must_work_app_stops_the_rest_until_a_retry_works() => Ui.Run(Ui.Stub, async () =>
     {
         var dir = TestHome.NewDir();
-        var (vm, window) = Open(dir, f => { f[1].MustWork = true; f[3].Optional = true; }, null, "@exit /b 0", "@exit /b 5", "@exit /b 0", "@exit /b 0");
+        var (vm, window) = Open(dir, f => { f[1].MustWork = true; f[3].Optional = true; }, null, null, "@exit /b 0", "@exit /b 5", "@exit /b 0", "@exit /b 0");
         Assert.Equal([true, true, true, false], vm.Items.Select(i => i.IsSelected)); // the optional one
         Start(vm);
         await Ui.WaitFor(() => vm.IsCompletePhase, "the installation did not end");
@@ -119,7 +119,7 @@ public class InstallFlowTests
         L.Use(language);
         var (vm, window) = Open(TestHome.NewDir(), f => { for (int i = 0; i < 4; i++) f[i].Detect = new() { ProductCode = $"{i}", Version = "26.06" }; },
             d => d?.ProductCode switch { "0" => (InstallState.SameOrNewer, "26.06"), "1" => (InstallState.Older, "25.01"), "2" => (InstallState.VersionUnknown, null), _ => (InstallState.NotFound, null) },
-            "", "", "", "");
+            null, "", "", "", "");
         Look(window);
         vm.DisclaimerAccepted = true;
         vm.AcceptDisclaimerCommand.Execute(null);
@@ -128,7 +128,7 @@ public class InstallFlowTests
         if (language == "en") Assert.Equal(["Installed: 26.06", "Update: 25.01 → 26.06", "Installed", null], vm.Items.Select(i => i.InstalledText));
         window.Close();
 
-        (vm, window) = Open(TestHome.NewDir(), null, _ => (InstallState.SameOrNewer, "1"), "");
+        (vm, window) = Open(TestHome.NewDir(), null, _ => (InstallState.SameOrNewer, "1"), null, "");
         vm.DisclaimerAccepted = true;
         vm.AcceptDisclaimerCommand.Execute(null);
         Look(window);
@@ -142,6 +142,28 @@ public class InstallFlowTests
     }));
 
     [Fact]
+    public Task Nothing_runs_when_the_antivirus_flags_one_file() => Ui.Run(Ui.Stub, async () =>
+    {
+        var dir = TestHome.NewDir();
+        bool flag = true;
+        string ran = Path.Combine(dir, "ran.txt"), mark = $"@echo x>>\"{ran}\"";
+        var (vm, window) = Open(dir, null, null, (path, _) => flag && path.EndsWith("app1.bat"), mark, mark, mark);
+        Start(vm);
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the check did not end");
+        Assert.Equal([InstallItemStatus.Skipped, InstallItemStatus.Failed, InstallItemStatus.Skipped], vm.Items.Select(i => i.Status));
+        Assert.StartsWith("Your antivirus flagged app1", vm.StatusMessage);
+        Assert.False(vm.InstallSucceeded);
+        Assert.False(File.Exists(ran));
+
+        flag = false;
+        vm.RetryFailedCommand.Execute(null);
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the retry did not end");
+        Assert.True(vm.InstallSucceeded);
+        Assert.Equal(3, File.ReadAllLines(ran).Length);
+        window.Close();
+    });
+
+    [Fact]
     public Task Cancel_waits_for_the_running_app_and_a_retry_does_not_hide_the_skipped_ones() => Ui.Run(Ui.Stub, async () =>
     {
         var dir = TestHome.NewDir();
@@ -150,6 +172,7 @@ public class InstallFlowTests
         var (vm, window) = Open(dir, $":wait\r\n@if not exist \"{go}\" (ping -n 1 127.0.0.1 >nul & goto wait)\r\n@exit /b 5", "@exit /b 0");
         var log = StubInstaller.Infrastrucure.StubLogger.LogPath = Path.Combine(dir, "install.log");
         Start(vm);
+        await Ui.WaitFor(() => vm.Items[0].Status == InstallItemStatus.Installing, "the first app did not start"); // the antivirus check comes first
         window.Close(); // the X button: must not close while an app installs
         Assert.True(window.IsVisible);
         Assert.True(vm.IsInstallingPhase);

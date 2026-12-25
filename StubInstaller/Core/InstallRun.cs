@@ -2,6 +2,7 @@
 using StubInstaller.Infrastrucure;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,15 +15,25 @@ namespace StubInstaller.Core
     }
 
     /// <param name="StoppedBy">The "must work" app that failed; the apps after it did not run.</param>
-    internal record RunResult(int Done, int Failed, bool Cancelled, bool RebootRequired, ManifestFile? StoppedBy);
+    /// <param name="Malware">The app the antivirus flagged; nothing ran then.</param>
+    internal record RunResult(int Done, int Failed, bool Cancelled, bool RebootRequired, ManifestFile? StoppedBy, ManifestFile? Malware = null);
 
     /// <summary>Installs apps one after the other. Shared by the window and the silent run.</summary>
     internal static class InstallRun
     {
         public static async Task<RunResult> RunAsync(
             PackageManifest manifest, string tempDir, IReadOnlyList<ManifestFile> files,
-            Action<ManifestFile>? started, Action<AppResult>? finished, CancellationToken ct)
+            Action<ManifestFile>? started, Action<AppResult>? finished, CancellationToken ct,
+            Func<string, CancellationToken, bool>? isMalware = null)
         {
+            // All files before the first one runs: a package with malware in it is not to be trusted at all.
+            try
+            {
+                if (await Task.Run(() => FindMalware(tempDir, files, isMalware, ct)) is { } malware)
+                    return new(0, 1, false, false, null, malware);
+            }
+            catch (OperationCanceledException) { return new(0, 0, true, false, null); }
+
             int done = 0, failed = 0;
             bool reboot = false, cancelled = false;
             ManifestFile? stoppedBy = null;
@@ -60,6 +71,13 @@ namespace StubInstaller.Core
                 StubShortcutCreator.CreateAll(manifest.Shortcuts, StubLogger.Log);
 
             return new(done, failed, cancelled, reboot, stoppedBy);
+        }
+
+        private static ManifestFile? FindMalware(string tempDir, IReadOnlyList<ManifestFile> files, Func<string, CancellationToken, bool>? isMalware, CancellationToken ct)
+        {
+            using var scanner = isMalware == null ? AmsiScanner.Open() : null;
+            isMalware ??= scanner == null ? (_, _) => false : scanner.IsMalware;
+            return files.FirstOrDefault(f => InstallerRunner.TryResolveSafePath(tempDir, f.Name, out string path, out _) && File.Exists(path) && isMalware(path, ct));
         }
 
         /// <summary>What the window ticks at the start, and what a silent run installs.</summary>

@@ -40,6 +40,7 @@ Packages that install something, ask for administrator rights or create shortcut
 - [ ] VirusTotal with a real key: a known file, a new file, one above 32 MB.
 - [ ] Update from an older version (needs a published release with `SHA256SUMS.txt`).
 - [ ] A package on a Russian Windows: the installer window and the messages before it are in Russian.
+- [ ] Antivirus check with a file that is really flagged. (In Windows Sandbox, 25-Dec-2026, there is no antivirus: the package says so in the log.)
 - [ ] Windows notifications after a pack and a scan.
 - [ ] Drag files in, and drag rows to another place, with the mouse.
 - [x] Silent run in Windows Sandbox, 25-Dec-2026, with UAC off and on: install, update, "nothing to do", failure, unknown switch, and an

@@ -186,8 +186,10 @@ namespace StubInstaller.ViewModels
 
         /// <param name="check">Looks whether an app is installed; tests pass their own.</param>
         internal MainInstallViewModel(PackageManifest manifest, string tempDir, Dispatcher dispatcher,
-            Func<DetectInfo?, (InstallState State, string? Version)>? check = null)
+            Func<DetectInfo?, (InstallState State, string? Version)>? check = null,
+            Func<string, CancellationToken, bool>? isMalware = null)
         {
+            _isMalware = isMalware;
             check ??= InstalledApps.Checker();
             _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
             _tempDir = tempDir ?? throw new ArgumentNullException(nameof(tempDir));
@@ -254,6 +256,7 @@ namespace StubInstaller.ViewModels
             var files = toRun.Select(i => _manifest.Files.First(f => f.Name == i.FileName)).ToList();
             int done = 0;
 
+            StatusMessage = L.T("Your antivirus is checking the files...");
             var result = await InstallRun.RunAsync(_manifest, _tempDir, files,
                 started: file => Dispatch(() =>
                 {
@@ -268,17 +271,22 @@ namespace StubInstaller.ViewModels
                     item.Status = app.Success ? InstallItemStatus.Done : InstallItemStatus.Failed;
                     item.StatusDetail = ExitCodeClassifier.Describe(app.ExitCode, app.File.InstallType);
                 }),
-                ct);
+                ct, _isMalware);
 
             _cts.Dispose();
             _cts = null;
 
             Dispatch(() =>
             {
+                if (result.Malware != null)
+                {
+                    var flagged = toRun.First(i => i.FileName == result.Malware.Name);
+                    (flagged.Status, flagged.StatusDetail) = (InstallItemStatus.Failed, L.T("Flagged by your antivirus"));
+                }
                 // The chosen apps that did not run
                 var left = toRun.Where(i => i.Status == InstallItemStatus.Waiting).ToList();
                 foreach (var item in left) item.Status = InstallItemStatus.Skipped;
-                _heldBack = result.StoppedBy != null ? left : [];
+                _heldBack = result.StoppedBy != null || result.Malware != null ? left : [];
 
                 if (result.RebootRequired) RebootRequired = true;
                 bool anyFailed = Items.Any(i => i.Status == InstallItemStatus.Failed);
@@ -288,6 +296,8 @@ namespace StubInstaller.ViewModels
                 Phase = InstallPhase.Complete;
                 StatusMessage = result.Cancelled
                     ? L.T("Installation cancelled. {0} of {1} apps were processed.", result.Done, toRun.Count)
+                    : result.Malware != null
+                    ? L.T("Your antivirus flagged {0}, so the installation was stopped.", result.Malware.ResolvedDisplayName)
                     : result.StoppedBy != null
                     ? L.T("{0} did not install, so the apps after it were not started.", result.StoppedBy.ResolvedDisplayName)
                     : anyFailed
@@ -300,7 +310,9 @@ namespace StubInstaller.ViewModels
             });
         }
 
-        /// <summary>Apps that did not start because a "must work" app before them failed. A retry runs them too.</summary>
+        private readonly Func<string, CancellationToken, bool>? _isMalware;
+
+        /// <summary>Apps that did not start because of another one: a "must work" app failed, or one was flagged. A retry runs them too.</summary>
         private List<InstallerItemViewModel> _heldBack = [];
 
         private async Task RetryFailedAsync()

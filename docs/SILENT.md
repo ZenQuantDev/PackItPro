@@ -24,7 +24,7 @@ Without `/log` a silent run leaves a log on the Desktop only when something fail
 | --- | --- |
 | 0 | Everything worked, or there was nothing to install |
 | 3010 | Everything worked, Windows needs a restart. The package does not restart it |
-| 1 | An app failed, or the package is damaged. See the log |
+| 1 | An app failed, the antivirus of the PC flagged a file, or the package is damaged. See the log |
 | 87 | Unknown switch, or the log file cannot be written |
 | 1602 | Administrator rights were declined or could not be asked for |
 

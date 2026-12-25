@@ -331,7 +331,8 @@ namespace PackItPro.Localization
             ["Default file name"] = "Имя файла по умолчанию",
             ["SECURITY"] = "БЕЗОПАСНОСТЬ",
             ["Min detections to flag"] = "Порог обнаружений",
-            ["Number of VirusTotal engines that must flag a file before it's marked Infected"] = "Сколько антивирусов VirusTotal должны найти угрозу, чтобы файл считался заражённым",
+            ["Number of VirusTotal engines that must flag a file before it's marked Infected. One is enough from a well-known scanner such as Microsoft or Kaspersky."] = "Сколько антивирусов VirusTotal должны найти угрозу, чтобы файл считался заражённым. Известному антивирусу, например Microsoft или Kaspersky, хватает одного.",
+            ["Flagged by {0}, a well-known scanner. This file cannot be marked as trusted."] = "Угрозу нашёл известный антивирус: {0}. Этот файл нельзя отметить как доверенный.",
             ["Scan on add"] = "Проверять при добавлении",
             ["Automatically scan files with VirusTotal when added to the list"] = "Автоматически проверять файлы в VirusTotal при добавлении в список",
             ["Requires API key"] = "Нужен ключ API",
@@ -632,6 +633,9 @@ namespace PackItPro.Localization
             ["Installed: {0}"] = "Установлена: {0}",
             ["All apps are installed already. Tick one to install it again."] = "Все программы уже установлены. Отметьте любую, чтобы установить её снова.",
             ["{0} did not install, so the apps after it were not started."] = "{0} не установилась, поэтому программы после неё не запускались.",
+            ["Your antivirus is checking the files..."] = "Антивирус проверяет файлы...",
+            ["Flagged by your antivirus"] = "Антивирус нашёл угрозу",
+            ["Your antivirus flagged {0}, so the installation was stopped."] = "Антивирус нашёл угрозу в {0}, поэтому установка остановлена.",
         };
     }
 }

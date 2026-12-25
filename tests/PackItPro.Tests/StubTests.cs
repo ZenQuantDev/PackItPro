@@ -108,6 +108,17 @@ public class StubTests
     }
 
     [Fact]
+    public void A_harmless_or_missing_file_passes_the_antivirus()
+    {
+        using var scanner = AmsiScanner.Open();
+        if (scanner == null) return; // a PC without it
+        Assert.False(scanner.IsMalware(TestHome.File(TestHome.NewDir(), "a.bat"), default));
+        Assert.False(scanner.IsMalware(TestHome.File(TestHome.NewDir(), "empty.bat", ""), default));
+        Assert.False(scanner.IsMalware(@"C:\no such folder\x.exe", default));
+        Assert.Throws<OperationCanceledException>(() => scanner.IsMalware(TestHome.File(TestHome.NewDir(), "b.bat"), new CancellationToken(true)));
+    }
+
+    [Fact]
     public void The_registry_of_this_PC_can_be_read()
     {
         var check = InstalledApps.Checker();

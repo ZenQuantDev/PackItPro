@@ -47,6 +47,8 @@ Not released yet. StubInstaller: v1.4.0 → v1.5.0
   for `.msi` files and for installers from winget; other apps look as before.
 - **Silent run:** `MyPackage.exe /quiet /log <file>` with an exit code for scripts ([docs/SILENT.md](docs/SILENT.md)).
 - **Retry** after a failed "must work" app also runs the apps that were held back.
+- **Antivirus check:** before the first app starts, the package asks the antivirus of that PC (Windows AMSI) about every chosen file. If it
+  flags one, nothing is installed. A PC without an antivirus that answers installs as before.
 
 ### Changed
 
