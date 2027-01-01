@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using PackItPro.Services.DevControl;
 using System;
 using System.Linq;
@@ -28,6 +29,14 @@ namespace PackItPro.Services
         public static async Task<T?> ShowModalAsync<T>(this Window dialog, Window? owner)
         {
             owner ??= Owner;
+            StubInstaller.Core.ScreenFit.FitToScreen(dialog, owner);
+            // Something has to have the focus, or a screen reader stays silent: what Enter does anyway, else the way back.
+            dialog.Opened += (_, _) =>
+            {
+                if (dialog.FocusManager?.GetFocusedElement() != null) return;
+                var buttons = dialog.GetVisualDescendants().OfType<Button>().ToList();
+                (buttons.Find(b => b.IsDefault) ?? buttons.Find(b => b.IsCancel))?.Focus();
+            };
             if (owner is { IsVisible: true })
                 return await dialog.ShowDialog<T?>(owner);
 

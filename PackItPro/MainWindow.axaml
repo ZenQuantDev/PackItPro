@@ -10,7 +10,19 @@
         Title="{Binding WindowTitle}"
         Width="1050" Height="650"
         MinWidth="900" MinHeight="600"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="44"
+        TransparencyLevelHint="Mica, None">
+
+  <Window.Styles>
+    <!-- Only when Windows 11 really draws the tint. The color above it keeps the theme and the texts readable. -->
+    <Style Selector="Window.tinted">
+      <Setter Property="Background" Value="Transparent"/>
+      <Style Selector="^ Border#Tint">
+        <Setter Property="Opacity" Value="0.65"/>
+      </Style>
+    </Style>
+  </Window.Styles>
 
   <!-- Delete is intentionally not a window shortcut: FileListPanel handles it only while
        the list, not a Custom Args box, has focus. -->
@@ -24,18 +36,20 @@
   </Window.KeyBindings>
 
   <Panel>
+    <Border x:Name="Tint" Background="{DynamicResource AppBackgroundColor}"/>
     <!-- Opacity 0 until loaded: the window content fades in -->
-    <Grid x:Name="RootGrid" Margin="10" Opacity="0" RowDefinitions="Auto,*,Auto">
+    <Grid x:Name="RootGrid" Margin="10,0,10,10" Opacity="0" RowDefinitions="Auto,*,Auto">
       <Grid.Transitions>
         <Transitions>
           <DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="CubicEaseOut"/>
         </Transitions>
       </Grid.Transitions>
 
-      <!-- MENU BAR -->
-      <Border Classes="panel" Margin="0,0,0,12" Padding="4">
-        <Grid ColumnDefinitions="*,Auto">
-          <Menu HorizontalAlignment="Left" Background="Transparent">
+      <!-- TITLE BAR with the menu: its empty places move the window. Minimize, maximize and close lie over the right end. -->
+      <Border x:Name="TitleBar" Height="44" Background="Transparent" Margin="0,0,0,6" Padding="0,0,140,0" WindowDecorationProperties.ElementRole="TitleBar">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+          <Image Source="/PackItPro.ico" Width="20" Height="20" Margin="4,0,6,0"/>
+          <Menu Grid.Column="1" Background="Transparent" VerticalAlignment="Center" WindowDecorationProperties.ElementRole="User">
             <MenuItem Header="{loc:Loc 'File'}">
               <MenuItem Header="{loc:Loc 'Add Files…'}" Command="{Binding BrowseFilesCommand}" InputGesture="Ctrl+O">
                 <MenuItem.Icon><mi:MaterialIcon Kind="FilePlusOutline"/></MenuItem.Icon>
@@ -77,15 +91,20 @@
               <MenuItem Header="{loc:Loc 'PackItPro Settings…'}" Command="{Binding PackItProSettingsCommand}"/>
               <Separator/>
               <MenuItem Header="{loc:Loc 'Appearance'}">
-                <MenuItem Header="{loc:Loc 'Dark Theme'}" Command="{Binding SetThemeDarkCommand}"/>
-                <MenuItem Header="{loc:Loc 'Light Theme'}" Command="{Binding SetThemeLightCommand}"/>
+                <MenuItem Header="{loc:Loc 'Dark Theme'}" Command="{Binding SetThemeDarkCommand}" ToggleType="CheckBox"
+                          IsChecked="{Binding Settings.ThemeName, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Dark'}"/>
+                <MenuItem Header="{loc:Loc 'Light Theme'}" Command="{Binding SetThemeLightCommand}" ToggleType="CheckBox"
+                          IsChecked="{Binding Settings.ThemeName, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Light'}"/>
                 <Separator/>
                 <MenuItem Header="{loc:Loc 'Open Themes Folder…'}" Command="{Binding OpenThemesFolderCommand}"/>
               </MenuItem>
               <MenuItem Header="{loc:Loc 'Language'}">
-                <MenuItem Header="{loc:Loc 'Same as Windows'}" Command="{Binding SetLanguageCommand}" CommandParameter=""/>
-                <MenuItem Header="English" Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
-                <MenuItem Header="Русский" Command="{Binding SetLanguageCommand}" CommandParameter="ru"/>
+                <MenuItem Header="{loc:Loc 'Same as Windows'}" Command="{Binding SetLanguageCommand}" CommandParameter="" ToggleType="CheckBox"
+                          IsChecked="{Binding Settings.Language, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=''}"/>
+                <MenuItem Header="English" Command="{Binding SetLanguageCommand}" CommandParameter="en" ToggleType="CheckBox"
+                          IsChecked="{Binding Settings.Language, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='en'}"/>
+                <MenuItem Header="Русский" Command="{Binding SetLanguageCommand}" CommandParameter="ru" ToggleType="CheckBox"
+                          IsChecked="{Binding Settings.Language, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='ru'}"/>
               </MenuItem>
             </MenuItem>
 
@@ -125,8 +144,10 @@
             </MenuItem>
           </Menu>
 
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,0,8,0" VerticalAlignment="Center">
-            <Button Classes="secondary compact" Command="{Binding ToggleThemeCommand}"
+          <TextBlock Grid.Column="2" Classes="muted" Text="{Binding WindowTitle}" TextTrimming="CharacterEllipsis" TextAlignment="Center" VerticalAlignment="Center" Margin="12,0"/>
+
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <Button Classes="secondary compact" WindowDecorationProperties.ElementRole="User" Command="{Binding ToggleThemeCommand}"
                     ToolTip.Tip="{loc:Loc 'Toggle Light / Dark  (Ctrl+T)'}" AutomationProperties.Name="{loc:Loc 'Toggle Light / Dark'}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <mi:MaterialIcon Kind="WeatherNight" Width="14" Height="14"/>
@@ -141,7 +162,13 @@
       </Border>
 
       <!-- MAIN CONTENT -->
-      <Grid Grid.Row="1" Margin="0,0,0,12" ColumnDefinitions="3*,10,2*">
+      <Grid Grid.Row="1" Margin="0,0,0,12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="3*"/>
+          <ColumnDefinition Width="10"/>
+          <!-- On a wide screen the list gets the rest: longer lines are hard to read -->
+          <ColumnDefinition Width="2*" MaxWidth="640"/>
+        </Grid.ColumnDefinitions>
         <views:FileListPanel/>
         <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="10">

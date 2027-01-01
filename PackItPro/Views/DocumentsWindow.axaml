@@ -1,0 +1,43 @@
+<!-- PackItPro/Views/DocumentsWindow.axaml: the guide, the changelog and the legal texts that travel inside PackItPro.exe -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PackItPro.Localization"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:views="using:PackItPro.Views"
+        x:Class="PackItPro.Views.DocumentsWindow"
+        Title="{loc:Loc 'Documents'}" Width="900" Height="680" MinWidth="620" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <!-- In reading order: Tab and screen readers follow it -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <views:DialogHeader x:Name="Header" Icon="FileDocumentOutline"/>
+    <Grid Grid.Row="1" ColumnDefinitions="210,*">
+      <Border BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,1,0">
+        <ListBox x:Name="DocumentList" Background="Transparent" Margin="8,12" SelectionChanged="DocumentList_SelectionChanged"
+                 AutomationProperties.Name="{loc:Loc 'Documents'}">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+              <Setter Property="Padding" Value="12,8"/>
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="views:Document">
+              <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <ScrollViewer x:Name="Scroll" Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+        <views:MarkdownView x:Name="Body" Margin="24,20" MaxWidth="760" HorizontalAlignment="Stretch"/>
+      </ScrollViewer>
+    </Grid>
+    <Border Grid.Row="2" Classes="band bottom">
+      <Grid ColumnDefinitions="*,Auto">
+        <Button Classes="link" Content="{loc:Loc 'View on GitHub'}" Click="GitHub_Click"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="Close_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

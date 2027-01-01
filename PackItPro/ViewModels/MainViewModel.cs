@@ -81,6 +81,7 @@ namespace PackItPro.ViewModels
         // Packaging
         public ICommand PackCommand => _packagingHandler?.PackCommand ?? NullCommand;
         public ICommand TestPackageCommand => _packagingHandler?.TestPackageCommand ?? NullCommand;
+        public ICommand CancelPackCommand => _packagingHandler?.CancelPackCommand ?? NullCommand;
 
         // File operations
         public ICommand BrowseFilesCommand => _fileOperationsHandler?.BrowseFilesCommand ?? NullCommand;
@@ -111,6 +112,9 @@ namespace PackItPro.ViewModels
 
         // VirusTotal
         public ICommand ScanFilesCommand => _virusTotalHandler?.ScanFilesCommand ?? NullCommand;
+        /// <summary>Scans, or asks for the key first when there is none.</summary>
+        public ICommand ScanHintCommand => field ??= new RelayCommand(_ =>
+            (string.IsNullOrWhiteSpace(Settings.VirusTotalApiKey) ? SetVirusApiKeyCommand : ScanFilesCommand).Execute(null));
         public ICommand CancelScanCommand => _virusTotalHandler?.CancelScanCommand ?? NullCommand;
         public ICommand DeleteVirusApiKeyCommand => _settingsHandler?.DeleteVirusApiKeyCommand ?? NullCommand;
 
@@ -182,6 +186,7 @@ namespace PackItPro.ViewModels
         {
             FileList.RefreshTexts();
             Summary.RefreshTexts();
+            Settings.RefreshTexts();
             OnPropertyChanged(nameof(WindowTitle));
             foreach (var shortcut in Shortcuts.Items) shortcut.RefreshTexts();
             if (!Status.IsBusy && !Status.IsSuccess) Status.SetStatusReady();
@@ -230,7 +235,7 @@ namespace PackItPro.ViewModels
 
                 // Silent background update check -- never blocks startup.
                 // Shows UpdateAvailableWindow only if a newer version exists.
-                if (!AppPaths.KeepsToDataDir) _ = _helpHandler!.CheckForUpdatesOnStartupAsync();
+                if (!AppPaths.KeepsToDataDir && AppPaths.UpdateCommand == null) _ = _helpHandler!.CheckForUpdatesOnStartupAsync();
             }
             catch (Exception ex)
             {
@@ -291,6 +296,7 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(ViewCacheCommand));
             OnPropertyChanged(nameof(ScanFilesCommand));
             OnPropertyChanged(nameof(CancelScanCommand));
+            OnPropertyChanged(nameof(CancelPackCommand));
             OnPropertyChanged(nameof(MarkAsTrustedCommand));
             OnPropertyChanged(nameof(RemoveTrustCommand));
             OnPropertyChanged(nameof(DocumentationCommand));

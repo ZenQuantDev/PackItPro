@@ -145,6 +145,54 @@ namespace PackItPro.ViewModels
             set { SettingsModel.MaxFilesInList = value; OnPropertyChanged(); }
         }
 
+        public bool ShowWindowSection
+        {
+            get => SettingsModel.ShowWindowSection;
+            set { SettingsModel.ShowWindowSection = value; OnPropertyChanged(); }
+        }
+
+        public bool ShowSecuritySection
+        {
+            get => SettingsModel.ShowSecuritySection;
+            set { SettingsModel.ShowSecuritySection = value; OnPropertyChanged(); }
+        }
+
+        public bool ShowOptionsSection
+        {
+            get => SettingsModel.ShowOptionsSection;
+            set { SettingsModel.ShowOptionsSection = value; OnPropertyChanged(); }
+        }
+
+        public bool ShowSummarySection
+        {
+            get => SettingsModel.ShowSummarySection;
+            set { SettingsModel.ShowSummarySection = value; OnPropertyChanged(); }
+        }
+
+        // ── What the closed sections say ──────────────────────────────────────
+
+        /// <summary>The headline of the package window: without a title the name of the package.</summary>
+        public string ShownTitle => !string.IsNullOrWhiteSpace(PackageTitle) ? PackageTitle.Trim()
+            : string.IsNullOrWhiteSpace(OutputFileName) ? "Package" : OutputFileName;
+
+        public string SecurityText => !ScanWithVirusTotal ? L.T("VirusTotal off")
+            : AutoRemoveInfectedFiles ? L.T("VirusTotal on, removes infected files") : L.T("VirusTotal on");
+
+        public string OptionsText => (CompressionLevel switch
+        {
+            0 => L.T("No compression"),
+            2 => L.T("Normal compression"),
+            3 => L.T("Maximum compression"),
+            _ => L.T("Fast compression"),
+        }) + (RequiresAdmin ? " · " + L.T("Administrator") : "");
+
+        /// <summary>After a change of the language.</summary>
+        public void RefreshTexts()
+        {
+            OnPropertyChanged(nameof(SecurityText));
+            OnPropertyChanged(nameof(OptionsText));
+        }
+
         public string Language
         {
             get => SettingsModel.Language;
@@ -197,6 +245,10 @@ namespace PackItPro.ViewModels
                         SettingsModel.MinimumDetectionsToFlag = Math.Clamp(loadedSettings.MinimumDetectionsToFlag, 1, AppConstants.MaxDetectionsToFlag);
                         SettingsModel.IncludeWingetUpdateScript = loadedSettings.IncludeWingetUpdateScript;
                         SettingsModel.RequiresAdmin = loadedSettings.RequiresAdmin;
+                        SettingsModel.ShowWindowSection = loadedSettings.ShowWindowSection;
+                        SettingsModel.ShowSecuritySection = loadedSettings.ShowSecuritySection;
+                        SettingsModel.ShowOptionsSection = loadedSettings.ShowOptionsSection;
+                        SettingsModel.ShowSummarySection = loadedSettings.ShowSummarySection;
                         SettingsModel.ScanWithVirusTotal = loadedSettings.ScanWithVirusTotal;
                         SettingsModel.CompressionLevel = loadedSettings.CompressionLevel;
                         SettingsModel.ScanOnAdd = loadedSettings.ScanOnAdd;   // NEW
@@ -272,7 +324,17 @@ namespace PackItPro.ViewModels
         public event PropertyChangedEventHandler? PropertyChanged;
 
         protected virtual void OnPropertyChanged(
-            [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null) =>
+            [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+        {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            string? text = propertyName switch
+            {
+                nameof(PackageTitle) or nameof(OutputFileName) => nameof(ShownTitle),
+                nameof(ScanWithVirusTotal) or nameof(AutoRemoveInfectedFiles) => nameof(SecurityText),
+                nameof(CompressionLevel) or nameof(RequiresAdmin) => nameof(OptionsText),
+                _ => null,
+            };
+            if (text != null) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(text));
+        }
     }
 }

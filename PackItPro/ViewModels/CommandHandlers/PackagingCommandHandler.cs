@@ -29,6 +29,7 @@ namespace PackItPro.ViewModels.CommandHandlers
 
         public ICommand PackCommand { get; }
         public ICommand TestPackageCommand { get; }
+        public ICommand CancelPackCommand { get; }
 
         public PackagingCommandHandler(
             FileListViewModel fileList,
@@ -45,6 +46,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _shortcuts = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
 
+            CancelPackCommand = new RelayCommand(_ => CancelPack(), _ => _status.IsPacking && _packCts is { IsCancellationRequested: false });
             PackCommand = new AsyncRelayCommand(ExecutePackAsync, CanExecutePack);
             TestPackageCommand = new AsyncRelayCommand(ExecuteTestPackageAsync, CanTestPackage);
 
@@ -74,6 +76,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             if (!CanExecutePack(null)) return;
 
             string? endMessage = null;
+            var rows = Array.Empty<FileItemViewModel>();
 
             try
             {
@@ -105,12 +108,12 @@ namespace PackItPro.ViewModels.CommandHandlers
                     Dialogs.FileType(L.T("PackItPro Executable"), "*.exe"));
                 if (target == null) return;
 
+                _packCts = new CancellationTokenSource(); // before the status change: CancelPackCommand looks at both
                 _status.SetStatusPacking();
-                _packCts = new CancellationTokenSource();
 
                 var progress = new Progress<(int percentage, string message)>(report =>
                 {
-                    if (!_status.IsPacking) return; // the last reports arrive after the end
+                    if (!_status.IsPacking || _packCts is not { IsCancellationRequested: false }) return; // the last reports arrive after the end or a Cancel
                     _status.ProgressPercentage = report.percentage;
                     _status.Message = report.message;
                     _log.Debug($"Pack {report.percentage}%: {report.message}");
@@ -118,8 +121,15 @@ namespace PackItPro.ViewModels.CommandHandlers
 
                 await _fileList.ForgetOutdatedScansAsync();
 
+                rows = _fileList.Items.ToArray(); // the list may change while packing
+                foreach (var row in rows) row.PackProgress = 0;
+                var fileProgress = new Progress<(int File, int Percent)>(report =>
+                {
+                    if (_status.IsPacking) rows[report.File].PackProgress = report.Percent;
+                });
+
                 // Build FileEntry list — carries CustomArgs and VT scan result per file.
-                var fileEntries = _fileList.Items
+                var fileEntries = rows
                     .Select(f => new ManifestGenerator.FileEntry(
                         Path: f.FilePath,
                         CustomArgs: string.IsNullOrWhiteSpace(f.CustomArgs) ? null : f.CustomArgs.Trim(),
@@ -148,27 +158,19 @@ namespace PackItPro.ViewModels.CommandHandlers
                     ct: _packCts.Token,
                     shortcuts: shortcuts.Count > 0 ? shortcuts : null,
                     title: _settings.PackageTitle,
-                    welcomeText: _settings.WelcomeText);
+                    welcomeText: _settings.WelcomeText,
+                    fileProgress: fileProgress);
 
                 _lastPackedFile = outputPath;
                 // An open project keeps its name, or the next save would write the default one into it.
                 if (!HasProject()) _settings.OutputFileName = _settings.SettingsModel.DefaultFileName;
                 _settings.SettingsModel.AddRecentPackage(outputPath);
                 _settings.SaveSettings();
-                _status.SetStatusSuccess(L.T("Package created — {0}", Path.GetFileName(outputPath)));
+                _status.SetStatusSuccess(L.T("Package created — {0}", Path.GetFileName(outputPath)), new(outputPath,
+                    $"{L.T(rows.Length == 1 ? "1 app" : "{0} apps", rows.Length)} · {L.FormatBytes(new FileInfo(outputPath).Length)} · {Path.GetDirectoryName(outputPath)}"));
                 RaiseCanExecuteChanged();
 
                 ToastService.NotifyPackageCreated(Path.GetFileName(outputPath), outputPath);
-
-                bool openFolder = await ConfirmDialog.ShowAsync(
-                    Dialogs.Owner,
-                    L.T("Package Created"),
-                    L.T("Package saved successfully.\n\n{0}", outputPath),
-                    confirmLabel: L.T("Open Folder"),
-                    cancelLabel: L.T("Close"),
-                    kind: ConfirmDialog.Kind.Info);
-
-                if (openFolder) await OpenFolderAndSelectAsync(outputPath);
             }
             catch (OperationCanceledException)
             {
@@ -210,6 +212,7 @@ namespace PackItPro.ViewModels.CommandHandlers
             }
             finally
             {
+                foreach (var row in rows) row.PackProgress = null;
                 _packCts?.Dispose();
                 _packCts = null;
                 if (_status.IsBusy) _status.SetStatusReady(endMessage);
@@ -280,6 +283,13 @@ namespace PackItPro.ViewModels.CommandHandlers
             return hr is 0x70 or 0x27
                 || ex.Message.Contains("disk full", StringComparison.OrdinalIgnoreCase)
                 || ex.Message.Contains("not enough space", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void CancelPack()
+        {
+            _packCts?.Cancel();
+            _status.Message = L.T("Cancelling...");
+            RelayCommand.RequeryAll();
         }
 
         /// <summary>Stops a running pack and waits until its unfinished files are deleted.</summary>

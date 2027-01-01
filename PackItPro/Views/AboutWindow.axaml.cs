@@ -14,19 +14,20 @@ namespace PackItPro.Views
         public AboutWindow()
         {
             InitializeComponent();
-            VersionText.Text = UpdateService.CurrentVersion;
+            Header.Subtitle = UpdateService.CurrentVersion;
         }
 
-        private async void GitHubButton_Click(object? sender, RoutedEventArgs e) => await OpenAsync("");
-        private async void LicenseButton_Click(object? sender, RoutedEventArgs e) => await OpenAsync("/blob/master/LICENSE");
-        private async void NoticesButton_Click(object? sender, RoutedEventArgs e) => await OpenAsync("/blob/master/THIRD-PARTY-NOTICES.md");
+        private async void GitHubButton_Click(object? sender, RoutedEventArgs e) => await OpenGitHubAsync();
 
-        private async Task OpenAsync(string page)
+        private async void Document_Click(object? sender, RoutedEventArgs e) =>
+            await new DocumentsWindow((string)((Button)sender!).Tag!).ShowModalAsync<object>(this);
+
+        private async Task OpenGitHubAsync()
         {
             try
             {
                 Process.Start(new ProcessStartInfo(
-                    $"https://github.com/{AppConstants.GitHubOwner}/{AppConstants.GitHubRepo}{page}")
+                    $"https://github.com/{AppConstants.GitHubOwner}/{AppConstants.GitHubRepo}")
                 { UseShellExecute = true });
             }
             catch (Exception ex)

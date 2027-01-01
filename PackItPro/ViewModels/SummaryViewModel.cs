@@ -1,11 +1,16 @@
 ﻿// PackItPro/ViewModels/SummaryViewModel.cs
 using PackItPro.Localization;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 
 namespace PackItPro.ViewModels
 {
+    /// <summary>One piece of the bar below the list. ColorKey names a brush of the theme.</summary>
+    public record SizePart(string Name, long Bytes, string ColorKey);
+
     public class SummaryViewModel : INotifyPropertyChanged, IDisposable
     {
         private readonly FileListViewModel _fileListViewModel;
@@ -37,6 +42,7 @@ namespace PackItPro.ViewModels
             {
                 NotifySummaryChanged();
             }
+            if (e.PropertyName == nameof(FileListViewModel.TotalSize)) OnPropertyChanged(nameof(Parts)); // once per change of the list
         }
 
         private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -69,6 +75,9 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(FilesLabel));
             OnPropertyChanged(nameof(MaxFiles));
             OnPropertyChanged(nameof(MaxFilesText));
+            OnPropertyChanged(nameof(TotalText));
+            OnPropertyChanged(nameof(AppsText));
+            OnPropertyChanged(nameof(ShortText));
             OnPropertyChanged(nameof(ScannedFiles));
             OnPropertyChanged(nameof(AllScanned));
         }
@@ -154,6 +163,32 @@ namespace PackItPro.ViewModels
 
                 // Stub not found — show payload-only estimate
                 return L.T("~{0} payload{1}", L.FormatBytes(payloadBytes), compressionNote);
+            }
+        }
+
+        /// <summary>The size of the package before compression.</summary>
+        public string TotalText => L.T("~{0} total", L.FormatBytes(TotalSize + GetStubSize()));
+
+        /// <summary>The line under the title of the package window; the same words as there.</summary>
+        public string AppsText => L.T(Files == 1 ? "1 app" : "{0} apps", Files) + (TotalSize > 0 ? $" · {L.FormatBytes(TotalSize)}" : "");
+
+        /// <summary>The closed Package Summary.</summary>
+        public string ShortText => Files == 0 ? Status : $"{FilesLabel} · {TotalText}";
+
+        private const int NamedParts = 4; // as many as there are colors that everybody can tell apart
+
+        /// <summary>What takes the space in the package: the biggest files in the order of the list, all others together, and the installer itself.</summary>
+        public IReadOnlyList<SizePart> Parts
+        {
+            get
+            {
+                var items = _fileListViewModel.Items;
+                if (items.Count == 0) return [];
+                var biggest = items.OrderByDescending(f => f.Bytes).Take(NamedParts).ToHashSet();
+                var parts = items.Where(biggest.Contains).Select((f, i) => new SizePart(f.DisplayName, f.Bytes, $"AppShare{i + 1}Color")).ToList();
+                parts.Add(new(L.T("Other files"), items.Where(f => !biggest.Contains(f)).Sum(f => f.Bytes), "AppTextTertiaryColor"));
+                parts.Add(new(L.T("Installer window"), GetStubSize(), "AppBorderLightColor"));
+                return parts.Where(p => p.Bytes > 0).ToList();
             }
         }
 

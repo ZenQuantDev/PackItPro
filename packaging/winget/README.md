@@ -4,13 +4,13 @@ Goal: `winget install ZenQuantDev.PackItPro`. Nothing has been sent yet, and no 
 
 ## Before the first version
 
-1. v0.9.0 is public on GitHub.
-2. **PackItPro's own updater must keep quiet when winget installed it.** Today it would replace the file behind winget's back. Not built yet.
+1. v0.9.1 is public on GitHub. It has to be this one or newer: the updater of v0.9.0 would replace the file behind winget's back.
+2. PackItPro's own updater keeps quiet when winget installed it (`AppPaths.UpdateCommand`), so nothing is left to build.
 3. Make the files with Microsoft's tool, on the maintainer's PC and account. It asks for the texts and computes the checksum:
 
    ```powershell
    winget install Microsoft.WingetCreate
-   wingetcreate new https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.0/PackItPro.exe https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.0/PackItPro-arm64.exe
+   wingetcreate new https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.1/PackItPro.exe https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.1/PackItPro-arm64.exe
    ```
 
    Identifier `ZenQuantDev.PackItPro`, installer type `portable`, command `packitpro`, license MIT.

@@ -39,18 +39,37 @@ public class PackageTests
             Assert.Null(manifest.Files[1].ScanResult);
             Assert.Equal("StartMenu", Assert.Single(manifest.Shortcuts!).Location);
             Assert.Equal("a", File.ReadAllText(Path.Combine(extracted, "a-ünï-второй.bat")));
-            Assert.True(File.Exists(Path.Combine(extracted, "update_all.bat")));
+            Assert.NotNull(manifest.AutoUpdateScript);
 
             // What the copy started as administrator checks.
             var hash = IntegrityChecker.HashManifest(extracted);
             Assert.Null(IntegrityChecker.FindTampering(extracted, hash, manifest.SHA256Checksum));
             Assert.NotNull(IntegrityChecker.FindTampering(extracted, null, manifest.SHA256Checksum));
-            File.WriteAllText(Path.Combine(extracted, "update_all.bat"), "evil");
+            File.WriteAllText(Path.Combine(extracted, "z first.bat"), "evil");
             Assert.NotNull(IntegrityChecker.FindTampering(extracted, hash, manifest.SHA256Checksum));
             File.AppendAllText(Path.Combine(extracted, "packitmeta.json"), " ");
             Assert.Contains("manifest", IntegrityChecker.FindTampering(extracted, hash, manifest.SHA256Checksum));
         }
         finally { Directory.Delete(extracted, true); }
+    }
+
+    private sealed class Reports : List<(int File, int Percent)>, IProgress<(int File, int Percent)>
+    {
+        public void Report((int File, int Percent) value) => Add(value);
+    }
+
+    [Fact]
+    public async Task Every_file_reports_its_own_progress_up_to_100()
+    {
+        var dir = TestHome.NewDir();
+        var reports = new Reports();
+        await Packager.CreatePackageAsync([new(TestHome.File(dir, "a.bat", new string('x', 1_000_000))), new(TestHome.File(dir, "b.bat"))],
+            dir, "t", requiresAdmin: false, compressionLevel: 0, includeWingetUpdateScript: false, fileProgress: reports);
+        Assert.Equal((1, 100), reports[^1]);
+        var first = reports.Where(r => r.File == 0).Select(r => r.Percent).ToList();
+        Assert.True(first.Count > 5);
+        Assert.Equal(first.Order().Distinct(), first);
+        Assert.Equal(100, first[^1]);
     }
 
     [Fact]
@@ -174,9 +193,6 @@ public class PackageTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Pack(one, [new(TestHome.File(one, "setup.bat")), new(TestHome.File(two, "SETUP.bat"))]));
         Assert.Contains("setup.bat", ex.Message, StringComparison.OrdinalIgnoreCase);
-
-        // The name of the Winget script counts too.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Pack(one, [new(TestHome.File(one, "update_all.bat"))], winget: true));
     }
 
     [Fact]
@@ -207,6 +223,25 @@ public class PackageTests
         Assert.Equal(0, written);
         Assert.InRange(refused, 1, 100);
         File.WriteAllText(file, "second"); // free again
+    }
+
+    /// <summary>One stop in each step: while reading, hashing, compressing, writing the package, and just before it gets its name.</summary>
+    [Theory]
+    [InlineData(8)]
+    [InlineData(25)]
+    [InlineData(30)]
+    [InlineData(68)]
+    public async Task A_cancelled_pack_leaves_nothing_and_keeps_the_old_package(int stopAt)
+    {
+        var dir = TestHome.NewDir();
+        var old = TestHome.File(dir, "t.exe", "old");
+        var file = TestHome.File(dir, "a.bat", new string('x', 3_000_000));
+        using var stop = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Packager.CreatePackageAsync([new(file)], dir, "t", requiresAdmin: false, compressionLevel: 0,
+            includeWingetUpdateScript: false, ct: stop.Token, progress: new Now<(int Percent, string)>(p => { if (p.Percent >= stopAt) stop.Cancel(); })));
+        Assert.Equal("old", File.ReadAllText(old));
+        Assert.Equal([file, old], Directory.GetFiles(dir).Order());
+        File.WriteAllText(file, "free again");
     }
 
     [Fact]

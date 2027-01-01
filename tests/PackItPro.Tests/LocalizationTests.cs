@@ -109,7 +109,7 @@ public class LocalizationTests
     [InlineData("", "ru-RU", "ru")]
     [InlineData("", "de-DE", "en")]
     [InlineData("xx", "ru-RU", "ru")]
-    public void The_language_is_the_chosen_one_or_that_of_Windows(string chosen, string windows, string expected)
+    public Task The_language_is_the_chosen_one_or_that_of_Windows(string chosen, string windows, string expected) => Ui.Run(Ui.App, () => // windows of other tests may still listen
     {
         var before = CultureInfo.CurrentUICulture;
         try
@@ -123,5 +123,6 @@ public class LocalizationTests
             CultureInfo.CurrentUICulture = before;
             L.Use("en");
         }
-    }
+        return Task.CompletedTask;
+    });
 }

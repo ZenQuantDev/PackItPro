@@ -14,7 +14,7 @@ public class InstallFlowTests
     private static (MainInstallViewModel Vm, MainInstallWindow Window) Open(string dir, params string[] scripts) => Open(dir, null, null, scripts: scripts);
 
     private static (MainInstallViewModel Vm, MainInstallWindow Window) Open(string dir, Action<List<ManifestFile>>? change,
-        Func<DetectInfo?, (InstallState State, string? Version)>? check, Func<string, CancellationToken, bool>? isMalware = null, params string[] scripts)
+        Func<DetectInfo?, (InstallState State, string? Version)>? check, Func<string, CancellationToken, bool>? isMalware = null, Action<string>? startUpdate = null, params string[] scripts)
     {
         for (int i = 0; i < scripts.Length; i++) TestHome.File(dir, $"app{i}.bat", scripts[i]);
         var manifest = new PackageManifest
@@ -23,11 +23,12 @@ public class InstallFlowTests
             Title = "Alex's apps",
             WelcomeText = "Made for you",
             RequiresAdmin = true,
+            AutoUpdateScript = startUpdate == null ? null : "update_all.bat",
             Shortcuts = [new ManifestShortcut { Name = "x", TargetPath = @"C:\no such folder\x.exe" }], // only looked at, never created
             Files = [.. scripts.Select((_, i) => new ManifestFile { Name = $"app{i}.bat", InstallType = "file", InstallOrder = i, TimeoutMinutes = 1, ScanResult = i == 0 ? "clean" : null })],
         };
         change?.Invoke(manifest.Files);
-        var vm = new MainInstallViewModel(manifest, dir, Dispatcher.UIThread, check, isMalware);
+        var vm = new MainInstallViewModel(manifest, dir, Dispatcher.UIThread, check, isMalware, startUpdate);
         Assert.Equal("Alex's apps", vm.PackageName);
         var window = new MainInstallWindow(vm);
         window.Show();
@@ -92,7 +93,7 @@ public class InstallFlowTests
     public Task A_must_work_app_stops_the_rest_until_a_retry_works() => Ui.Run(Ui.Stub, async () =>
     {
         var dir = TestHome.NewDir();
-        var (vm, window) = Open(dir, f => { f[1].MustWork = true; f[3].Optional = true; }, null, null, "@exit /b 0", "@exit /b 5", "@exit /b 0", "@exit /b 0");
+        var (vm, window) = Open(dir, f => { f[1].MustWork = true; f[3].Optional = true; }, null, null, null, "@exit /b 0", "@exit /b 5", "@exit /b 0", "@exit /b 0");
         Assert.Equal([true, true, true, false], vm.Items.Select(i => i.IsSelected)); // the optional one
         Start(vm);
         await Ui.WaitFor(() => vm.IsCompletePhase, "the installation did not end");
@@ -119,7 +120,7 @@ public class InstallFlowTests
         L.Use(language);
         var (vm, window) = Open(TestHome.NewDir(), f => { for (int i = 0; i < 4; i++) f[i].Detect = new() { ProductCode = $"{i}", Version = "26.06" }; },
             d => d?.ProductCode switch { "0" => (InstallState.SameOrNewer, "26.06"), "1" => (InstallState.Older, "25.01"), "2" => (InstallState.VersionUnknown, null), _ => (InstallState.NotFound, null) },
-            null, "", "", "", "");
+            null, null, "", "", "", "");
         Look(window);
         vm.DisclaimerAccepted = true;
         vm.AcceptDisclaimerCommand.Execute(null);
@@ -128,7 +129,7 @@ public class InstallFlowTests
         if (language == "en") Assert.Equal(["Installed: 26.06", "Update: 25.01 → 26.06", "Installed", null], vm.Items.Select(i => i.InstalledText));
         window.Close();
 
-        (vm, window) = Open(TestHome.NewDir(), null, _ => (InstallState.SameOrNewer, "1"), null, "");
+        (vm, window) = Open(TestHome.NewDir(), null, _ => (InstallState.SameOrNewer, "1"), null, null, "");
         vm.DisclaimerAccepted = true;
         vm.AcceptDisclaimerCommand.Execute(null);
         Look(window);
@@ -141,13 +142,66 @@ public class InstallFlowTests
         return Task.CompletedTask;
     }));
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ru")]
+    public async Task The_update_is_offered_once_all_apps_are_installed(string language) => Assert.Empty(await Ui.Run(Ui.Stub, async () =>
+    {
+        L.Use(language);
+        var dir = TestHome.NewDir();
+        List<string> started = [];
+        var (vm, window) = Open(dir, null, null, null, started.Add, "@exit /b 5");
+        Start(vm);
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the installation did not end");
+        Assert.False(vm.OffersUpdates || vm.UpdateAppsCommand.CanExecute(null)); // the failed app first
+
+        TestHome.File(dir, "app0.bat");
+        vm.RetryFailedCommand.Execute(null);
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the retry did not end");
+        Assert.True(vm.OffersUpdates);
+        Look(window);
+        Assert.Empty(started); // nothing happens by itself
+        vm.UpdateAppsCommand.Execute(null);
+        Assert.Equal([dir], started);
+        Assert.False(vm.UpdateAppsCommand.CanExecute(null));
+        Look(window);
+        window.Close();
+
+        (vm, window) = Open(TestHome.NewDir(), "@exit /b 0"); // a package without the option
+        Start(vm);
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the installation did not end");
+        Assert.False(vm.OffersUpdates);
+        window.Close();
+        L.Use("en");
+    }));
+
+    /// <summary>Runs the script on a PC without winget. With winget it would update real apps.</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ru")]
+    public Task The_update_script_says_when_winget_is_missing(string language) => Ui.Run(Ui.Stub, async () =>
+    {
+        L.Use(language);
+        string script = TestHome.File(TestHome.NewDir(), "update_all.bat", WingetUpdate.Script()), missing = L.T("winget is not on this PC. Install \"App Installer\" from the Microsoft Store.");
+        L.Use("en");
+        using var cmd = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c \"{script}\"")
+        {
+            RedirectStandardInput = true, RedirectStandardOutput = true, CreateNoWindow = true, StandardOutputEncoding = System.Text.Encoding.UTF8,
+            Environment = { ["LOCALAPPDATA"] = TestHome.NewDir() },
+        })!;
+        cmd.StandardInput.Close();
+        Assert.Contains(missing, await cmd.StandardOutput.ReadToEndAsync());
+        await cmd.WaitForExitAsync();
+        Assert.Equal(1, cmd.ExitCode);
+    });
+
     [Fact]
     public Task Nothing_runs_when_the_antivirus_flags_one_file() => Ui.Run(Ui.Stub, async () =>
     {
         var dir = TestHome.NewDir();
         bool flag = true;
         string ran = Path.Combine(dir, "ran.txt"), mark = $"@echo x>>\"{ran}\"";
-        var (vm, window) = Open(dir, null, null, (path, _) => flag && path.EndsWith("app1.bat"), mark, mark, mark);
+        var (vm, window) = Open(dir, null, null, (path, _) => flag && path.EndsWith("app1.bat"), null, mark, mark, mark);
         Start(vm);
         await Ui.WaitFor(() => vm.IsCompletePhase, "the check did not end");
         Assert.Equal([InstallItemStatus.Skipped, InstallItemStatus.Failed, InstallItemStatus.Skipped], vm.Items.Select(i => i.Status));

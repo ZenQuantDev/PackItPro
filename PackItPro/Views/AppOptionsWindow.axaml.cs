@@ -15,7 +15,7 @@ namespace PackItPro.Views
         public static Task<AppOptions?> ShowAsync(string fileName, AppOptions options, Window? owner = null)
         {
             var w = new AppOptionsWindow();
-            w.NameText.Text = fileName;
+            w.Header.Title = fileName;
             w.OptionalBox.IsChecked = options.Optional;
             w.MustWorkBox.IsChecked = options.MustWork;
             w.NoteBox.Text = options.Note;

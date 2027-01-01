@@ -12,6 +12,8 @@
       </ResourceDictionary.MergedDictionaries>
       <conv:ByteToSizeConverter x:Key="ByteToSizeConverter"/>
       <conv:PlusOneConverter x:Key="PlusOneConverter"/>
+      <!-- The hint in an empty box keeps its own color; Fluent would fade it -->
+      <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
     </ResourceDictionary>
   </Application.Resources>
 
@@ -34,17 +36,17 @@
       <Setter Property="Foreground" Value="{DynamicResource AppPrimaryTextColor}"/>
     </Style>
 
-    <!-- Round icon in dialog headers: the class picks the colours -->
+    <!-- Icon tile in DialogHeader: the class picks the colours -->
     <Style Selector="Border.dialog-icon">
-      <Setter Property="Width" Value="36"/>
-      <Setter Property="Height" Value="36"/>
-      <Setter Property="CornerRadius" Value="18"/>
-      <Setter Property="VerticalAlignment" Value="Top"/>
-      <Setter Property="Background" Value="{DynamicResource AppPendingSubtleBg}"/>
+      <Setter Property="Width" Value="40"/>
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
       <Style Selector="^ mi|MaterialIcon">
-        <Setter Property="Width" Value="20"/>
-        <Setter Property="Height" Value="20"/>
-        <Setter Property="Foreground" Value="{DynamicResource AppStatusPendingColor}"/>
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Foreground" Value="{DynamicResource AppPrimaryTextColor}"/>
       </Style>
       <Style Selector="^.success">
         <Setter Property="Background" Value="{DynamicResource AppSuccessSubtleBg}"/>
@@ -62,6 +64,55 @@
         <Setter Property="Background" Value="{DynamicResource AppErrorSubtleBg}"/>
         <Style Selector="^ mi|MaterialIcon">
           <Setter Property="Foreground" Value="{DynamicResource AppStatusErrorColor}"/>
+        </Style>
+      </Style>
+    </Style>
+
+    <!-- The title bar of the main window has the title and the menu itself -->
+    <Style Selector="WindowDrawnDecorations /template/ Panel#PART_TitleTextPanel">
+      <Setter Property="Opacity" Value="0"/>
+    </Style>
+    <Style Selector="WindowDrawnDecorations /template/ Button#PART_FullScreenButton">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="WindowDrawnDecorations /template/ Button">
+      <Setter Property="Height" Value="44"/>
+    </Style>
+
+    <!-- A section that closes to one line; TextBlock.state in its header says what is set and shows while it is closed -->
+    <Style Selector="Expander.section">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel>
+            <ToggleButton x:Name="ExpanderHeader" Content="{TemplateBinding Header}" IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"
+                          AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"/>
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" IsVisible="{TemplateBinding IsExpanded}"/>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:expanded TextBlock.state">
+        <Setter Property="IsVisible" Value="False"/>
+      </Style>
+      <Style Selector="^ /template/ ToggleButton#ExpanderHeader">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border x:Name="Row" Background="Transparent" CornerRadius="{StaticResource RadiusControl}" Padding="8,8" Margin="-8,0">
+              <DockPanel>
+                <mi:MaterialIcon x:Name="Arrow" DockPanel.Dock="Right" Kind="ChevronDown" Width="18" Height="18" Margin="8,0,0,0"
+                                 Foreground="{DynamicResource AppTextTertiaryColor}"/>
+                <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#Row">
+          <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
+        </Style>
+        <Style Selector="^:checked /template/ mi|MaterialIcon#Arrow">
+          <Setter Property="Kind" Value="ChevronUp"/>
         </Style>
       </Style>
     </Style>

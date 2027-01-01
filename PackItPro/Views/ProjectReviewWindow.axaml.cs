@@ -15,7 +15,7 @@ namespace PackItPro.Views
         public static Task<bool> ShowAsync(string fileName, IReadOnlyList<string> remarks, Window? owner = null)
         {
             var w = new ProjectReviewWindow();
-            w.NameText.Text = fileName;
+            w.Header.Title = fileName;
             w.RemarkList.ItemsSource = remarks;
             return w.ShowModalAsync<bool>(owner);
         }

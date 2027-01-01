@@ -122,7 +122,10 @@ namespace StubInstaller.ViewModels
             set
             {
                 if (SetField(ref _isSelected, value))
+                {
                     OnPropertyChanged(nameof(IsSelectedAndWaiting));
+                    OnPropertyChanged(nameof(IsInRun));
+                }
             }
         }
 
@@ -138,6 +141,7 @@ namespace StubInstaller.ViewModels
                     OnPropertyChanged(nameof(IsRunning));
                     OnPropertyChanged(nameof(IsDone));
                     OnPropertyChanged(nameof(IsFailed));
+                    OnPropertyChanged(nameof(IsInRun));
                     OnPropertyChanged(nameof(IsSelectedAndWaiting));
                 }
             }
@@ -166,6 +170,9 @@ namespace StubInstaller.ViewModels
         public bool IsRunning => Status == InstallItemStatus.Installing;
         public bool IsDone => Status == InstallItemStatus.Done;
         public bool IsFailed => Status == InstallItemStatus.Failed;
+
+        /// <summary>False for an app that nobody chose: the list of results leaves it out.</summary>
+        public bool IsInRun => IsSelected || Status != InstallItemStatus.Waiting;
 
         /// <summary>
         /// True when the item is checked AND hasn't run yet.

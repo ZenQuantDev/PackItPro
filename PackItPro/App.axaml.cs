@@ -26,7 +26,11 @@ namespace PackItPro
         // Prevents stacking message boxes if exceptions fire rapidly.
         private bool _errorDialogOpen;
 
-        public override void Initialize() => AvaloniaXamlLoader.Load(this);
+        public override void Initialize()
+        {
+            AvaloniaXamlLoader.Load(this);
+            SystemMotion.Attach();
+        }
 
         public override void OnFrameworkInitializationCompleted()
         {

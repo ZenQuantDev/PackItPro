@@ -175,6 +175,7 @@ internal sealed partial class DevControlCommands(MainViewModel? vm, Func<bool>? 
         message = Vm.Status.Message,
         progress = Vm.Status.ProgressPercentage,
         success = Vm.Status.IsSuccess,
+        packageReady = Vm.Status.IsPackageReady,
         error = Vm.Error.IsErrorVisible ? Vm.Error.ErrorMessage : null,
         lastPackage = Vm.Settings.SettingsModel.RecentPackages.FirstOrDefault(),
         theme = ThemeService.CurrentName,

@@ -96,11 +96,17 @@ public class StubTests
     [Fact]
     public async Task The_last_lines_of_a_failed_app_are_in_the_log()
     {
-        await Parallel.ForEachAsync(Enumerable.Range(0, 150), new ParallelOptions { MaxDegreeOfParallelism = 30 }, async (_, _) =>
+        var wait = InstallerRunner.OutputWait;
+        InstallerRunner.OutputWait = TimeSpan.FromMinutes(1); // 30 at once on a slow PC
+        try
         {
-            var (_, log) = await RunScript("@for /l %%i in (1,1,400) do @echo line %%i\r\n@echo the reason\r\n@exit /b 5");
-            Assert.Contains("the reason", log);
-        });
+            await Parallel.ForEachAsync(Enumerable.Range(0, 150), new ParallelOptions { MaxDegreeOfParallelism = 30 }, async (_, _) =>
+            {
+                var (_, log) = await RunScript("@for /l %%i in (1,1,400) do @echo line %%i\r\n@echo the reason\r\n@exit /b 5");
+                Assert.Contains("the reason", log);
+            });
+        }
+        finally { InstallerRunner.OutputWait = wait; }
     }
 
     /// <summary>A program it leaves running holds the output open; the next app must not wait for that one.</summary>

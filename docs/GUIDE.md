@@ -11,18 +11,24 @@
 - [Color packs](#color-packs)
 - [Windows on ARM](#windows-on-arm)
 - [Portable version](#portable-version)
+- [Updates](#updates)
 - [Troubleshooting](#troubleshooting)
 
 ## Make a package
 
-1. Add installers: **File > Add Files**, drag them onto the window, or **File > Add from winget**.
-2. Put them in the right order by dragging. They install from top to bottom, so a runtime goes above the app that needs it.
-3. Set the output name, and if you like a title and a welcome text.
-4. Press **Pack Now** (Ctrl+K) and choose where the .exe goes.
+1. Add installers: **+ Add** above the list or **File > Add Files**, drag them onto the window, or **File > Add from winget**.
+2. Put them in the right order by dragging the dots at the start of a row, or with Alt+Up and Alt+Down. They install from top to bottom, so a runtime goes above the app that needs it.
+3. Set the output name, and if you like a title and a welcome text. The preview shows what the other person will see.
+4. Press **Pack Now** (Ctrl+K) and choose where the .exe goes. **Cancel** stops it, and nothing unfinished stays behind.
+   The card above the list then opens its folder or copies its path.
 5. Try the package before you send it, best in Windows Sandbox: it really installs the apps.
 
-**Require administrator rights** makes the package ask once at the start. A package with `.msi` files, or with big installers that need these
+The list shows the name, version and maker that an installer states about itself. Anybody can write any name into a file, so this proves nothing about its origin.
+
+**Require administrator rights** (under **Package Options**) makes the package ask once at the start. A package with `.msi` files, or with big installers that need these
 rights, does that by itself.
+
+**Offer updates with winget** (in the same place) lets the package offer an update of the apps at the end; see [What the other person sees](#what-the-other-person-sees).
 
 ## Installers from winget
 
@@ -69,13 +75,13 @@ An installer has 10 minutes, 30 if its file is over 100 MB, 60 over 500 MB; a fe
 ## Shortcuts
 
 **Tools > Shortcuts > Manage Shortcuts** adds shortcuts on the Desktop, in the Start Menu or in Startup. The target is a path on the
-**other** PC, for example `%ProgramFiles%\7-Zip\7zFM.exe`. A shortcut to a program that is not there after the installation is left out.
+**other** PC, for example `%ProgramFiles%\7-Zip\7zFM.exe`. **Edit** opens the fields of a shortcut. A shortcut to a program that is not there after the installation is left out.
 
 ## VirusTotal
 
 1. Make a free account at virustotal.com and copy the API key.
 2. **Settings > VirusTotal API Key**.
-3. **Tools > Scan Files** (Ctrl+S).
+3. **Tools > Scan Files** (Ctrl+S), or **Not scanned** next to **Pack Now**. **Cancel** stops the scan.
 
 | Label | Meaning |
 | --- | --- |
@@ -90,8 +96,10 @@ A file that VirusTotal does not know is **uploaded** there. Do not scan files th
 1. Your title and welcome text, and the terms to accept.
 2. The apps. Installed ones start unticked, older versions show "Update". Only `.msi` files and installers from winget can be recognized.
 3. The antivirus of the PC checks the chosen files. If it flags one, nothing is installed.
-4. The apps install one after another. **Retry** runs the failed ones again.
-5. A log on the Desktop.
+4. The apps install one after another, and the list shows the result of each one. **Retry Failed** runs the failed ones again.
+5. With **Offer updates with winget**, once all apps are installed: **Look for Updates** opens a window with a list of the updates for all apps on
+   that PC, not only those of the package. A key press installs them and accepts their licenses, closing the window changes nothing.
+6. A log on the Desktop.
 
 Without a window, for scripts: [SILENT.md](SILENT.md).
 
@@ -110,6 +118,10 @@ ARM PCs with Windows 11, which can run x64 programs.
 `PackItProPortable_<version>.paf.exe` puts PackItPro on a USB stick or into a synced folder, in the format of PortableApps.com. Start it with
 `PackItProPortable.exe`; settings, logs and winget downloads stay in its `Data` folder. An update is installed over the old version.
 On another PC you have to enter the VirusTotal key again. The apps in a package are installed normally, they do not become portable.
+
+## Updates
+
+Installed with winget or Scoop? Then PackItPro does not look for updates by itself: use `winget upgrade ZenQuantDev.PackItPro` or `scoop update packitpro`.
 
 ## Troubleshooting
 

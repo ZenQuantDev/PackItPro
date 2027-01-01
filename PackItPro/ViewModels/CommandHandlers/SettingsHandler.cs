@@ -117,8 +117,11 @@ namespace PackItPro.ViewModels.CommandHandlers
         {
             string? folder = await Dialogs.PickFolderAsync(
                 L.T("Select output folder for packages"), _settings.OutputLocation);
-            if (string.IsNullOrWhiteSpace(folder)) return;
+            if (!string.IsNullOrWhiteSpace(folder)) await UseOutputLocationAsync(folder);
+        }
 
+        private async Task UseOutputLocationAsync(string folder)
+        {
             try
             {
                 // Write-permission test
@@ -343,6 +346,8 @@ namespace PackItPro.ViewModels.CommandHandlers
 
             _settings.SaveSettings();
             _log.Info("Advanced settings saved via PackItProSettingsWindow.");
+            // Not awaited: it ends some seconds later, and the window must open again before that. It reports its own errors.
+            if (window.OutputLocation != (_settings.OutputLocation ?? "")) _ = UseOutputLocationAsync(window.OutputLocation);
         }
 
         // ── View Cache ────────────────────────────────────────────────────────

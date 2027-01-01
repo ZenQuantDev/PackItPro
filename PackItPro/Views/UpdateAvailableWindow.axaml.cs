@@ -12,7 +12,7 @@ namespace PackItPro.Views
 {
     /// <summary>
     /// Shows release information and drives the download-and-install flow for
-    /// both <c>PackItPro.exe</c> and <c>StubInstaller.exe</c>.
+    /// <c>PackItPro.exe</c>.
     /// </summary>
     public partial class UpdateAvailableWindow : Window
     {
@@ -37,22 +37,16 @@ namespace PackItPro.Views
 
             PopulateFields();
 
-            // The launcher waits for the running program, so it must not be swapped and restarted from here.
-            if (AppPaths.IsPortable)
-            {
-                InstallButton.IsEnabled = false;
-                ToolTip.SetTip(InstallButton,
-                    L.T("The portable version cannot update itself.\n" +
-                    "Use 'View on GitHub' and install the new .paf.exe over it. Your settings stay."));
-            }
-            // Disable Install when no main asset is attached to the release.
-            else if (string.IsNullOrWhiteSpace(result.DownloadUrl))
-            {
-                InstallButton.IsEnabled = false;
-                ToolTip.SetTip(InstallButton,
-                    L.T("No PackItPro.exe asset is attached to this release.\n" +
-                    "Use 'View on GitHub' to download manually."));
-            }
+            // Why it cannot be installed from here, and what to do instead
+            Hint.Text = AppPaths.IsPortable // the launcher waits for the running program, so it must not be swapped and restarted
+                ? L.T("The portable version cannot update itself.\n" +
+                    "Use 'View on GitHub' and install the new .paf.exe over it. Your settings stay.")
+                : AppPaths.UpdateCommand is { } command ? L.T("Close PackItPro and update it with this command:\n{0}", command)
+                : string.IsNullOrWhiteSpace(result.DownloadUrl) ? L.T("No PackItPro.exe asset is attached to this release.\n" +
+                    "Use 'View on GitHub' to download manually.")
+                : null;
+            Hint.IsVisible = Hint.Text != null;
+            InstallButton.IsEnabled = Hint.Text == null;
 
             Closing += OnWindowClosing;
         }
@@ -61,15 +55,13 @@ namespace PackItPro.Views
 
         private void PopulateFields()
         {
-            CurrentVersionText.Text = _result.CurrentVersion ?? L.T("unknown");
-            NewVersionText.Text = _result.LatestVersion ?? L.T("unknown");
-
+            Header.Title = L.T("PackItPro {0} is ready", _result.LatestVersion ?? L.T("unknown"));
+            Header.Subtitle = L.T("You have {0}.", _result.CurrentVersion ?? L.T("unknown"));
             if (_result.PublishedAt.HasValue)
-                SubtitleText.Text = L.T("Published {0}", _result.PublishedAt.Value.ToLocalTime().ToString("dd MMM yyyy", L.Culture));
+                Header.Subtitle += " " + L.T("Published {0}.", _result.PublishedAt.Value.ToLocalTime().ToString("dd MMM yyyy", L.Culture));
 
-            ReleaseNotesText.Text = string.IsNullOrWhiteSpace(_result.ReleaseNotes)
-                ? L.T("No release notes provided.")
-                : _result.ReleaseNotes.Trim();
+            var notes = Markdown.ForUpdate(_result.ReleaseNotes);
+            ReleaseNotes.Show(notes.Count > 0 ? notes : Markdown.Parse(L.T("No release notes provided.")), _result.ReleaseUrl);
         }
 
         // ── Button handlers ───────────────────────────────────────────────────
@@ -82,8 +74,7 @@ namespace PackItPro.Views
             _downloadStarted = true;
 
             // Lock UI for the duration of the download
-            InstallButton.IsEnabled = false;
-            LaterButton.IsEnabled = false;
+            ButtonArea.IsVisible = false;
             ProgressArea.IsVisible = true;
             DownloadBar.IsIndeterminate = true;
 
@@ -186,8 +177,7 @@ namespace PackItPro.Views
         private void ResetToIdle()
         {
             _downloadStarted = false;
-            InstallButton.IsEnabled = !string.IsNullOrWhiteSpace(_result.DownloadUrl);
-            LaterButton.IsEnabled = true;
+            ButtonArea.IsVisible = true;
             ProgressArea.IsVisible = false;
             DownloadBar.Value = 0;
             DownloadBar.IsIndeterminate = false;

@@ -4,16 +4,24 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 
 namespace PackItPro.Services
 {
     public static class FileHasher
     {
-        public static byte[] ComputeFileHash(string filePath)
+        public static byte[] ComputeFileHash(string filePath, CancellationToken ct = default)
         {
-            using var sha = SHA256.Create();
+            using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             using var stream = File.OpenRead(filePath);
-            return sha.ComputeHash(stream);
+            var buffer = new byte[1 << 20];
+            int read;
+            while ((read = stream.Read(buffer)) > 0)
+            {
+                ct.ThrowIfCancellationRequested();
+                sha.AppendData(buffer, 0, read);
+            }
+            return sha.GetHashAndReset();
         }
 
         public static string ComputeFileHashString(string filePath)
@@ -34,7 +42,8 @@ namespace PackItPro.Services
         /// </summary>
         public static byte[] ComputeFileListHash(
             IEnumerable<string> sourceFilePaths,
-            string manifestPath)
+            string manifestPath,
+            CancellationToken ct = default)
         {
             if (sourceFilePaths == null) throw new ArgumentNullException(nameof(sourceFilePaths));
 
@@ -51,8 +60,8 @@ namespace PackItPro.Services
                 if (filePath.Equals(manifestPath, StringComparison.OrdinalIgnoreCase)) continue;
 
                 byte[] fileHash;
-                try { fileHash = ComputeFileHash(filePath); }
-                catch (Exception ex)
+                try { fileHash = ComputeFileHash(filePath, ct); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     throw new IOException(
                         $"Cannot hash '{filePath}' — package cannot be built with an unreadable file. " +

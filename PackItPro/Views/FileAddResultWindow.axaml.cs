@@ -23,19 +23,19 @@ namespace PackItPro.Views
 
             if (successCount == 0 && skippedCount > 0)
             {
-                w.TitleText.Text = L.T("No Files Added");
-                w.HeaderIcon.Kind = MaterialIconKind.Close;
-                w.IconBorder.Classes.Add("error");
+                w.Header.Title = L.T("No Files Added");
+                w.Header.Icon = MaterialIconKind.Close;
+                w.Header.Kind = "error";
             }
             else if (skippedCount > 0)
             {
-                w.TitleText.Text = L.T("Files Added (with warnings)");
-                w.HeaderIcon.Kind = MaterialIconKind.AlertOutline;
-                w.IconBorder.Classes.Add("warning");
+                w.Header.Title = L.T("Files Added (with warnings)");
+                w.Header.Icon = MaterialIconKind.AlertOutline;
+                w.Header.Kind = "warning";
             }
             else
             {
-                w.IconBorder.Classes.Add("success");
+                w.Header.Kind = "success";
             }
 
             if (successCount > 0)

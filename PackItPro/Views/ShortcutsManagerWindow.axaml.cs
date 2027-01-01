@@ -18,6 +18,8 @@ namespace PackItPro.Views
             InitializeComponent();
             // Set before DataContext: the property has no change notification.
             shortcuts.CloseCommand = new RelayCommand(_ => Close());
+            // Finished ones start as one line.
+            foreach (var item in shortcuts.Items) item.IsEditing = item.Name.Length == 0 || item.ValidationError.Length > 0;
             DataContext = shortcuts;
         }
 
