@@ -24,7 +24,7 @@
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
       <Setter Property="Padding" Value="10,5"/>
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="{DynamicResource Text12}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Style Selector="^:pointerover /template/ ContentPresenter, ^:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AppWarningSubtleBg}"/>

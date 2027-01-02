@@ -29,7 +29,7 @@ namespace PackItPro.Services
         public static async Task<T?> ShowModalAsync<T>(this Window dialog, Window? owner)
         {
             owner ??= Owner;
-            StubInstaller.Core.ScreenFit.FitToScreen(dialog, owner);
+            Shared.ScreenFit.FitToScreen(dialog, owner);
             // Something has to have the focus, or a screen reader stays silent: what Enter does anyway, else the way back.
             dialog.Opened += (_, _) =>
             {

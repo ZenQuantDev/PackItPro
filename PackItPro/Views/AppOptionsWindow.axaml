@@ -23,7 +23,7 @@
                      Text="{loc:Loc 'If it fails, the apps after it are not installed. For a runtime that others need.'}"/>
         </StackPanel>
         <StackPanel Spacing="5">
-          <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Note (shown under the name)'}"/>
+          <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" Text="{loc:Loc 'Note (shown under the name)'}"/>
           <TextBox x:Name="NoteBox" MaxLength="200" AutomationProperties.Name="{loc:Loc 'Note (shown under the name)'}"/>
         </StackPanel>
       </StackPanel>

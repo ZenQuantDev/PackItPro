@@ -11,10 +11,10 @@
   <Grid RowDefinitions="Auto,*,Auto">
     <views:DialogHeader x:Name="Header"/>
     <StackPanel Grid.Row="1" Margin="24,20" Spacing="14">
-      <TextBlock x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="20"/>
+      <TextBlock x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="{DynamicResource Text20}"/>
       <Border x:Name="DetailBox" Classes="card" MaxHeight="150" IsVisible="False">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <SelectableTextBlock x:Name="DetailText" Classes="mono" FontSize="12" TextWrapping="Wrap" LineHeight="18"
+          <SelectableTextBlock x:Name="DetailText" Classes="mono" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" LineHeight="{DynamicResource Text18}"
                                Foreground="{DynamicResource AppTextSecondaryColor}"/>
         </ScrollViewer>
       </Border>

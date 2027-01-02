@@ -9,6 +9,7 @@
 - [VirusTotal](#virustotal)
 - [What the other person sees](#what-the-other-person-sees)
 - [Color packs](#color-packs)
+- [Contrast themes and text size](#contrast-themes-and-text-size)
 - [Windows on ARM](#windows-on-arm)
 - [Portable version](#portable-version)
 - [Updates](#updates)
@@ -107,6 +108,11 @@ Without a window, for scripts: [SILENT.md](SILENT.md).
 
 A pack is a `.xaml` file with colors in `%AppData%\PackItPro\Themes` (**Settings > Appearance > Open Themes Folder**). PackItPro reads its
 `SolidColorBrush` entries whose key starts with `App`; colors that are missing stay as they are. Packs of older versions still work.
+
+## Contrast themes and text size
+
+Both come from the accessibility settings of Windows, for PackItPro and for the window of a package. While a contrast theme is on, its colors replace
+the theme or color pack. A new text size counts from the next start on; icons keep their size.
 
 ## Windows on ARM
 

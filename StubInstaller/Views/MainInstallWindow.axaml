@@ -69,22 +69,22 @@
       <!-- DISCLAIMER -->
       <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsDisclaimerPhase}">
         <StackPanel Margin="24,20" Spacing="14">
-          <TextBlock Text="{Binding WelcomeText}" FontSize="14" LineHeight="21" TextWrapping="Wrap"
+          <TextBlock Text="{Binding WelcomeText}" FontSize="{DynamicResource Text14}" LineHeight="{DynamicResource Text21}" TextWrapping="Wrap"
                      IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           <Border Classes="divider" IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           <StackPanel Spacing="3">
             <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Third-party software'}"/>
-            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+            <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                        Text="{loc:Loc 'The apps in this package are third-party software. PackItPro and its authors are not affiliated with or responsible for any of them. Each app is subject to its own license and terms.'}"/>
           </StackPanel>
           <StackPanel Spacing="3">
             <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Silent installation'}"/>
-            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+            <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                        Text="{loc:Loc 'Apps will be installed silently using standard flags for each installer type. Some apps may not support fully silent installation and may briefly show a window or prompt.'}"/>
           </StackPanel>
           <StackPanel Spacing="3">
             <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'No warranty'}"/>
-            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+            <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                        Text="{loc:Loc 'This package is provided as-is. The packager and PackItPro authors accept no liability for failed installations, data loss, or system changes caused by the bundled software.'}"/>
           </StackPanel>
           <CheckBox IsChecked="{Binding DisclaimerAccepted}"

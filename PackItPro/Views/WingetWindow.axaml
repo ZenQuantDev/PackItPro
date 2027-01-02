@@ -41,7 +41,7 @@
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
                 <TextBlock Classes="heading" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Classes="muted mono" FontSize="11" Text="{Binding Id}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="muted mono" FontSize="{DynamicResource Text11}" Text="{Binding Id}" TextTrimming="CharacterEllipsis"/>
               </StackPanel>
               <TextBlock Grid.Column="1" Classes="muted mono" Text="{Binding Version}" VerticalAlignment="Center" Margin="12,0,0,0"/>
             </Grid>

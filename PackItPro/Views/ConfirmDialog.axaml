@@ -10,7 +10,7 @@
   <!-- In reading order: Tab and screen readers follow it -->
   <Grid RowDefinitions="Auto,*,Auto">
     <views:DialogHeader x:Name="Header"/>
-    <TextBlock Grid.Row="1" x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="20" Margin="24,20"/>
+    <TextBlock Grid.Row="1" x:Name="MessageText" Classes="secondary" TextWrapping="Wrap" LineHeight="{DynamicResource Text20}" Margin="24,20"/>
     <Border Grid.Row="2" Classes="band bottom">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">

@@ -25,8 +25,8 @@
             <mi:MaterialIcon Classes="accent" Kind="FileOutline" Width="20" Height="20"/>
           </Border>
           <StackPanel Grid.Column="1" Spacing="2">
-            <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'Total Files'}"/>
-            <TextBlock FontSize="20" FontWeight="Bold" Text="{Binding Summary.FilesLabel}"/>
+            <TextBlock Classes="muted" FontSize="{DynamicResource Text11}" TextWrapping="Wrap" Text="{loc:Loc 'Total Files'}"/>
+            <TextBlock FontSize="{DynamicResource Text20}" FontWeight="Bold" Text="{Binding Summary.FilesLabel}"/>
             <ProgressBar Height="3" Margin="0,4,0,0" Foreground="{DynamicResource AppStatusCleanColor}"
                          Value="{Binding Summary.Files, Mode=OneWay}" Maximum="{Binding Summary.MaxFiles, Mode=OneWay}"
                          AutomationProperties.Name="{loc:Loc 'Total Files'}"/>
@@ -37,14 +37,14 @@
       <Grid ColumnDefinitions="*,8,*">
         <Border Classes="card">
           <StackPanel Spacing="3">
-            <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'Total Size'}"/>
-            <TextBlock Classes="heading mono" FontSize="14" Text="{Binding Summary.TotalSize, Converter={StaticResource ByteToSizeConverter}}"/>
+            <TextBlock Classes="muted" FontSize="{DynamicResource Text11}" TextWrapping="Wrap" Text="{loc:Loc 'Total Size'}"/>
+            <TextBlock Classes="heading mono" FontSize="{DynamicResource Text14}" Text="{Binding Summary.TotalSize, Converter={StaticResource ByteToSizeConverter}}"/>
           </StackPanel>
         </Border>
         <Border Grid.Column="2" Classes="card">
           <StackPanel Spacing="3">
-            <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'Safe Files'}"/>
-            <TextBlock Classes="heading mono clean" FontSize="14" Text="{Binding Summary.CleanFiles}"/>
+            <TextBlock Classes="muted" FontSize="{DynamicResource Text11}" TextWrapping="Wrap" Text="{loc:Loc 'Safe Files'}"/>
+            <TextBlock Classes="heading mono clean" FontSize="{DynamicResource Text14}" Text="{Binding Summary.CleanFiles}"/>
           </StackPanel>
         </Border>
       </Grid>
@@ -94,8 +94,8 @@
         <Grid ColumnDefinitions="Auto,*">
           <mi:MaterialIcon Classes="accent" Kind="LightbulbOutline" VerticalAlignment="Top" Margin="0,0,8,0"/>
           <StackPanel Grid.Column="1" Spacing="3">
-            <TextBlock Classes="heading secondary" FontSize="12" Text="{loc:Loc 'Quick Tip'}"/>
-            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+            <TextBlock Classes="heading secondary" FontSize="{DynamicResource Text12}" Text="{loc:Loc 'Quick Tip'}"/>
+            <TextBlock Classes="muted" FontSize="{DynamicResource Text11}" TextWrapping="Wrap"
                        Text="{loc:Loc 'Use VirusTotal scanning to ensure all files are safe before packaging.'}"/>
           </StackPanel>
         </Grid>

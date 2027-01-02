@@ -63,6 +63,42 @@ public class ViewTests
         Assert.Empty(unnamed);
     }
 
+    public static TheoryData<string> AllNames() => [.. Names];
+
+    [Theory]
+    [MemberData(nameof(AllNames))]
+    public Task No_text_is_cut_off_at_the_largest_text_size_of_Windows(string name) => Ui.Run(Ui.App, async () =>
+    {
+        var app = Avalonia.Application.Current!;
+        PackItPro.Shared.SystemLook.UseTextSize(app, 2.25);
+        L.Use("ru"); // the longer texts
+        try
+        {
+            var owner = new Window();
+            owner.Show();
+            var window = await Open(name, owner, "ru");
+            if (window.DataContext is MainViewModel { Settings: var s }) s.ShowWindowSection = s.ShowSecuritySection = s.ShowOptionsSection = s.ShowSummarySection = true;
+            if (window is AboutWindow or CacheViewWindow or DocumentsWindow or PackItProSettingsWindow or ShortcutsManagerWindow or VirusApiKeyWindow or WingetWindow)
+                PackItPro.Shared.ScreenFit.FitToScreen(window); // as Dialogs does in the app
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Empty(CutOff(window));
+            window.Close();
+            owner.Close();
+        }
+        finally
+        {
+            L.Use("en");
+            PackItPro.Shared.SystemLook.UseTextSize(app, 1);
+        }
+    });
+
+    /// <summary>Texts that need more room than they have. One that ends in "…" is meant to.</summary>
+    internal static List<string> CutOff(Window window) => window.GetVisualDescendants().OfType<TextBlock>()
+        .Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text) && t.TextTrimming == Avalonia.Media.TextTrimming.None)
+        .Where(t => t.TextLayout.Height > t.Bounds.Height + 1 || t.TextLayout.Width > t.Bounds.Width + 1)
+        .Select(t => $"{t.Text}: {t.TextLayout.Width:F0} x {t.TextLayout.Height:F0} in {t.Bounds.Width:F0} x {t.Bounds.Height:F0}").ToList();
+
     [Fact]
     public Task Finished_shortcuts_start_as_one_line() => Ui.Run(Ui.App, () =>
     {

@@ -13,21 +13,21 @@
     <StackPanel Grid.Row="1" Margin="24,20" Spacing="14">
       <Grid ColumnDefinitions="*,Auto,*,Auto,*">
       <StackPanel Grid.Column="0" Spacing="2">
-        <TextBlock x:Name="TotalText" Text="0" FontSize="24" FontWeight="Bold"/>
+        <TextBlock x:Name="TotalText" Text="0" FontSize="{DynamicResource Text24}" FontWeight="Bold"/>
         <TextBlock Classes="muted" Text="{loc:Loc 'Scanned'}"/>
       </StackPanel>
       <Border Grid.Column="1" Width="1" Background="{DynamicResource AppDividerColor}"/>
       <StackPanel Grid.Column="2" Spacing="2" Margin="16,0,0,0">
-        <TextBlock x:Name="CleanText" Classes="clean" Text="0" FontSize="24" FontWeight="Bold"/>
+        <TextBlock x:Name="CleanText" Classes="clean" Text="0" FontSize="{DynamicResource Text24}" FontWeight="Bold"/>
         <TextBlock Classes="muted" Text="{loc:Loc 'Clean'}"/>
       </StackPanel>
       <Border Grid.Column="3" Width="1" Background="{DynamicResource AppDividerColor}"/>
       <StackPanel Grid.Column="4" Spacing="2" Margin="16,0,0,0">
-        <TextBlock x:Name="IssueText" Text="0" FontSize="24" FontWeight="Bold"/>
+        <TextBlock x:Name="IssueText" Text="0" FontSize="{DynamicResource Text24}" FontWeight="Bold"/>
         <TextBlock x:Name="IssueLabel" Classes="muted" Text="{loc:Loc 'Infected'}"/>
       </StackPanel>
       </Grid>
-      <TextBlock x:Name="DetailText" Classes="secondary" LineHeight="20" TextWrapping="Wrap" IsVisible="False"/>
+      <TextBlock x:Name="DetailText" Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap" IsVisible="False"/>
     </StackPanel>
     <Border Grid.Row="2" Classes="band bottom">
       <Grid ColumnDefinitions="*,Auto">

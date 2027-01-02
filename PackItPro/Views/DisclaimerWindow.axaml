@@ -18,7 +18,7 @@
             <mi:MaterialIcon Kind="AlertOutline" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AppStatusErrorColor}"/>
             <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading error" Text="{loc:Loc 'Infected files detected'}"/>
-              <TextBlock LineHeight="20" TextWrapping="Wrap"
+              <TextBlock LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                          Text="{loc:Loc 'One or more files in your list were flagged by VirusTotal. Packaging infected files is strongly discouraged. Remove or review them before proceeding.'}"/>
             </StackPanel>
           </Grid>
@@ -28,7 +28,7 @@
             <mi:MaterialIcon Kind="AlertOutline" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AppStatusWarningColor}"/>
             <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading warning" Text="{loc:Loc 'Unscanned files'}"/>
-              <TextBlock LineHeight="20" TextWrapping="Wrap"
+              <TextBlock LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                          Text="{loc:Loc 'One or more files in your list have not been scanned. Consider running a VirusTotal scan before packaging.'}"/>
             </StackPanel>
           </Grid>
@@ -38,24 +38,24 @@
             <mi:MaterialIcon Kind="AlertOutline" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AppStatusWarningColor}"/>
             <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading warning" Text="{loc:Loc 'Administrator privileges'}"/>
-              <TextBlock LineHeight="20" TextWrapping="Wrap"
+              <TextBlock LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                          Text="{loc:Loc 'This package is configured to request administrator privileges on the target machine. Only proceed if elevated permissions are genuinely required by the bundled installers.'}"/>
             </StackPanel>
           </Grid>
         </Border>
         <StackPanel Spacing="3">
           <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Your responsibility'}"/>
-          <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+          <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                      Text="{loc:Loc 'You are solely responsible for the content of any package you create. PackItPro bundles files as-is and does not inspect, modify, or validate their behaviour beyond hash verification and optional VirusTotal scanning.'}"/>
         </StackPanel>
         <StackPanel Spacing="3">
           <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Legal use only'}"/>
-          <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+          <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                      Text="{loc:Loc 'You confirm that you have the legal right to distribute every file included in this package. Distributing malware, unlicensed software, or files you do not own or have permission to redistribute may violate applicable laws. ZenQuant and PackItPro accept no liability for misuse.'}"/>
         </StackPanel>
         <StackPanel Spacing="3">
           <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Scanning limitations'}"/>
-          <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+          <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                      Text="{loc:Loc 'VirusTotal scanning reduces risk but does not guarantee safety. A clean result does not mean a file is safe — only that it was not detected by the engines queried at this time. New threats may not yet be in vendor databases.'}"/>
         </StackPanel>
       </StackPanel>

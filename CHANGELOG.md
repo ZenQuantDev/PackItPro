@@ -4,6 +4,11 @@
 
 Not released yet. StubInstaller: v1.5.1
 
+### New
+
+- **Contrast themes of Windows**: while one is on, PackItPro and the window of a package use its colors.
+- **Text size of Windows** (Settings > Accessibility > Text size): all texts grow with it, and the windows open wider. A change counts from the next start on.
+
 ## v0.9.1
 
 02-Jan-2027. StubInstaller: v1.5.0 → v1.5.1

@@ -12,50 +12,50 @@
     <views:DialogHeader x:Name="Header" Icon="PackageVariantClosed" Title="PackItPro"/>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
-        <TextBlock Classes="secondary" TextWrapping="Wrap" LineHeight="20" Margin="24,20,24,12"
+        <TextBlock Classes="secondary" TextWrapping="Wrap" LineHeight="{DynamicResource Text20}" Margin="24,20,24,12"
                    Text="{loc:Loc 'A secure package builder for bundling multiple applications into a single self-extracting installer.'}"/>
         <Button Classes="row" Tag="CHANGELOG.md" Click="Document_Click">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <mi:MaterialIcon Classes="accent" Kind="NewBox" Width="18" Height="18" Margin="0,0,12,0"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc 'What\'s new'}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'What\'s new'}" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </Grid>
         </Button>
         <Button Classes="row" Tag="GUIDE.md" Click="Document_Click">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <mi:MaterialIcon Classes="accent" Kind="BookOpenVariant" Width="18" Height="18" Margin="0,0,12,0"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc 'User guide'}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'User guide'}" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </Grid>
         </Button>
         <Button Classes="row" Tag="PRIVACY.md" Click="Document_Click">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <mi:MaterialIcon Classes="accent" Kind="ShieldAccountOutline" Width="18" Height="18" Margin="0,0,12,0"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc 'Privacy'}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'Privacy'}" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </Grid>
         </Button>
         <Button Classes="row" Tag="LICENSE" Click="Document_Click">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <mi:MaterialIcon Classes="accent" Kind="ScaleBalance" Width="18" Height="18" Margin="0,0,12,0"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc 'License'}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'License'}" TextWrapping="Wrap" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Classes="muted" Text="MIT, © 2026 ZenQuant" VerticalAlignment="Center"/>
           </Grid>
         </Button>
         <Button Classes="row" Tag="THIRD-PARTY-NOTICES.md" Click="Document_Click">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <mi:MaterialIcon Classes="accent" Kind="FileDocumentOutline" Width="18" Height="18" Margin="0,0,12,0"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc 'Third-party'}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'Third-party'}" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </Grid>
         </Button>
         <Button Classes="row" Tag="GitHub" Click="GitHubButton_Click">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <mi:MaterialIcon Classes="accent" Kind="Github" Width="18" Height="18" Margin="0,0,12,0"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc 'View on GitHub'}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc 'View on GitHub'}" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </Grid>
         </Button>
       </StackPanel>
     </ScrollViewer>
     <Border Grid.Row="2" Classes="band bottom">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="muted" VerticalAlignment="Center" Text=".NET 10 · Avalonia · Windows"/>
+        <TextBlock Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" Text=".NET 10 · Avalonia · Windows"/>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
           <Button Classes="primary" Content="{loc:Loc 'Close'}" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
         </StackPanel>

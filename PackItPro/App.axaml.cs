@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using PackItPro.Services;
 using PackItPro.Services.DevControl;
 using PackItPro.Services.Logging;
+using PackItPro.Shared;
 using Serilog;
 using StubInstaller.Core;
 using System;
@@ -30,6 +31,8 @@ namespace PackItPro
         {
             AvaloniaXamlLoader.Load(this);
             SystemMotion.Attach();
+            SystemLook.UseTextSize(this);
+            if (PlatformSettings is { } windows) windows.ColorValuesChanged += (_, _) => ThemeService.Refresh();
         }
 
         public override void OnFrameworkInitializationCompleted()

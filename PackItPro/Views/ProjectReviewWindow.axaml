@@ -11,14 +11,14 @@
   <Grid RowDefinitions="Auto,*,Auto">
     <views:DialogHeader x:Name="Header" Icon="AlertOutline" Kind="warning" Subtitle="{loc:Loc 'Check this project'}"/>
     <Grid Grid.Row="1" Margin="24,20" RowDefinitions="Auto,*">
-      <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,14"
+      <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap" Margin="0,0,0,14"
                  Text="{loc:Loc 'This project was not saved on this PC. Open it only if you trust the person it came from and these lines make sense:'}"/>
       <Border Grid.Row="1" Classes="card">
         <ScrollViewer>
           <ItemsControl x:Name="RemarkList">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="x:String">
-                <SelectableTextBlock Classes="mono" FontSize="12" Text="{Binding}" TextWrapping="Wrap" Margin="0,3"/>
+                <SelectableTextBlock Classes="mono" FontSize="{DynamicResource Text12}" Text="{Binding}" TextWrapping="Wrap" Margin="0,3"/>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
