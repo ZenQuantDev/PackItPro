@@ -2,6 +2,7 @@
 
 | File | What is in it |
 | --- | --- |
+| [DESIGN-0.9.2.md](DESIGN-0.9.2.md) | Short designs of the features of v0.9.2 |
 | [DEV-CONTROL.md](DEV-CONTROL.md) | Drive a running PackItPro from a script or an AI agent (MCP server), and the smoke test |
 | [GUIDE.md](GUIDE.md) | How to use PackItPro, with troubleshooting |
 | [PROJECT.md](PROJECT.md) | Decisions and rules that apply |

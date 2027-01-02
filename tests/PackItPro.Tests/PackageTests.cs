@@ -108,17 +108,22 @@ public class PackageTests
     {
         var dir = TestHome.NewDir();
         var ran = Path.Combine(dir, "ran.txt");
+        var otherPc = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? PackItPro.Models.Processor.X64 : PackItPro.Models.Processor.Arm64;
         var exe = await Packager.CreatePackageAsync(
             [
+                new(TestHome.File(dir, "other.bat", $"@echo other>>\"{ran}\""), Options: new() { OnlyFor = otherPc, MustWork = true }),
                 new(TestHome.File(dir, "a.bat", $"@echo a>>\"{ran}\"\r\n@exit /b {script}")),
-                new(TestHome.File(dir, "extra.bat", $"@echo extra>>\"{ran}\""), Options: new() { Optional = true }),
+                new(TestHome.File(dir, "extra.bat", $"@echo extra>>\"{ran}\""), Options: new() { Optional = true, Group = "More" }),
             ],
-            dir, "quiet", requiresAdmin: false, compressionLevel: 0, includeWingetUpdateScript: false);
+            dir, "quiet", requiresAdmin: false, compressionLevel: 0, includeWingetUpdateScript: false, picture: [1, 2, 3]);
         var log = Path.Combine(dir, "logs", "my log.txt");
         Assert.Equal(expected, await Start(exe, "/quiet", "/log", log));
-        Assert.Equal(["a"], File.ReadAllLines(ran)); // the optional app stays out
-        Assert.Contains("Silent run finished", File.ReadAllText(log));
-        Assert.Contains("Left out: extra.bat", File.ReadAllText(log));
+        Assert.Equal(["a"], File.ReadAllLines(ran)); // the optional app and the one for another processor stay out
+        var text = File.ReadAllText(log);
+        Assert.Contains("Silent run finished", text);
+        Assert.Contains("Left out: extra.bat", text);
+        Assert.Contains("Left out: other.bat", text);
+        Assert.DoesNotContain(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\", text, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

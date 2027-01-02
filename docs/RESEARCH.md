@@ -38,12 +38,12 @@ Size: S about a day of work for a session, M a few, L more. Value is an estimate
 | 2 | **Get installers from winget** by name | No hunting for downloads; the checksum is checked, and the silent arguments come from the app's own entry instead of our guess | M | High | v0.9.0 |
 | 3 | **"Already installed" in the package window**, with the version | Nobody reinstalls what they have. Builds on 2 (product code) or on data read from the `.msi` | M | High | v0.9.0 |
 | 4 | **Silent run**: `package.exe /quiet /log <file>` with a useful exit code | IT use, scripts, automatic tests of our own packages | S-M | High for IT | v0.9.0 |
-| 5 | **App groups and preselection**, for example "optional", off by default | The packager knows what is needed, the other person decides the rest | S-M | Medium | v0.9.0 as "Optional", without groups |
+| 5 | **App groups and preselection**, for example "optional", off by default | The packager knows what is needed, the other person decides the rest | S-M | Medium | v0.9.0 as "Optional", groups in v0.9.2 |
 | 6 | **Portable apps**: unpack a ZIP to a folder and make a shortcut | Many small tools have no installer | M | Medium | Planned, later: needs its own place, updates and removal |
-| 7 | **Your own title, picture and welcome text** in the package window | It says who made it and why; helps friends trust it | S-M | Medium | v0.9.0, without the picture |
+| 7 | **Your own title, picture and welcome text** in the package window | It says who made it and why; helps friends trust it | S-M | Medium | v0.9.0, the picture in v0.9.2 |
 | 8 | **Go on after a restart** | Drivers and .NET sometimes need it. [Antivirus sometimes blocks this in Burn](https://www.firegiant.com/blog/2021/9/23/wix-online-meeting-220-highlights/) | M-L | Medium | Planned, later: antivirus programs sometimes block it, and it is rare |
 | 9 | **"Must work" apps**: stop if one fails | An app that needs a runtime before it | S | Medium | v0.9.0 |
-| 10 | **Limits per app** (x64, ARM64, Windows 11) | One package for different PCs | S-M | Low-medium | Planned, later: installers refuse a wrong PC themselves |
+| 10 | **Limits per app** (x64, ARM64, Windows 11) | One package for different PCs | S-M | Low-medium | v0.9.2 |
 | 11 | **Check for updates of a project**: which installers in it are old | Works only with 1 and 2 | S after 1 and 2 | Medium | v0.9.0 |
 | 12 | **Splitting packages above 4 GB** | Windows cannot start a bigger `.exe` | M | Low | Planned, later: rare, and one file is the point |
 
