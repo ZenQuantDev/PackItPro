@@ -89,6 +89,8 @@
               <MenuItem Header="{loc:Loc 'Delete VirusTotal API Key'}" Command="{Binding DeleteVirusApiKeyCommand}"/>
               <Separator/>
               <MenuItem Header="{loc:Loc 'PackItPro Settings…'}" Command="{Binding PackItProSettingsCommand}"/>
+              <MenuItem Header="{loc:Loc 'Export Settings…'}" Command="{Binding ExportSettingsCommand}"/>
+              <MenuItem Header="{loc:Loc 'Import Settings…'}" Command="{Binding ImportSettingsCommand}"/>
               <Separator/>
               <MenuItem Header="{loc:Loc 'Appearance'}">
                 <MenuItem Header="{loc:Loc 'Dark Theme'}" Command="{Binding SetThemeDarkCommand}" ToggleType="CheckBox"

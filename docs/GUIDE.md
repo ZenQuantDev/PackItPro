@@ -8,6 +8,7 @@
 - [Shortcuts](#shortcuts)
 - [VirusTotal](#virustotal)
 - [What the other person sees](#what-the-other-person-sees)
+- [Settings on another PC](#settings-on-another-pc)
 - [Color packs](#color-packs)
 - [Contrast themes and text size](#contrast-themes-and-text-size)
 - [Windows on ARM](#windows-on-arm)
@@ -103,6 +104,11 @@ A file that VirusTotal does not know is **uploaded** there. Do not scan files th
 6. A log on the Desktop.
 
 Without a window, for scripts: [SILENT.md](SILENT.md).
+
+## Settings on another PC
+
+**Settings > Export Settings** writes them into one file, **Import Settings** reads it. The VirusTotal key, the trusted files and the list of known
+projects stay on this PC. An output folder or a color pack that the other PC does not have is left as it is there.
 
 ## Color packs
 

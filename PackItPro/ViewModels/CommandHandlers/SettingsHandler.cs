@@ -37,6 +37,8 @@ namespace PackItPro.ViewModels.CommandHandlers
         public ICommand ClearCacheCommand { get; }
         public ICommand ExportLogsCommand { get; }
         public ICommand PackItProSettingsCommand { get; }
+        public ICommand ExportSettingsCommand { get; }
+        public ICommand ImportSettingsCommand { get; }
         public ICommand ViewCacheCommand { get; }
 
         public SettingsHandler(
@@ -65,6 +67,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             ExportLogsCommand = new AsyncRelayCommand(ExecuteExportLogsAsync);
             PackItProSettingsCommand = new AsyncRelayCommand(ExecutePackItProSettingsAsync);
             ViewCacheCommand = new AsyncRelayCommand(ExecuteViewCacheAsync);
+            ExportSettingsCommand = new AsyncRelayCommand(_ => ExportSettingsAsync());
+            ImportSettingsCommand = new AsyncRelayCommand(_ => ImportSettingsAsync(), _ => !_status.IsBusy);
 
             // P1 FIX: Subscribe to settings changes for debounced auto-save
             _settings.PropertyChanged += (s, e) =>
@@ -348,6 +352,44 @@ namespace PackItPro.ViewModels.CommandHandlers
             _log.Info("Advanced settings saved via PackItProSettingsWindow.");
             // Not awaited: it ends some seconds later, and the window must open again before that. It reports its own errors.
             if (window.OutputLocation != (_settings.OutputLocation ?? "")) _ = UseOutputLocationAsync(window.OutputLocation);
+        }
+
+        // ── Export and import of the settings ─────────────────────────────────
+
+        private static Avalonia.Platform.Storage.FilePickerFileType SettingsType => Dialogs.FileType(L.T("PackItPro Settings"), "*.json");
+
+        private async Task ExportSettingsAsync()
+        {
+            string? path = await Dialogs.SaveFileAsync(L.T("Export Settings"), "PackItPro-Settings", "json", _settings.OutputLocation, SettingsType);
+            if (path == null) return;
+            try
+            {
+                _settings.Export(path);
+                _log.Info($"Settings exported: {path}");
+                if (!_status.IsBusy) _status.SetStatusSuccess(L.T("Settings exported. The VirusTotal key is not in the file."));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _log.Error("The settings could not be exported", ex);
+                _error.ShowError(L.T("Could not export the settings.\n\n{0}", ex.Message));
+            }
+        }
+
+        private async Task ImportSettingsAsync()
+        {
+            var picked = await Dialogs.OpenFilesAsync(L.T("Import Settings"), multiple: false, startFolder: null, SettingsType);
+            if (picked.Length == 0) return;
+            try
+            {
+                _settings.Import(picked[0]);
+                _log.Info($"Settings imported: {picked[0]}");
+                _status.SetStatusSuccess(L.T("Settings imported."));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                _log.Warning($"Settings not imported: {ex.Message}");
+                _error.ShowError(L.T("Could not import the settings.\n\n{0}", ex.Message));
+            }
         }
 
         // ── View Cache ────────────────────────────────────────────────────────
