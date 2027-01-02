@@ -32,6 +32,9 @@
     <Style Selector="Border.row.selectable:pointerover">
       <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
     </Style>
+    <Style Selector="Border.row.group">
+      <Setter Property="Background" Value="{DynamicResource AppPanelColor}"/>
+    </Style>
     <Style Selector="TextBlock.running">
       <Setter Property="Foreground" Value="{DynamicResource AppPrimaryTextColor}"/>
     </Style>
@@ -69,22 +72,23 @@
       <!-- DISCLAIMER -->
       <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsDisclaimerPhase}">
         <StackPanel Margin="24,20" Spacing="14">
-          <TextBlock Text="{Binding WelcomeText}" FontSize="14" LineHeight="21" TextWrapping="Wrap"
+          <Image Source="{Binding Picture}" MaxHeight="140" StretchDirection="DownOnly" HorizontalAlignment="Left" IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+          <TextBlock Text="{Binding WelcomeText}" FontSize="{DynamicResource Text14}" LineHeight="{DynamicResource Text21}" TextWrapping="Wrap"
                      IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-          <Border Classes="divider" IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <Border Classes="divider" IsVisible="{Binding HasWelcome}"/>
           <StackPanel Spacing="3">
             <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Third-party software'}"/>
-            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+            <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                        Text="{loc:Loc 'The apps in this package are third-party software. PackItPro and its authors are not affiliated with or responsible for any of them. Each app is subject to its own license and terms.'}"/>
           </StackPanel>
           <StackPanel Spacing="3">
             <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Silent installation'}"/>
-            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+            <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                        Text="{loc:Loc 'Apps will be installed silently using standard flags for each installer type. Some apps may not support fully silent installation and may briefly show a window or prompt.'}"/>
           </StackPanel>
           <StackPanel Spacing="3">
             <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'No warranty'}"/>
-            <TextBlock Classes="secondary" LineHeight="20" TextWrapping="Wrap"
+            <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
                        Text="{loc:Loc 'This package is provided as-is. The packager and PackItPro authors accept no liability for failed installations, data loss, or system changes caused by the bundled software.'}"/>
           </StackPanel>
           <CheckBox IsChecked="{Binding DisclaimerAccepted}"
@@ -104,6 +108,16 @@
         </Grid></Border>
 
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AppGroup">
+            <StackPanel>
+            <!-- The box ticks the whole group. Hidden, so without a name, for the apps that have none -->
+            <Border Classes="row group" IsVisible="{Binding Name, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" MinWidth="0" AutomationProperties.Name="{Binding Name, TargetNullValue=-}">
+                <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading secondary" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              </CheckBox>
+            </Border>
             <ItemsControl ItemsSource="{Binding Items}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:InstallerItemViewModel">
@@ -115,14 +129,17 @@
                       </StackPanel>
                     </ToolTip.Tip>
                     <Grid ColumnDefinitions="Auto,*,Auto">
-                      <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" Margin="0,0,10,0"
+                      <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" MinWidth="0" Margin="0,0,10,0"
                                 AutomationProperties.Name="{Binding DisplayName}"/>
                       <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Classes="heading" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="heading" Classes.muted="{Binding !CanSelect}" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Classes="muted" FontStyle="Italic" Text="{Binding Notes}" TextTrimming="CharacterEllipsis"
                                    IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                       </StackPanel>
                       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0">
+                        <Border Classes="chip" IsVisible="{Binding !CanSelect}">
+                          <TextBlock Text="{Binding NotForThisPc}"/>
+                        </Border>
                         <Border Classes="chip info" IsVisible="{Binding InstalledText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                           <TextBlock Text="{Binding InstalledText}"/>
                         </Border>
@@ -146,6 +163,10 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </ScrollViewer>
       </Grid>
 

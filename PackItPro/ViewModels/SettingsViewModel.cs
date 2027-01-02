@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/SettingsViewModel.cs
+using Avalonia.Media.Imaging;
 using PackItPro.Localization;
 using PackItPro.Models;
 using PackItPro.Services;
@@ -8,6 +9,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -65,6 +67,24 @@ namespace PackItPro.ViewModels
         {
             get => SettingsModel.WelcomeText;
             set { SettingsModel.WelcomeText = value ?? ""; OnPropertyChanged(); }
+        }
+
+        // ── Picture of the package being made; not kept for the next start ────
+
+        public string? PicturePath { get; private set; }
+        public string PictureName => Path.GetFileName(PicturePath) ?? "";
+
+        /// <summary>What goes into the package: read when it was chosen, so it is what the preview shows.</summary>
+        public byte[]? PicturePng { get; private set; }
+        public Bitmap? Picture { get; private set; }
+
+        /// <summary>Null takes the picture out. Throws what PackagePicture.Read throws; the picture before then stays.</summary>
+        public void UsePicture(string? path)
+        {
+            byte[]? png = path == null ? null : PackagePicture.Read(path);
+            (PicturePath, PicturePng, Picture) = (path, png, png == null ? null : new Bitmap(new MemoryStream(png)));
+            OnPropertyChanged(nameof(Picture));
+            OnPropertyChanged(nameof(PictureName));
         }
 
         /// <summary>
@@ -238,24 +258,9 @@ namespace PackItPro.ViewModels
                         // Portable: the folder may only exist on the PC used before; the default is the Desktop of this one.
                         if (!AppPaths.IsPortable || Directory.Exists(loadedSettings.OutputLocation))
                             SettingsModel.OutputLocation = loadedSettings.OutputLocation;
-                        SettingsModel.DefaultFileName = loadedSettings.DefaultFileName;
                         SettingsModel.OutputFileName = loadedSettings.DefaultFileName;
-                        SettingsModel.OnlyScanExecutables = loadedSettings.OnlyScanExecutables;
-                        SettingsModel.AutoRemoveInfectedFiles = loadedSettings.AutoRemoveInfectedFiles;
-                        SettingsModel.MinimumDetectionsToFlag = Math.Clamp(loadedSettings.MinimumDetectionsToFlag, 1, AppConstants.MaxDetectionsToFlag);
-                        SettingsModel.IncludeWingetUpdateScript = loadedSettings.IncludeWingetUpdateScript;
-                        SettingsModel.RequiresAdmin = loadedSettings.RequiresAdmin;
-                        SettingsModel.ShowWindowSection = loadedSettings.ShowWindowSection;
-                        SettingsModel.ShowSecuritySection = loadedSettings.ShowSecuritySection;
-                        SettingsModel.ShowOptionsSection = loadedSettings.ShowOptionsSection;
-                        SettingsModel.ShowSummarySection = loadedSettings.ShowSummarySection;
-                        SettingsModel.ScanWithVirusTotal = loadedSettings.ScanWithVirusTotal;
-                        SettingsModel.CompressionLevel = loadedSettings.CompressionLevel;
-                        SettingsModel.ScanOnAdd = loadedSettings.ScanOnAdd;   // NEW
-                        SettingsModel.MaxFilesInList = Math.Clamp(loadedSettings.MaxFilesInList,
-                            AppConstants.MinFilesInList, AppConstants.MaxFilesInList);
                         SettingsModel.ThemeName = loadedSettings.ThemeName;
-                        SettingsModel.Language = loadedSettings.Language;
+                        Use(loadedSettings);
 
                         if (loadedSettings.RecentPackages?.Count > 0)
                             SettingsModel.RecentPackages = loadedSettings.RecentPackages;
@@ -272,6 +277,75 @@ namespace PackItPro.ViewModels
             {
                 Log.Warning(ex, "The settings could not be loaded; the defaults are used.");
             }
+        }
+
+        /// <summary>What the start and an import have in common.</summary>
+        private void Use(AppSettings loaded)
+        {
+            SettingsModel.DefaultFileName = loaded.DefaultFileName;
+            SettingsModel.OnlyScanExecutables = loaded.OnlyScanExecutables;
+            SettingsModel.AutoRemoveInfectedFiles = loaded.AutoRemoveInfectedFiles;
+            SettingsModel.MinimumDetectionsToFlag = Math.Clamp(loaded.MinimumDetectionsToFlag, 1, AppConstants.MaxDetectionsToFlag);
+            SettingsModel.IncludeWingetUpdateScript = loaded.IncludeWingetUpdateScript;
+            SettingsModel.RequiresAdmin = loaded.RequiresAdmin;
+            SettingsModel.ShowWindowSection = loaded.ShowWindowSection;
+            SettingsModel.ShowSecuritySection = loaded.ShowSecuritySection;
+            SettingsModel.ShowOptionsSection = loaded.ShowOptionsSection;
+            SettingsModel.ShowSummarySection = loaded.ShowSummarySection;
+            SettingsModel.ScanWithVirusTotal = loaded.ScanWithVirusTotal;
+            SettingsModel.CompressionLevel = loaded.CompressionLevel;
+            SettingsModel.ScanOnAdd = loaded.ScanOnAdd;
+            SettingsModel.MaxFilesInList = Math.Clamp(loaded.MaxFilesInList, AppConstants.MinFilesInList, AppConstants.MaxFilesInList);
+            SettingsModel.Language = loaded.Language;
+        }
+
+        // ── Export and import ─────────────────────────────────────────────────
+
+        private const int ExportFormat = 1;
+
+        /// <summary>Writes the settings for another PC. The VirusTotal key and the trusted files are not in the model; the lists of this PC are left out.</summary>
+        public void Export(string path)
+        {
+            var settings = JsonSerializer.SerializeToNode(SettingsModel)!.AsObject();
+            settings.Remove(nameof(AppSettings.RecentPackages));
+            settings.Remove(nameof(AppSettings.KnownProjects));
+            var file = new JsonObject { ["Format"] = ExportFormat, ["Settings"] = settings };
+            File.WriteAllText(path, file.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
+
+        /// <exception cref="InvalidDataException">Not such a file, or one from a newer PackItPro. The message is for the user.</exception>
+        public void Import(string path)
+        {
+            if (new FileInfo(path).Length > 1 << 20) throw new InvalidDataException(L.T("This is not a file with PackItPro settings."));
+            AppSettings loaded;
+            try
+            {
+                var file = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
+                if ((int?)file?["Format"] > ExportFormat)
+                    throw new InvalidDataException(L.T("These settings were exported by a newer PackItPro. Update PackItPro to import them."));
+                if ((int?)file?["Format"] != ExportFormat || file?["Settings"] is not JsonObject settings)
+                    throw new InvalidDataException(L.T("This is not a file with PackItPro settings."));
+                loaded = settings.Deserialize<AppSettings>()!;
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+            {
+                throw new InvalidDataException(L.T("This is not a file with PackItPro settings."), ex);
+            }
+
+            // KnownProjects and RecentPackages in the file are ignored: a known project opens without a question.
+            loaded.DefaultFileName ??= "";
+            loaded.Language ??= "";
+            bool usual = OutputFileName == SettingsModel.DefaultFileName; // a typed name, or that of a project, stays
+            Use(loaded);
+            if (usual) SettingsModel.OutputFileName = loaded.DefaultFileName;
+            // Looking for a folder on another computer would already contact it.
+            if (loaded.OutputLocation is { } folder && !folder.StartsWith(@"\\") && !folder.StartsWith("//") && Directory.Exists(folder))
+                SettingsModel.OutputLocation = folder;
+            if (loaded.ThemeName is { } theme && ThemeService.Apply(theme)) SettingsModel.ThemeName = theme; // a color pack may not be here
+            L.Use(loaded.Language);
+            SaveSettings();
+            OnPropertyChanged(""); // all of them
+            OnPropertyChanged(nameof(ScanWithVirusTotal)); // the scan button listens to this one
         }
 
         private async Task MigrateLegacyApiKeyIfNeededAsync(string jsonContent, CancellationToken ct)

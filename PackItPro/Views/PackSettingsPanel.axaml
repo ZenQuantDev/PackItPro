@@ -23,7 +23,7 @@
       </StackPanel>
 
       <!-- A small copy of the window of the package, with its own words -->
-      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'What the other person sees'}"/>
+      <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Text="{loc:Loc 'What the other person sees'}"/>
       <Border x:Name="Preview" Classes="preview" IsHitTestVisible="False">
         <Border CornerRadius="7" ClipToBounds="True"><StackPanel>
           <Border Classes="band top" Padding="12,10">
@@ -31,7 +31,7 @@
               <mi:MaterialIcon Classes="accent" Kind="PackageVariantClosed" Width="22" Height="22" Margin="0,0,10,0"/>
               <StackPanel Grid.Column="1" Spacing="1">
                 <TextBlock Classes="heading" Text="{Binding Settings.ShownTitle}" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Classes="muted" FontSize="11" Text="{Binding Summary.AppsText}"/>
+                <TextBlock Classes="muted" FontSize="{DynamicResource Text11}" Text="{Binding Summary.AppsText}"/>
               </StackPanel>
               <Border Grid.Column="2" Classes="chip warning" Margin="8,0,0,0" IsVisible="{Binding Settings.RequiresAdmin}">
                 <TextBlock Text="{loc:Loc 'Requires Admin'}" MaxWidth="120" TextTrimming="CharacterEllipsis"/>
@@ -39,24 +39,25 @@
             </Grid>
           </Border>
           <StackPanel Margin="12,10" Spacing="8">
-            <TextBlock FontSize="12" Text="{Binding Settings.WelcomeText}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+            <Image Source="{Binding Settings.Picture}" MaxHeight="70" StretchDirection="DownOnly" HorizontalAlignment="Left" IsVisible="{Binding Settings.Picture, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+            <TextBlock FontSize="{DynamicResource Text12}" Text="{Binding Settings.WelcomeText}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                        IsVisible="{Binding Settings.WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Border Width="13" Height="13" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource AppBorderLightColor}" VerticalAlignment="Center"/>
-              <TextBlock Classes="muted" FontSize="11" Text="{loc:Loc 'I have read and accept these terms'}"/>
+              <TextBlock Classes="muted" FontSize="{DynamicResource Text11}" Text="{loc:Loc 'I have read and accept these terms'}"/>
             </StackPanel>
           </StackPanel>
           <Border Classes="band bottom" Padding="12,7">
             <Border HorizontalAlignment="Right" Background="{DynamicResource AppPrimaryColor}" CornerRadius="{StaticResource RadiusSmall}" Padding="12,3">
-              <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppOnPrimaryColor}" Text="{loc:Loc 'Continue'}"/>
+              <TextBlock FontSize="{DynamicResource Text11}" FontWeight="SemiBold" Foreground="{DynamicResource AppOnPrimaryColor}" Text="{loc:Loc 'Continue'}"/>
             </Border>
           </Border>
         </StackPanel></Border>
       </Border>
 
-      <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Output File Name'}"/>
+      <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Text="{loc:Loc 'Output File Name'}"/>
       <TextBox Text="{Binding Settings.OutputFileName}" AutomationProperties.Name="{loc:Loc 'Output File Name'}"/>
-      <TextBlock Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Settings.OutputPreview}">
+      <TextBlock Classes="muted" FontSize="{DynamicResource Text11}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Settings.OutputPreview}">
         <Run Text="{loc:Loc 'Will create: '}"/><Run Text="{Binding Settings.OutputPreview, Mode=OneWay}" FontFamily="{DynamicResource FontFamilyMono}"/>
       </TextBlock>
 
@@ -69,14 +70,24 @@
           </Grid>
         </Expander.Header>
         <StackPanel Spacing="8" Margin="0,4,0,4">
-          <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Title (optional)'}"/>
+          <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Text="{loc:Loc 'Title (optional)'}"/>
           <TextBox Text="{Binding Settings.PackageTitle}" MaxLength="60" AutomationProperties.Name="{loc:Loc 'Title (optional)'}"
                    PlaceholderText="{Binding Settings.OutputFileName}"
                    ToolTip.Tip="{loc:Loc 'The headline the other person sees. Empty: the file name of the package.'}"/>
-          <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Welcome text (optional)'}"/>
+          <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Text="{loc:Loc 'Welcome text (optional)'}"/>
           <TextBox Text="{Binding Settings.WelcomeText}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="120"
                    AutomationProperties.Name="{loc:Loc 'Welcome text (optional)'}"
                    ToolTip.Tip="{loc:Loc 'Shown before the terms, for example who made the package and what it is for.'}"/>
+          <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Text="{loc:Loc 'Picture (optional)'}"/>
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Classes="secondary compact" Content="{loc:Loc 'Choose…'}" Command="{Binding ChoosePictureCommand}" AutomationProperties.Name="{loc:Loc 'Choose a Picture'}"
+                    ToolTip.Tip="{loc:Loc 'For example a logo. It stands above the welcome text.'}"/>
+            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Settings.PictureName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0"/>
+            <Button Grid.Column="2" Classes="icon danger" Command="{Binding RemovePictureCommand}" IsVisible="{Binding Settings.Picture, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    ToolTip.Tip="{loc:Loc 'Remove the picture'}" AutomationProperties.Name="{loc:Loc 'Remove the picture'}">
+              <mi:MaterialIcon Kind="TrashCanOutline"/>
+            </Button>
+          </Grid>
         </StackPanel>
       </Expander>
 
@@ -118,7 +129,7 @@
             <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,4" Text="{loc:Loc 'When all apps are installed, the package offers to update the apps on that PC with winget.'}"/>
           </StackPanel>
 
-          <TextBlock Classes="secondary" FontSize="12" Text="{loc:Loc 'Compression Level'}" Margin="0,4,0,0"/>
+          <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Text="{loc:Loc 'Compression Level'}" Margin="0,4,0,0"/>
           <!-- Item order matches the CompressionLevel values 0 to 3 -->
           <ComboBox x:Name="CompressionBox" SelectedIndex="{Binding Settings.CompressionLevel}" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc 'Compression Level'}"
                     ToolTip.Tip="{loc:Loc 'Choose compression method for the final .exe package'}">
@@ -140,7 +151,7 @@
           <Border Classes="card warning" IsVisible="{Binding Settings.RequiresAdmin}">
             <Grid ColumnDefinitions="Auto,*">
               <mi:MaterialIcon Kind="AlertOutline" Foreground="{DynamicResource AppStatusWarningColor}" VerticalAlignment="Top" Margin="0,0,8,0"/>
-              <TextBlock Grid.Column="1" Classes="warning" FontSize="12" TextWrapping="Wrap">
+              <TextBlock Grid.Column="1" Classes="warning" FontSize="{DynamicResource Text12}" TextWrapping="Wrap">
                 <Run Text="{loc:Loc 'StubInstaller will request'}" FontWeight="SemiBold"/><Run Text="{loc:Loc ' UAC elevation on the end-user\'s machine. Only enable if the bundled installers genuinely require administrator privileges.'}"/>
               </TextBlock>
             </Grid>

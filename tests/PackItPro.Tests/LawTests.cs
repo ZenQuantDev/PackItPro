@@ -126,6 +126,7 @@ public class LawTests
             Name = random.Text(typed, 20),
             Title = Maybe(20),
             WelcomeText = Maybe(200),
+            Picture = random.Next(3) switch { 0 => null, 1 => Path.Combine(dir, "logo.png"), _ => @"Q:\far\logo.png" },
             RequiresAdmin = random.Next(2) == 0,
             IncludeWingetUpdateScript = random.Next(2) == 0,
             CompressionLevel = random.Next(4),
@@ -133,14 +134,14 @@ public class LawTests
             {
                 Path = Path.Combine(random.Pick(dir, Path.Combine(dir, "sub"), dir + "x", Path.GetDirectoryName(dir)!, @"Q:\far"), $"{random.Text("aй. '", 5)}{i}.exe"),
                 CustomArgs = Maybe(30),
-                Options = random.Next(2) == 0 ? null : new() { Optional = random.Next(2) == 0, MustWork = random.Next(2) == 0, Note = Maybe(30) },
+                Options = random.Next(2) == 0 ? null : new() { Optional = random.Next(2) == 0, MustWork = random.Next(2) == 0, Note = Maybe(30), OnlyFor = random.Next(3) switch { 0 => Processor.X64, 1 => Processor.Arm64, _ => null }, NeedsWindows11 = random.Next(2) == 0, Group = Maybe(9) },
                 Source = random.Next(2) == 0 ? null : new(random.Text(typed, 9), random.Text(typed, 9), Maybe(9)),
             })],
             Shortcuts = [.. Enumerable.Range(0, random.Next(3)).Select(_ => new ShortcutEntry { Name = random.Text(typed, 9), TargetPath = random.Text(typed, 20), Location = random.Pick(Enum.GetValues<ShortcutLocation>()) })],
         };
         ProjectStore.Save(path, saved);
         var opened = ProjectStore.Load(path);
-        Assert.Equal((saved.Name, saved.Title, saved.WelcomeText), (opened.Name, opened.Title, opened.WelcomeText));
+        Assert.Equal((saved.Name, saved.Title, saved.WelcomeText, saved.Picture), (opened.Name, opened.Title, opened.WelcomeText, opened.Picture));
         Assert.Equal(saved.Files.Select(f => (f.Path, f.CustomArgs, f.Options, f.Source)), opened.Files.Select(f => (f.Path, f.CustomArgs, f.Options, f.Source)));
         ProjectStore.Save(again, opened); // everything else
         Assert.Equal(File.ReadAllText(path), File.ReadAllText(again));

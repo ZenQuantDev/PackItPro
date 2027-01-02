@@ -8,7 +8,9 @@
 - [Shortcuts](#shortcuts)
 - [VirusTotal](#virustotal)
 - [What the other person sees](#what-the-other-person-sees)
+- [Settings on another PC](#settings-on-another-pc)
 - [Color packs](#color-packs)
+- [Contrast themes and text size](#contrast-themes-and-text-size)
 - [Windows on ARM](#windows-on-arm)
 - [Portable version](#portable-version)
 - [Updates](#updates)
@@ -18,7 +20,7 @@
 
 1. Add installers: **+ Add** above the list or **File > Add Files**, drag them onto the window, or **File > Add from winget**.
 2. Put them in the right order by dragging the dots at the start of a row, or with Alt+Up and Alt+Down. They install from top to bottom, so a runtime goes above the app that needs it.
-3. Set the output name, and if you like a title and a welcome text. The preview shows what the other person will see.
+3. Set the output name, and if you like a title, a welcome text and a picture. The preview shows what the other person will see.
 4. Press **Pack Now** (Ctrl+K) and choose where the .exe goes. **Cancel** stops it, and nothing unfinished stays behind.
    The card above the list then opens its folder or copies its path.
 5. Try the package before you send it, best in Windows Sandbox: it really installs the apps.
@@ -54,7 +56,12 @@ The button with the sliders in a row:
 | --- | --- |
 | **Optional** | Starts unticked in the package. A silent run leaves it out |
 | **Must work** | If it fails, the apps after it are not installed. For a runtime that others need |
+| **Needs Windows 11** | On Windows 10 the app is shown, but it cannot be chosen |
+| **Only for** | PCs with an x64 processor (Intel, AMD) or with an ARM64 processor. Other PCs show the app, but it cannot be chosen |
+| **Group** | A heading in the package window. Apps with the same group stand together under it, apps without one come first. The order of installation stays that of your list |
 | **Note** | A line under the name of the app |
+
+An app that is not for the PC never counts as failed, also not with **Must work**. A silent run leaves it out.
 
 ## Silent arguments
 
@@ -93,8 +100,8 @@ A file that VirusTotal does not know is **uploaded** there. Do not scan files th
 
 ## What the other person sees
 
-1. Your title and welcome text, and the terms to accept.
-2. The apps. Installed ones start unticked, older versions show "Update". Only `.msi` files and installers from winget can be recognized.
+1. Your title, picture and welcome text, and the terms to accept.
+2. The apps, under the names of their groups; the box next to a name ticks the whole group. Installed ones start unticked, older versions show "Update". Only `.msi` files and installers from winget can be recognized.
 3. The antivirus of the PC checks the chosen files. If it flags one, nothing is installed.
 4. The apps install one after another, and the list shows the result of each one. **Retry Failed** runs the failed ones again.
 5. With **Offer updates with winget**, once all apps are installed: **Look for Updates** opens a window with a list of the updates for all apps on
@@ -103,10 +110,20 @@ A file that VirusTotal does not know is **uploaded** there. Do not scan files th
 
 Without a window, for scripts: [SILENT.md](SILENT.md).
 
+## Settings on another PC
+
+**Settings > Export Settings** writes them into one file, **Import Settings** reads it. The VirusTotal key, the trusted files and the list of known
+projects stay on this PC. An output folder or a color pack that the other PC does not have is left as it is there.
+
 ## Color packs
 
 A pack is a `.xaml` file with colors in `%AppData%\PackItPro\Themes` (**Settings > Appearance > Open Themes Folder**). PackItPro reads its
 `SolidColorBrush` entries whose key starts with `App`; colors that are missing stay as they are. Packs of older versions still work.
+
+## Contrast themes and text size
+
+Both come from the accessibility settings of Windows, for PackItPro and for the window of a package. While a contrast theme is on, its colors replace
+the theme or color pack. A new text size counts from the next start on; icons keep their size.
 
 ## Windows on ARM
 

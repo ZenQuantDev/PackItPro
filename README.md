@@ -42,8 +42,8 @@ one after another, silently where the installer allows it. It needs no internet,
 
 **What it is not:** no app store, no account, no server of ours, no updater for the other PC. PackItPro does not change the installers and does not make them safe.
 
-New in v0.9.0: a new interface, projects, installers from winget, optional and "must work" apps, "already installed", an antivirus check before the
-installation, a silent run and Russian. The full list: [CHANGELOG.md](CHANGELOG.md).
+New in v0.9.2: groups of apps and a picture in the window of a package, apps only for certain PCs, your settings as a file, and the contrast
+themes and text size of Windows. The full list: [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 
@@ -62,13 +62,13 @@ It is not code-signed, so Windows SmartScreen may warn.
 - Silent install arguments picked by installer type (MSI, Inno Setup, NSIS and others), or your own per file.
 - Installers by name from winget, Microsoft's app list, and a check for newer versions of them.
 - Save a package as a project and open it again later. Undo for removed files.
-- Per app: optional, must work before the rest is installed, and a note.
-- Your own title and welcome text; Desktop, Start Menu and Startup shortcuts.
+- Per app: optional, must work before the rest is installed, only for x64 or ARM64 PCs or Windows 11, a group and a note.
+- Your own title, picture and welcome text; Desktop, Start Menu and Startup shortcuts.
 - One administrator request for the whole package, if you want it.
 
 **The finished package**
 
-- The person who runs it accepts the terms, picks the apps, sees the result of each one and can retry the failed ones.
+- The person who runs it accepts the terms, picks the apps or whole groups, sees the result of each one and can retry the failed ones.
 - Apps that are installed already start unticked, older versions show "Update" (`.msi` files and installers from winget).
 - Silent run for scripts: `MyPackage.exe /quiet` ([docs/SILENT.md](docs/SILENT.md)).
 - In the language of the Windows it runs on: English or Russian.
@@ -82,6 +82,7 @@ It is not code-signed, so Windows SmartScreen may warn.
 **Looks**
 
 - Dark and light theme, and your own color packs. English and Russian, switchable without a restart.
+- Contrast themes and text size of Windows, in PackItPro and in the finished package.
 
 ## Keyboard shortcuts
 

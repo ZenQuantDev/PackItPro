@@ -36,6 +36,19 @@ The rules below were carried over from the maintainer's NullWave project on 24-D
 - Log with `ILogService`, or `Serilog.Log` where none is passed in; never `Debug.WriteLine`. New secrets go through `LogRedactor`. StubInstaller keeps its own `StubLogger`.
 - Prefer UTC (`DateTime.UtcNow`) in new code; older code still uses `DateTime.Now`. Docs dates are DD-Mon-YYYY.
 
+## Where things stand (02-Jan-2027)
+- v0.9.1 is public since 02-Jan-2027. A new version on `master` is published by itself, nobody is asked (`docs/PUBLISHING.md`).
+- v0.9.2 is finished on `dev/v0.9.2`. The timer merges its pull request on 16-Jan-2027, the day in `CHANGELOG.md`. If `master` moves before that, merge it into `dev/v0.9.2`, or the release stops. No changes in `.github/workflows/` on that branch: GitHub lets no workflow merge those.
+- New features go to `dev/v0.9.3`, made from `dev/v0.9.2`. After the release: join `master` into it with a merge commit (no force-push). Versions stay small.
+- Open: the WinGet request (`packaging/winget/README.md`).
+- The maintainer's second account ZenQuantCode opens the pull requests, so it counts as a contributor. ZenQuantDev owns the repository and sends store requests. No scheduled or split commits.
+
+## New PC
+1. `winget install` each of: `Git.Git`, `GitHub.cli`, `Microsoft.DotNet.SDK.10`, `OpenJS.NodeJS.LTS`, `Microsoft.PowerShell` (`ImageMagick.ImageMagick` only for the logo). Turn on Windows Sandbox in "Windows features" for the package tests.
+2. `gh auth login` once for each account, then `gh auth switch --user ZenQuantCode`.
+3. Clone, `git checkout` the newest `dev/v<version>`, then set the commit author for this repository, which a clone does not bring along: `git config user.name` and `git config user.email` with the values of `git log -1 --author=ZenQuantDev --format='%an %ae'`.
+4. `dotnet test tests/PackItPro.Tests`. The VirusTotal key has to be entered again in PackItPro: it is encrypted for one Windows account.
+
 ## This PC
 - No Python; use node or PowerShell for scripts.
 - `git push` can hang in the credential manager. Push with the GitHub CLI login: `GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.

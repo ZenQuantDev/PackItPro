@@ -17,7 +17,7 @@
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
               <TextBlock Text="{loc:Loc 'Output location'}" TextWrapping="Wrap"/>
-              <SelectableTextBlock x:Name="OutputLocationText" Classes="mono" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource AppTextTertiaryColor}"/>
+              <SelectableTextBlock x:Name="OutputLocationText" Classes="mono" FontSize="{DynamicResource Text11}" TextWrapping="Wrap" Foreground="{DynamicResource AppTextTertiaryColor}"/>
             </StackPanel>
             <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc 'Change…'}" VerticalAlignment="Center" Click="ChangeOutputLocation_Click"/>
           </Grid>
@@ -69,7 +69,7 @@
                 <Grid ColumnDefinitions="*,Auto">
                   <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
                     <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Classes="muted mono" FontSize="11">
+                    <TextBlock Classes="muted mono" FontSize="{DynamicResource Text11}">
                       <Run Text="{Binding ShortHash, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding TrustedAtFormatted, Mode=OneWay}"/>
                     </TextBlock>
                   </StackPanel>
@@ -81,7 +81,7 @@
         </ItemsControl>
         <TextBlock Classes="heading" Margin="24,16,24,4" Text="{loc:Loc 'Settings file'}"/>
         <Grid ColumnDefinitions="*,Auto" Margin="24,6">
-          <SelectableTextBlock x:Name="SettingsPathText" Classes="mono" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"
+          <SelectableTextBlock x:Name="SettingsPathText" Classes="mono" FontSize="{DynamicResource Text11}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"
                                Foreground="{DynamicResource AppTextTertiaryColor}"/>
           <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc 'Open in Notepad'}" Click="OpenInNotepad_Click"/>
         </Grid>

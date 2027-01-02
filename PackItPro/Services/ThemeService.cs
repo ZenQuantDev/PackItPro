@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using PackItPro.Shared;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,8 +37,8 @@ namespace PackItPro.Services
 
         // ── State ─────────────────────────────────────────────────────────────
 
-        // Keys the active custom pack placed on top of the built-in colours.
-        private static readonly List<string> _overrides = [];
+        // What SwapColors showed last
+        private static (ThemeVariant Variant, Dictionary<string, Color> Colors) _shown = (ThemeVariant.Dark, []);
 
         /// <summary>Current active theme (built-in enum value).</summary>
         public static AppTheme Current { get; private set; } = AppTheme.Dark;
@@ -103,7 +104,7 @@ namespace PackItPro.Services
                 try
                 {
                     var colors = ReadPack(XDocument.Load(path));
-                    var variant = colors.TryGetValue("AppBackgroundColor", out var bg) && IsLight(bg)
+                    var variant = colors.TryGetValue("AppBackgroundColor", out var bg) && SystemLook.IsLight(bg)
                         ? ThemeVariant.Light : ThemeVariant.Dark;
                     Current = AppTheme.Custom;
                     CurrentName = name;
@@ -190,7 +191,7 @@ namespace PackItPro.Services
             if (colors.TryGetValue("AppPrimaryColor", out var primary))
             {
                 colors.TryAdd("AppPrimaryTextColor", primary);
-                colors.TryAdd("AppOnPrimaryColor", IsLight(primary) ? Colors.Black : Colors.White);
+                colors.TryAdd("AppOnPrimaryColor", SystemLook.IsLight(primary) ? Colors.Black : Colors.White);
             }
             if (colors.TryGetValue("AppPanelColor", out var panel))
             {
@@ -201,14 +202,6 @@ namespace PackItPro.Services
             if (colors.TryGetValue("AppBorderColor", out var border))
                 colors["MenuFlyoutPresenterBorderBrush"] = border;
             return colors;
-        }
-
-        // Relative luminance above 0.18: black text has more contrast than white.
-        private static bool IsLight(Color c)
-        {
-            static double Linear(byte v) =>
-                v <= 10 ? v / 255.0 / 12.92 : Math.Pow((v / 255.0 + 0.055) / 1.055, 2.4);
-            return 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B) > 0.18;
         }
 
         // ── Core swap ─────────────────────────────────────────────────────────
@@ -223,19 +216,13 @@ namespace PackItPro.Services
                 return;
             }
 
-            foreach (var key in _overrides)
-                app.Resources.Remove(key);
-            _overrides.Clear();
-
-            foreach (var (key, color) in colors)
-            {
-                app.Resources[key] = new SolidColorBrush(color);
-                _overrides.Add(key);
-            }
-            app.RequestedThemeVariant = variant;
-
+            _shown = (variant, colors);
+            SystemLook.Paint(app, variant, colors);
             ThemeChanged?.Invoke(null, name);
         }
+
+        /// <summary>After a contrast theme was turned on or off in Windows.</summary>
+        public static void Refresh() => SwapColors(_shown.Variant, _shown.Colors, CurrentName);
     }
 
     /// <summary>Built-in theme identifiers.</summary>

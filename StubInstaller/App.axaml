@@ -1,4 +1,4 @@
-<!-- StubInstaller/App.axaml — dark only, like the window has always been. -->
+<!-- StubInstaller/App.axaml — dark only, like the window has always been, unless a contrast theme is on in Windows. -->
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="StubInstaller.App"

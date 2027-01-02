@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using PackItPro.Services;
+using PackItPro.Shared;
 using PackItPro.ViewModels;
 using PackItPro.Views;
 using StubInstaller.Core;
@@ -43,7 +44,6 @@ namespace PackItPro
             {
                 if (e.Property == ActualTransparencyLevelProperty) ShowTint();
             };
-            void ShowTint() => Classes.Set("tinted", ActualTransparencyLevel == WindowTransparencyLevel.Mica);
             Loaded += Window_Loaded;
             Closing += Window_Closing;
             ThemeService.ThemeChanged += OnThemeChanged;
@@ -61,6 +61,9 @@ namespace PackItPro
                 e.Handled = true;
             };
         }
+
+        private void ShowTint() => Classes.Set("tinted",
+            ActualTransparencyLevel == WindowTransparencyLevel.Mica && !SystemLook.IsContrast(Avalonia.Application.Current!));
 
         private async void Window_Loaded(object? sender, RoutedEventArgs e)
         {
@@ -127,6 +130,7 @@ namespace PackItPro
 
         private async void OnThemeChanged(object? sender, string themeName)
         {
+            ShowTint();
             if (_themeTransitionRunning || RootGrid.Transitions == null) return;
             _themeTransitionRunning = true;
             RootGrid.Opacity = 0.82;

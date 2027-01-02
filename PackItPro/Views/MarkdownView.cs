@@ -9,6 +9,7 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using PackItPro.Services;
+using PackItPro.Shared;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -58,7 +59,8 @@ namespace PackItPro.Views
                     // A list is one thing, so its lines stand closer together than paragraphs.
                     return new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(4 + block.Level * 18, -4, 0, 0), Children = { marker, text } };
                 case Markdown.Kind.Code:
-                    var code = new SelectableTextBlock { Text = block.Text, FontSize = 12, LineHeight = 19, TextWrapping = TextWrapping.Wrap, Classes = { "mono" } };
+                    double scale = SystemLook.TextScale;
+                    var code = new SelectableTextBlock { Text = block.Text, FontSize = 12 * scale, LineHeight = 19 * scale, TextWrapping = TextWrapping.Wrap, Classes = { "mono" } };
                     return new Border { Classes = { "card" }, Child = code };
                 case Markdown.Kind.Quote:
                     return new Border { Classes = { "card" }, Child = Line(block.Text, 13) };
@@ -86,7 +88,7 @@ namespace PackItPro.Views
                 {
                     var text = Line(c < rows[r].Length ? rows[r][c] : "", 13, r == 0 ? "AppTextColor" : "AppTextSecondaryColor");
                     if (r == 0) text.FontWeight = FontWeight.SemiBold;
-                    if (wide || c < columns - 1) text.MaxWidth = 220;
+                    if (wide || c < columns - 1) text.MaxWidth = 220 * SystemLook.TextScale;
                     text.HorizontalAlignment = HorizontalAlignment.Left;
                     var cell = new Border { Child = text, Padding = new Thickness(12, 7), BorderThickness = new Thickness(0, 0, 0, 1) };
                     cell[!Border.BorderBrushProperty] = new DynamicResourceExtension("AppDividerColor");
@@ -100,6 +102,7 @@ namespace PackItPro.Views
 
         private TextBlock Line(string text, double size, string color = "AppTextSecondaryColor")
         {
+            size *= SystemLook.TextScale;
             var line = new TextBlock { FontSize = size, LineHeight = Math.Round(size * 1.5), TextWrapping = TextWrapping.Wrap };
             line[!TextBlock.ForegroundProperty] = new DynamicResourceExtension(color);
             foreach (var span in Markdown.Inline(text))

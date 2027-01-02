@@ -38,6 +38,64 @@ public class StorageTests
     }
 
     [Fact]
+    public Task Exported_settings_arrive_on_another_PC_without_what_belongs_to_this_one() => Ui.Run(Ui.App, async () =>
+    {
+        string dir = TestHome.NewDir(), file = Path.Combine(dir, "export.json");
+        var from = new SettingsViewModel(Path.Combine(dir, "a.json")) { OutputLocation = @"Z:\not\here", RequiresAdmin = true, CompressionLevel = 3, MaxFilesInList = 7, ScanWithVirusTotal = false };
+        from.SettingsModel.DefaultFileName = "Team";
+        from.SettingsModel.AddKnownProject("SECRET-HASH");
+        from.SettingsModel.AddRecentPackage(@"C:\SECRET.exe");
+        from.Export(file);
+        Assert.DoesNotContain("SECRET", File.ReadAllText(file));
+
+        var to = new SettingsViewModel(Path.Combine(dir, "b.json"));
+        string folder = to.OutputLocation;
+        to.Import(file);
+        Assert.Equal((true, 3, 7, false, "Team", "Team"), (to.RequiresAdmin, to.CompressionLevel, to.MaxFilesInList, to.ScanWithVirusTotal, to.SettingsModel.DefaultFileName, to.OutputFileName));
+        Assert.Equal(folder, to.OutputLocation); // that folder does not exist here
+
+        var again = new SettingsViewModel(Path.Combine(dir, "b.json"));
+        await again.LoadSettingsAsync();
+        Assert.Equal(7, again.MaxFilesInList); // it was saved
+    });
+
+    [Fact]
+    public Task An_imported_file_cannot_make_projects_known_or_reach_another_computer() => Ui.Run(Ui.App, () =>
+    {
+        var dir = TestHome.NewDir();
+        var settings = new SettingsViewModel(Path.Combine(dir, "settings.json")) { OutputFileName = "Typed" };
+        string folder = settings.OutputLocation, theme = settings.ThemeName;
+        settings.Import(TestHome.File(dir, "in.json", """
+            {"Format":1,"Settings":{"KnownProjects":["X"],"RecentPackages":["Y"],"OutputLocation":"\\\\server\\share","ThemeName":"Nobody has this","MaxFilesInList":999999,
+             "MinimumDetectionsToFlag":-5,"CompressionMethod":77,"DefaultFileName":null,"Language":null}}
+            """));
+        Assert.Empty(settings.SettingsModel.KnownProjects);
+        Assert.Empty(settings.SettingsModel.RecentPackages);
+        Assert.Equal((folder, theme, "Typed"), (settings.OutputLocation, settings.ThemeName, settings.OutputFileName));
+        Assert.Equal((AppConstants.MaxFilesInList, 1, 1), (settings.MaxFilesInList, settings.MinimumDetectionsToFlag, settings.CompressionLevel));
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("[1]")]
+    [InlineData("{}")]
+    [InlineData("""{"MaxFilesInList":3}""")]
+    [InlineData("""{"Format":"1","Settings":{}}""")]
+    [InlineData("""{"Format":2,"Settings":{"MaxFilesInList":3}}""")]
+    [InlineData("""{"Format":1,"Settings":{"MaxFilesInList":"many"}}""")]
+    public void A_wrong_file_is_refused_and_changes_nothing(string content)
+    {
+        var dir = TestHome.NewDir();
+        var settings = new SettingsViewModel(Path.Combine(dir, "settings.json"));
+        int files = settings.MaxFilesInList;
+        Assert.Throws<InvalidDataException>(() => settings.Import(TestHome.File(dir, "in.json", content)));
+        Assert.Equal(files, settings.MaxFilesInList);
+        Assert.False(File.Exists(Path.Combine(dir, "settings.json")));
+    }
+
+    [Fact]
     public async Task Trusted_files_survive_a_restart_and_can_be_removed()
     {
         var path = Path.Combine(TestHome.NewDir(), "trust.json");

@@ -103,7 +103,8 @@ namespace PackItPro.Views
         private async void AppOptions_Click(object? sender, RoutedEventArgs e)
         {
             var row = (sender as Button)?.DataContext as FileItemViewModel ?? FileListBox.SelectedItem as FileItemViewModel;
-            if (row != null && await AppOptionsWindow.ShowAsync(row.FileName, row.Options) is { } options) row.Options = options;
+            var groups = Main?.FileList.Items.Select(i => i.Options.Group).OfType<string>().Distinct(System.StringComparer.CurrentCultureIgnoreCase).ToList();
+            if (row != null && await AppOptionsWindow.ShowAsync(row.FileName, row.Options, usedGroups: groups) is { } options) row.Options = options;
         }
 
         private async void CopyPath_Click(object? sender, RoutedEventArgs e)

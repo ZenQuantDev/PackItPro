@@ -6,16 +6,9 @@ Goal: `winget install ZenQuantDev.PackItPro`. Nothing has been sent yet, and no 
 
 1. v0.9.1 is public on GitHub. It has to be this one or newer: the updater of v0.9.0 would replace the file behind winget's back.
 2. PackItPro's own updater keeps quiet when winget installed it (`AppPaths.UpdateCommand`), so nothing is left to build.
-3. Make the files with Microsoft's tool, on the maintainer's PC and account. It asks for the texts and computes the checksum:
-
-   ```powershell
-   winget install Microsoft.WingetCreate
-   wingetcreate new https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.1/PackItPro.exe https://github.com/ZenQuantDev/PackItPro/releases/download/v0.9.1/PackItPro-arm64.exe
-   ```
-
-   Identifier `ZenQuantDev.PackItPro`, installer type `portable`, command `packitpro`, license MIT.
-4. `winget validate --manifest <folder>`, then install from that folder in Windows Sandbox.
-5. `wingetcreate submit <folder>` opens the pull request. A moderator looks at it.
+3. The files are in [manifest](manifest). Put the two checksums from `SHA256SUMS.txt` of the release in place of the zeros, and the release date if you like.
+4. `winget validate --manifest packaging\winget\manifest`, then install from that folder in Windows Sandbox.
+5. `winget install Microsoft.WingetCreate`, then `wingetcreate submit packaging\winget\manifest` with the account ZenQuantDev (it sent NullWave) opens the pull request. A moderator looks at it.
 
 ## Later versions
 

@@ -46,7 +46,7 @@
       </Grid.Transitions>
 
       <!-- TITLE BAR with the menu: its empty places move the window. Minimize, maximize and close lie over the right end. -->
-      <Border x:Name="TitleBar" Height="44" Background="Transparent" Margin="0,0,0,6" Padding="0,0,140,0" WindowDecorationProperties.ElementRole="TitleBar">
+      <Border x:Name="TitleBar" MinHeight="44" Background="Transparent" Margin="0,0,0,6" Padding="0,0,140,0" WindowDecorationProperties.ElementRole="TitleBar">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto">
           <Image Source="/PackItPro.ico" Width="20" Height="20" Margin="4,0,6,0"/>
           <Menu Grid.Column="1" Background="Transparent" VerticalAlignment="Center" WindowDecorationProperties.ElementRole="User">
@@ -89,6 +89,8 @@
               <MenuItem Header="{loc:Loc 'Delete VirusTotal API Key'}" Command="{Binding DeleteVirusApiKeyCommand}"/>
               <Separator/>
               <MenuItem Header="{loc:Loc 'PackItPro Settings…'}" Command="{Binding PackItProSettingsCommand}"/>
+              <MenuItem Header="{loc:Loc 'Export Settings…'}" Command="{Binding ExportSettingsCommand}"/>
+              <MenuItem Header="{loc:Loc 'Import Settings…'}" Command="{Binding ImportSettingsCommand}"/>
               <Separator/>
               <MenuItem Header="{loc:Loc 'Appearance'}">
                 <MenuItem Header="{loc:Loc 'Dark Theme'}" Command="{Binding SetThemeDarkCommand}" ToggleType="CheckBox"

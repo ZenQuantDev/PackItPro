@@ -15,8 +15,18 @@ namespace PackItPro.Models
         /// <summary>Shown under the name in the package window.</summary>
         public string? Note { get; init; }
 
+        /// <summary>The app is only for PCs with this processor.</summary>
+        public Processor? OnlyFor { get; init; }
+
+        public bool NeedsWindows11 { get; init; }
+
+        /// <summary>The heading above the app in the package window.</summary>
+        public string? Group { get; init; }
+
         public static readonly AppOptions None = new();
     }
+
+    public enum Processor { X64, Arm64 }
 
     /// <summary>Where an installer came from: winget's id of the app, its version, and how Windows lists it once installed.</summary>
     public record AppSource(string WingetId, string Version, string? ProductCode);
@@ -30,6 +40,8 @@ namespace PackItPro.Models
         public string Name { get; set; } = "";
         public string? Title { get; set; }
         public string? WelcomeText { get; set; }
+        /// <summary>The path of the picture; in the file relative like that of an installer.</summary>
+        public string? Picture { get; set; }
         public bool RequiresAdmin { get; set; }
         public bool IncludeWingetUpdateScript { get; set; }
         public int CompressionLevel { get; set; } = 1;

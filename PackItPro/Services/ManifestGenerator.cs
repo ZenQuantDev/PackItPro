@@ -44,7 +44,8 @@ namespace PackItPro.Services
             bool includeWingetUpdateScript = false,
             List<Models.ShortcutEntry>? shortcuts = null,
             string? title = null,
-            string? welcomeText = null)
+            string? welcomeText = null,
+            byte[]? picture = null)
         {
             var manifestFiles = files
                 .Select((entry, index) =>
@@ -78,6 +79,9 @@ namespace PackItPro.Services
                         TimeoutMinutes = GetDefaultTimeout(type, entry.Path),
                         Optional = entry.Options?.Optional == true ? true : null,
                         MustWork = entry.Options?.MustWork == true ? true : null,
+                        OnlyFor = entry.Options?.OnlyFor switch { Models.Processor.X64 => "x64", Models.Processor.Arm64 => "arm64", _ => null },
+                        NeedsWindows11 = entry.Options?.NeedsWindows11 == true ? true : null,
+                        Group = string.IsNullOrWhiteSpace(entry.Options?.Group) ? null : entry.Options.Group.Trim(),
                         Detect = GetDetectInfo(entry),
                     };
                 })
@@ -109,6 +113,7 @@ namespace PackItPro.Services
                 PackageName = packageName,
                 Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim(),
                 WelcomeText = string.IsNullOrWhiteSpace(welcomeText) ? null : welcomeText.Trim(),
+                Picture = picture,
                 Files = manifestFiles,
                 RequiresAdmin = requiresAdmin,
                 Cleanup = true,
@@ -491,6 +496,11 @@ namespace PackItPro.Services
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? WelcomeText { get; set; }
 
+        /// <summary>A PNG, shown above the welcome text.</summary>
+        [JsonPropertyName("picture")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public byte[]? Picture { get; set; }
+
         [JsonPropertyName("version")]
         public string Version { get; set; } = "1.0";
 
@@ -585,6 +595,20 @@ namespace PackItPro.Services
             [JsonPropertyName("mustWork")]
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
             public bool? MustWork { get; set; }
+
+            /// <summary>"x64" or "arm64": only for PCs with this processor.</summary>
+            [JsonPropertyName("onlyFor")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public string? OnlyFor { get; set; }
+
+            [JsonPropertyName("needsWindows11")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public bool? NeedsWindows11 { get; set; }
+
+            /// <summary>The heading above the app in the package window.</summary>
+            [JsonPropertyName("group")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public string? Group { get; set; }
 
             [JsonPropertyName("detect")]
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

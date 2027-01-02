@@ -32,6 +32,8 @@ namespace StubInstaller.ViewModels
         /// <summary>Optional per-file note from PackItPro. Shown as italic subtitle.</summary>
         public string? Notes { get; }
 
+        public string? Group { get; }
+
         /// <summary>Installer type string ("msi", "inno", "nsis", etc.).</summary>
         public string InstallType { get; }
 
@@ -108,6 +110,11 @@ namespace StubInstaller.ViewModels
 
         internal InstallState InstallState { get; }
 
+        /// <summary>Why the app is not for this PC, e.g. "Needs Windows 11". Null when it is.</summary>
+        public string? NotForThisPc { get; }
+
+        public bool CanSelect => NotForThisPc == null;
+
         // ── Mutable UI state ─────────────────────────────────────────────────
 
         private bool _isSelected = true;
@@ -121,7 +128,7 @@ namespace StubInstaller.ViewModels
             get => _isSelected;
             set
             {
-                if (SetField(ref _isSelected, value))
+                if (SetField(ref _isSelected, value && CanSelect))
                 {
                     OnPropertyChanged(nameof(IsSelectedAndWaiting));
                     OnPropertyChanged(nameof(IsInRun));
@@ -182,8 +189,9 @@ namespace StubInstaller.ViewModels
 
         // ── Constructor ───────────────────────────────────────────────────────
 
-        internal InstallerItemViewModel(ManifestFile file, string tempDir, (InstallState State, string? Version) installed)
+        internal InstallerItemViewModel(ManifestFile file, string tempDir, (InstallState State, string? Version) installed, ThisPc pc)
         {
+            NotForThisPc = pc.WhyNot(file) is { } reason ? L.T(reason) : null;
             InstallState = installed.State;
             InstalledText = installed.State switch
             {
@@ -191,10 +199,11 @@ namespace StubInstaller.ViewModels
                 InstallState.Older => L.T("Update: {0} → {1}", installed.Version, file.Detect?.Version),
                 _ => string.IsNullOrWhiteSpace(installed.Version) ? L.T("Installed") : L.T("Installed: {0}", installed.Version),
             };
-            _isSelected = InstallRun.IsWanted(file, installed.State);
+            _isSelected = InstallRun.IsWanted(file, installed.State, pc);
             FileName = file.Name;
             DisplayName = file.ResolvedDisplayName;
             Notes = string.IsNullOrWhiteSpace(file.Notes) ? null : L.T(file.Notes); // the packager writes some of them itself
+            Group = string.IsNullOrWhiteSpace(file.Group) ? null : file.Group.Trim();
             InstallType = file.InstallType;
             DetectionSource = file.DetectionSource;
 

@@ -33,6 +33,13 @@ public class StubTests
         if (ext == ".msix") Assert.Contains("'C:\\t\\it''s.x'", string.Join(" ", args));
     }
 
+    [Theory]
+    [InlineData(@"Extracting to C:\Users\Anna Karenina\AppData\Local\Temp\x", @"Extracting to %UserProfile%\AppData\Local\Temp\x")]
+    [InlineData(@"""c:\users\ANNAKA~1\a.exe"" /log ""D:\Users\Иван\b.log""", @"""%UserProfile%\a.exe"" /log ""%UserProfile%\b.log""")]
+    [InlineData(@"C:\Users\Public\Desktop\x and C:\Windows\Temp\x", @"C:\Users\Public\Desktop\x and C:\Windows\Temp\x")]
+    public void The_log_does_not_name_the_person(string text, string expected) =>
+        Assert.Equal(expected, StubInstaller.Infrastrucure.StubLogger.WithoutUserName(text));
+
     [Fact]
     public async Task Scripts_really_run_and_return_their_exit_code()
     {

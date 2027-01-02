@@ -62,6 +62,16 @@ The bytes of the installer program at the start of a package have no check of th
 Never test on your real data folders: use `--dev --home <folder>` ([DEV-CONTROL.md](DEV-CONTROL.md)).
 Packages that install something, ask for administrator rights or create shortcuts belong in Windows Sandbox.
 
+## By hand for v0.9.2
+
+The automatic tests set these values themselves; nobody has tried them on a real PC yet.
+
+- [ ] Turn a Windows contrast theme on and off while PackItPro and the window of a package are open.
+- [ ] Windows text size at 150 % and 225 %, then start PackItPro and a package.
+- [ ] A package with an app only for ARM64, one only for x64 and one that needs Windows 11: on a normal PC, on Windows 10 and on Windows 11 for ARM.
+- [ ] A package with groups and a photo of your own.
+- [ ] Export the settings, and import them on another PC.
+
 ## By hand before v0.9.0
 
 - [x] Package with "Require administrator rights": it goes on after the prompt and finishes; the extracted folders in `%TEMP%\PackItPro` and

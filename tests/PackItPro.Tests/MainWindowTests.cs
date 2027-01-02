@@ -106,6 +106,9 @@ public class MainWindowTests
     public Task The_sections_fold_and_the_preview_follows_the_settings() => ProjectTests.InWindow(async (window, vm) =>
     {
         L.Use("en");
+        // Other tests leave their own state in the shared settings.
+        (vm.Settings.ShowWindowSection, vm.Settings.ShowSecuritySection, vm.Settings.ShowOptionsSection, vm.Settings.ShowSummarySection) = (true, false, false, false);
+        Dispatcher.UIThread.RunJobs();
         var sections = window.GetVisualDescendants().OfType<Expander>().ToList();
         Assert.Equal(["Package Window", "Security Options", "Package Options", "Package Summary"], sections.Select(Avalonia.Automation.AutomationProperties.GetName));
         foreach (var section in sections)
@@ -200,7 +203,7 @@ public class MainWindowTests
     [Fact]
     public Task The_window_fits_a_small_screen_and_leaves_a_big_one_alone() => ProjectTests.InWindow((window, _) =>
     {
-        var limit = typeof(MainWindow).Assembly.GetType("StubInstaller.Core.ScreenFit")!.GetMethod("Limit", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        var limit = typeof(MainWindow).Assembly.GetType("PackItPro.Shared.ScreenFit")!.GetMethod("Limit", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
         limit.Invoke(null, [window, 1920.0, 992.0]);
         Assert.Equal((1050, 650, 900, 600), (window.Width, window.Height, window.MinWidth, window.MinHeight));
         var sizeBar = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SizeBarRow");

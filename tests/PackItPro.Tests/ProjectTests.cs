@@ -160,6 +160,37 @@ public class ProjectTests
     });
 
     [Fact]
+    public Task The_picture_belongs_to_the_project() => InWindow(async (window, vm) =>
+    {
+        string folder = TestHome.NewDir(), file = Path.Combine(folder, "p.packitpro"), logo = Path.Combine(folder, "logo.png");
+        File.WriteAllBytes(logo, PictureTests.Draw(40, 20, SkiaSharp.SKEncodedImageFormat.Png));
+        vm.Settings.UsePicture(logo);
+        Assert.Equal(("logo.png", true), (vm.Settings.PictureName, vm.Settings.Picture != null));
+        Assert.Throws<InvalidDataException>(() => vm.Settings.UsePicture(file = TestHome.File(folder, "x.png", "no")));
+        Assert.Equal("logo.png", vm.Settings.PictureName); // the one before stays
+
+        file = Path.Combine(folder, "p.packitpro");
+        ProjectStore.Save(file, new() { Name = "with", Picture = logo });
+        Assert.DoesNotContain(Path.GetFileName(folder), File.ReadAllText(file));
+        ProjectStore.Save(Path.Combine(folder, "without.packitpro"), new() { Name = "without" });
+        await vm.Project.OpenAsync(Path.Combine(folder, "without.packitpro"));
+        Assert.Null(vm.Settings.PicturePng);
+        await vm.Project.OpenAsync(file);
+        Assert.NotNull(vm.Settings.PicturePng);
+
+        File.Delete(logo);
+        var opening = vm.Project.OpenAsync(file);
+        (await Question<FileAddResultWindow>(window)).Close();
+        await opening;
+        Assert.Null(vm.Settings.PicturePng);
+        Assert.Null(vm.Project.CurrentPath); // saving must not drop it for good
+    });
+
+    [Fact]
+    public void A_picture_on_another_computer_is_shown_before_anything_contacts_it() =>
+        Assert.Contains(@"\\server\share\logo.png", Assert.Single(PackItPro.ViewModels.CommandHandlers.ProjectHandler.Remarkable(new() { Picture = @"\\server\share\logo.png" })));
+
+    [Fact]
     public Task The_options_of_an_app_change_only_with_Save() => Ui.Run(Ui.App, async () =>
     {
         var owner = new Avalonia.Controls.Window();
@@ -173,8 +204,16 @@ public class ProjectTests
         var window = (AppOptionsWindow)owner.OwnedWindows.Single();
         window.MustWorkBox.IsChecked = true;
         window.NoteBox.Text = " ";
+        window.ProcessorBox.SelectedIndex = 2;
+        window.Windows11Box.IsChecked = true;
+        window.GroupBox.Text = " Games ";
         window.SaveButton.RaiseEvent(new(Avalonia.Controls.Button.ClickEvent));
-        Assert.Equal(new AppOptions { Optional = true, MustWork = true }, await answer);
+        var after = new AppOptions { Optional = true, MustWork = true, OnlyFor = Processor.Arm64, NeedsWindows11 = true, Group = "Games" };
+        Assert.Equal(after, await answer);
+
+        answer = AppOptionsWindow.ShowAsync("a.exe", after, owner); // nothing is lost by opening and saving again
+        ((AppOptionsWindow)owner.OwnedWindows.Single()).SaveButton.RaiseEvent(new(Avalonia.Controls.Button.ClickEvent));
+        Assert.Equal(after, await answer);
         owner.Close();
     });
 

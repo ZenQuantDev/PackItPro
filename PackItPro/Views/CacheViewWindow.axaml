@@ -31,7 +31,7 @@
       </Border>
       <StackPanel Margin="24,10,24,16" Spacing="4">
         <TextBlock Text="{loc:Loc 'Cache location'}"/>
-        <SelectableTextBlock x:Name="CachePathText" Classes="mono" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource AppTextTertiaryColor}"/>
+        <SelectableTextBlock x:Name="CachePathText" Classes="mono" FontSize="{DynamicResource Text11}" TextWrapping="Wrap" Foreground="{DynamicResource AppTextTertiaryColor}"/>
       </StackPanel>
     </StackPanel>
     <Border Grid.Row="2" Classes="band bottom">

@@ -107,12 +107,12 @@
               <mi:MaterialIcon Classes="accent" Kind="PackageVariantClosed" Width="44" Height="44"/>
             </Border>
           </Canvas>
-          <TextBlock Text="{loc:Loc 'Drop Your Files Here'}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
-          <TextBlock Classes="muted" FontSize="13" Text="{loc:Loc 'Drag and drop files here'}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+          <TextBlock Text="{loc:Loc 'Drop Your Files Here'}" FontSize="{DynamicResource Text20}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+          <TextBlock Classes="muted" FontSize="{DynamicResource Text13}" Text="{loc:Loc 'Drag and drop files here'}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
           <TextBlock Classes="muted" HorizontalAlignment="Center" Margin="0,0,0,18"
                      Text="{Binding Summary.MaxFilesText}"/>
           <Button Classes="primary" Content="{loc:Loc 'Browse Files'}" Command="{Binding BrowseFilesCommand}"
-                  HorizontalAlignment="Center" MinHeight="40" Padding="24,0" FontSize="14"/>
+                  HorizontalAlignment="Center" MinHeight="40" Padding="24,0" FontSize="{DynamicResource Text14}"/>
           <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center" Margin="0,12,0,0">
             <Button Classes="link" Content="{loc:Loc 'Add from winget…'}" Command="{Binding AddFromWingetCommand}"/>
             <Button Classes="link" Content="{loc:Loc 'Open Project…'}" Command="{Binding OpenProjectCommand}"/>
@@ -123,7 +123,16 @@
       <!-- FILE LIST: header and rows use the same columns -->
       <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="12" IsVisible="{Binding FileList.HasFiles}">
         <Border BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,0,0,1" Padding="0,0,0,6" Margin="0,0,0,4">
-          <Grid ColumnDefinitions="54,2*,75,100,1.1*,34,34">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="54"/>
+              <ColumnDefinition Width="2*"/>
+              <ColumnDefinition Width="{DynamicResource SizeColumn}"/>
+              <ColumnDefinition Width="{DynamicResource StatusColumn}"/>
+              <ColumnDefinition Width="1.1*"/>
+              <ColumnDefinition Width="34"/>
+              <ColumnDefinition Width="34"/>
+            </Grid.ColumnDefinitions>
             <mi:MaterialIcon Classes="muted" Kind="FileOutline" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="1" Classes="label" Text="{loc:Loc 'File Name'}" Margin="8,0" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Classes="label" Text="{loc:Loc 'Size'}" Margin="8,0" VerticalAlignment="Center"/>
@@ -167,7 +176,16 @@
             </ListBox.ContextMenu>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:FileItemViewModel">
-                <Grid ColumnDefinitions="54,2*,75,100,1.1*,34,34" Background="Transparent">
+                <Grid Background="Transparent">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="54"/>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="{DynamicResource SizeColumn}"/>
+                    <ColumnDefinition Width="{DynamicResource StatusColumn}"/>
+                    <ColumnDefinition Width="1.1*"/>
+                    <ColumnDefinition Width="34"/>
+                    <ColumnDefinition Width="34"/>
+                  </Grid.ColumnDefinitions>
                   <Border Classes="marker" Width="3" CornerRadius="2" Margin="0,7" HorizontalAlignment="Left" Background="{DynamicResource AppPrimaryColor}"/>
                   <Border Width="16" Margin="5,0,0,0" HorizontalAlignment="Left" Background="Transparent" Cursor="SizeAll" ToolTip.Tip="{loc:Loc 'Drag to change the order'}">
                     <mi:MaterialIcon Classes="muted" Kind="DragVertical"/>
@@ -176,10 +194,10 @@
                     <mi:MaterialIcon Kind="{Binding FileTypeIcon}" Width="20" Height="20" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}"/>
                     <Image Source="{Binding Icon}" Width="26" Height="26" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     <!-- install order, 1-based -->
-                    <Border MinWidth="14" Height="14" CornerRadius="7" Padding="3,0" Margin="0,0,-4,-4"
+                    <Border MinWidth="14" MinHeight="14" CornerRadius="7" Padding="3,0" Margin="0,0,-4,-4"
                             HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="{DynamicResource AppPrimaryColor}">
                       <TextBlock Text="{Binding InstallOrder, Converter={StaticResource PlusOneConverter}}"
-                                 FontSize="9" FontWeight="Bold" Foreground="{DynamicResource AppOnPrimaryColor}"
+                                 FontSize="{DynamicResource Text9}" FontWeight="Bold" Foreground="{DynamicResource AppOnPrimaryColor}"
                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                   </Panel>
@@ -188,7 +206,7 @@
                     <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis"
                                IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                   </StackPanel>
-                  <TextBlock Grid.Column="2" Classes="muted mono" Text="{Binding Size}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                  <TextBlock Grid.Column="2" Classes="muted mono" Text="{Binding Size}" FontSize="{DynamicResource Text11}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                   <Border Grid.Column="3" Classes="chip" HorizontalAlignment="Left" Margin="8,0,0,0" ToolTip.Tip="{Binding TrustTooltip}"
                           Classes.clean="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Clean}}"
                           Classes.error="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:FileStatusEnum.Infected}}"
@@ -231,7 +249,7 @@
         <Border x:Name="SizeBarRow" Grid.Row="2" BorderBrush="{DynamicResource AppDividerColor}" BorderThickness="0,1,0,0" Padding="4,10,4,0" Margin="0,8,0,0">
           <Grid ColumnDefinitions="*,Auto">
             <views:SizeBar Parts="{Binding Summary.Parts}"/>
-            <TextBlock Grid.Column="1" Classes="heading" FontSize="12" Text="{Binding Summary.TotalText}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            <TextBlock Grid.Column="1" Classes="heading" FontSize="{DynamicResource Text12}" Text="{Binding Summary.TotalText}" VerticalAlignment="Center" Margin="16,0,0,0"/>
           </Grid>
         </Border>
       </Grid>
@@ -243,7 +261,7 @@
           <Rectangle Stroke="{DynamicResource AppDropAreaHoverColor}" StrokeThickness="2" StrokeDashArray="4,3" RadiusX="8" RadiusY="8"/>
           <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
             <mi:MaterialIcon Classes="accent" Kind="TrayArrowDown" Width="44" Height="44" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-            <TextBlock Text="{loc:Loc 'Drop to add'}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+            <TextBlock Text="{loc:Loc 'Drop to add'}" FontSize="{DynamicResource Text20}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
             <TextBlock x:Name="DropText" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center"/>
           </StackPanel>
         </Panel>

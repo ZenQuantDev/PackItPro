@@ -96,17 +96,18 @@ namespace StubInstaller.Core
         }
 
         /// <summary>What the window ticks at the start, and what a silent run installs.</summary>
-        public static bool IsWanted(ManifestFile file, InstallState state) => file.Optional != true && state != InstallState.SameOrNewer;
+        public static bool IsWanted(ManifestFile file, InstallState state, ThisPc pc) => file.Optional != true && state != InstallState.SameOrNewer && pc.WhyNot(file) == null;
 
         /// <summary>The whole package without a window. Returns the exit code: 0, 3010 (restart needed) or 1 (an app failed).</summary>
-        public static async Task<int> QuietAsync(PackageManifest manifest, string tempDir, Func<DetectInfo?, (InstallState State, string? Version)> check)
+        public static async Task<int> QuietAsync(PackageManifest manifest, string tempDir, Func<DetectInfo?, (InstallState State, string? Version)> check, ThisPc? pc = null)
         {
+            pc ??= ThisPc.Current;
             var files = new List<ManifestFile>();
             foreach (var file in manifest.Files.OrderBy(f => f.InstallOrder))
             {
                 var (state, version) = check(file.Detect);
-                if (IsWanted(file, state)) files.Add(file);
-                else StubLogger.Log($"Left out: {file.Name} ({(file.Optional == true ? "optional" : $"version {version} is installed")})");
+                if (IsWanted(file, state, pc)) files.Add(file);
+                else StubLogger.Log($"Left out: {file.Name} ({pc.WhyNot(file) ?? (file.Optional == true ? "optional" : $"version {version} is installed")})");
             }
             var result = await RunAsync(manifest, tempDir, files, null, null, CancellationToken.None);
             StubLogger.Log($"Silent run finished: {result.Done} of {files.Count} app(s) run, {result.Failed} failed, restart needed: {result.RebootRequired}");

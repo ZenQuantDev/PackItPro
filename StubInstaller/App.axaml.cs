@@ -16,6 +16,10 @@ namespace StubInstaller
         {
             AvaloniaXamlLoader.Load(this);
             Core.SystemMotion.Attach();
+            Shared.SystemLook.UseTextSize(this);
+            void Paint() => Shared.SystemLook.Paint(this, Avalonia.Styling.ThemeVariant.Dark, new System.Collections.Generic.Dictionary<string, Avalonia.Media.Color>());
+            Paint();
+            if (PlatformSettings is { } windows) windows.ColorValuesChanged += (_, _) => Paint();
         }
 
         public override void OnFrameworkInitializationCompleted()

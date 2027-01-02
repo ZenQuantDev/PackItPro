@@ -1,13 +1,11 @@
 # PackItPro - Roadmap
 
-> Last updated: 25-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md).
+> Last updated: 02-Jan-2027. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md).
 
-## Before v0.9.1
+## v0.9.2
 
-| Item | Left |
-| --- | --- |
-| Hand checks | the open boxes in [docs/TESTING.md](docs/TESTING.md) |
-| Release | the steps in [docs/PUBLISHING.md](docs/PUBLISHING.md) |
+Finished. It comes out by itself on 16-Jan-2027, the day in its changelog ([docs/PUBLISHING.md](docs/PUBLISHING.md)).
+Open hand checks: the open boxes in [docs/TESTING.md](docs/TESTING.md).
 
 ## Known leftovers
 
@@ -15,33 +13,45 @@
 | --- | --- |
 | StubInstaller | An installer that does not say in its file that it needs administrator rights still shows its own prompt |
 | StubInstaller | With another account at the administrator prompt, shortcuts go to that account's Desktop and Start Menu |
-| StubInstaller | Its log, copied to the Desktop, contains full paths with the Windows user name |
 | StubInstaller | `.dll`, `.inf` and `.lnk` files can be packed but not installed |
 | Packager | `RecentPackages` is saved but shown nowhere |
 
-## Planned, in this order
+## Planned
 
-The maintainer decided on 25-Dec-2026 that all of these get built; only the order differs. No dates yet, and each one gets a short design first.
-Background: [docs/RESEARCH.md](docs/RESEARCH.md).
+The maintainer decided on 25-Dec-2026 that all of these get built, and on 26-Dec-2026 that versions stay small. The split below is a proposal.
+Each feature gets a short design first. Background: [docs/RESEARCH.md](docs/RESEARCH.md).
+
+### v0.9.3, with the leftovers above
 
 | # | Feature | To know before starting |
 | --- | --- | --- |
-| 2 | WinGet entry | ready on our side; the first version is sent by the maintainer after v0.9.1 is out ([packaging/winget](packaging/winget/README.md)) |
-| 2b | PortableApps.com entry | the package can be built; posting it is a step for the maintainer ([packaging/portableapps](packaging/portableapps/README.md)) |
-| 4 | Windows contrast themes and the text size of Windows | PackItPro follows neither yet; the rest of the accessibility work is in v0.9.1 |
-| 5 | Code signing | costs money, or a free program that wants a known project; does not sign the packages |
-| 6 | "Also offer test versions" switch | useful once there are testers |
-| 7 | Website from the texts of the repository | - |
 | 8 | Portable apps from a `.zip` | needs its own place, updates and removal |
-| 9 | App groups, and a picture in the package window | the rest of both ideas is in v0.9.0 |
-| 10 | Export and import of settings | never with the VirusTotal key |
-| 11 | Limits per app (x64, ARM64, Windows 11) | - |
 | 12 | Going on after a restart | antivirus programs sometimes block it |
+| 6 | "Also offer test versions" switch | useful once there are testers |
+
+### v0.10
+
+| # | Feature | To know before starting |
+| --- | --- | --- |
 | 13 | Packages over 4 GB, in several files | Windows cannot start a bigger `.exe` |
 | 14 | Recording clicks for installers without silent arguments | breaks easily when an installer changes |
 | 15 | Undoing installations after a failure | must never remove an app that was there before |
+
+### Last
+
+| # | Feature | To know before starting |
+| --- | --- | --- |
 | 16 | Own app catalog | a server costs money and changes "no server of ours"; a file in the repository may be enough |
 | 17 | Keeping apps updated on the other PC | something stays on that PC; it has to agree first |
+
+### Any time, without changes to the app
+
+| # | Feature | To know before starting |
+| --- | --- | --- |
+| 2 | WinGet entry | ready on our side; the maintainer can send the first version now that v0.9.1 is out ([packaging/winget](packaging/winget/README.md)) |
+| 2b | PortableApps.com entry | the package can be built; posting it is a step for the maintainer ([packaging/portableapps](packaging/portableapps/README.md)) |
+| 5 | Code signing | costs money, or a free program that wants a known project; does not sign the packages |
+| 7 | Website from the texts of the repository | - |
 
 ## Design ideas, for later
 

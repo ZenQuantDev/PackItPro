@@ -6,13 +6,13 @@
   <Style Selector=":is(Window)">
     <Setter Property="Background" Value="{DynamicResource AppBackgroundColor}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text13}"/>
   </Style>
 
   <!-- TEXT -->
   <Style Selector="TextBlock.title">
     <Setter Property="AutomationProperties.HeadingLevel" Value="1"/>
-    <Setter Property="FontSize" Value="17"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text17}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
   <Style Selector="TextBlock.heading">
@@ -23,11 +23,11 @@
   </Style>
   <Style Selector="TextBlock.muted">
     <Setter Property="Foreground" Value="{DynamicResource AppTextTertiaryColor}"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text12}"/>
   </Style>
   <Style Selector="TextBlock.label">
     <Setter Property="Foreground" Value="{DynamicResource AppTextTertiaryColor}"/>
-    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text11}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
   <Style Selector="TextBlock.mono, TextBox.mono, SelectableTextBlock.mono">
@@ -100,7 +100,7 @@
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Style Selector="^ TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource AppTextTertiaryColor}"/>
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontSize" Value="{DynamicResource Text11}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
@@ -138,7 +138,7 @@
 
   <!-- BUTTONS -->
   <Style Selector="Button.primary, Button.secondary">
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text13}"/>
     <Setter Property="MinHeight" Value="34"/>
     <Setter Property="MinWidth" Value="90"/>
     <Setter Property="Padding" Value="16,6"/>
@@ -214,7 +214,7 @@
     <Setter Property="MinHeight" Value="28"/>
     <Setter Property="MinWidth" Value="0"/>
     <Setter Property="Padding" Value="10,3"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text12}"/>
   </Style>
   <Style Selector="Button.icon">
     <Setter Property="Background" Value="Transparent"/>
@@ -242,6 +242,9 @@
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Padding" Value="0,4"/>
     <Setter Property="Cursor" Value="Hand"/>
+    <Style Selector="^ /template/ ContentPresenter">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
     <Style Selector="^:pointerover /template/ ContentPresenter, ^:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
@@ -269,7 +272,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AppBorderLightColor}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text13}"/>
     <Setter Property="Padding" Value="10,7"/>
     <Setter Property="MinHeight" Value="34"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -291,7 +294,7 @@
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="BorderBrush" Value="Transparent"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text12}"/>
     <Setter Property="MinHeight" Value="26"/>
     <Setter Property="Padding" Value="8,3"/>
   </Style>
@@ -299,7 +302,7 @@
   <!-- CHECK BOX -->
   <Style Selector="CheckBox">
     <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text13}"/>
     <Setter Property="MinHeight" Value="24"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Style Selector="^ /template/ Border#NormalRectangle">
@@ -328,7 +331,7 @@
     <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource AppBorderLightColor}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text13}"/>
     <Setter Property="MinHeight" Value="34"/>
     <Style Selector="^:pointerover /template/ Border#Background, ^:dropdownopen /template/ Border#Background">
       <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
@@ -340,6 +343,9 @@
       <Setter Property="CornerRadius" Value="{StaticResource RadiusPanel}"/>
       <Setter Property="Padding" Value="4"/>
     </Style>
+  </Style>
+  <Style Selector="ComboBox TextBlock">
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
   </Style>
   <Style Selector="ComboBoxItem">
     <Setter Property="Padding" Value="10,7"/>
@@ -373,7 +379,7 @@
   </Style>
   <Style Selector="MenuItem">
     <Setter Property="Foreground" Value="{DynamicResource AppTextColor}"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource Text13}"/>
     <Style Selector="^:pointerover /template/ Border#PART_LayoutRoot, ^:selected /template/ Border#PART_LayoutRoot">
       <Setter Property="Background" Value="{DynamicResource AppHoverOverlayColor}"/>
     </Style>

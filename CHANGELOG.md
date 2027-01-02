@@ -1,5 +1,22 @@
 ﻿# PackItPro — Changelog
 
+## v0.9.2
+
+16-Jan-2027. StubInstaller: v1.5.1 → v1.6.0
+
+### New
+
+- **Contrast themes of Windows**: while one is on, PackItPro and the window of a package use its colors.
+- **Text size of Windows** (Settings > Accessibility > Text size): all texts grow with it, and the windows open wider. A change counts from the next start on.
+- **Limits for one app** (App options): only for PCs with an x64 or an ARM64 processor, and only for Windows 11. On other PCs the package shows the app with the reason, and it cannot be chosen.
+- **Groups** (App options): the window of a package shows the apps under headings such as "Internet" or "Photo", and a box next to a heading ticks the whole group. The order of installation stays the same.
+- **A picture** above your welcome text (Package Settings > Package Window). PackItPro draws it anew, so the place and date that a camera saves in a photo do not get into the package.
+- **Settings > Export Settings** and **Import Settings** carry your settings to another PC. The VirusTotal key, the trusted files and the known projects stay out of the file.
+
+### Fixed
+
+- The log of a package no longer contains the Windows user name of the person who ran it.
+
 ## v0.9.1
 
 02-Jan-2027. StubInstaller: v1.5.0 → v1.5.1

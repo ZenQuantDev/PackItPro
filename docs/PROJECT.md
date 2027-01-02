@@ -37,6 +37,11 @@ How it compares: [RESEARCH.md](RESEARCH.md).
 | Name, version and icon of an app | Read from the file by `Services/AppInfo.cs`, only for showing. The name also goes into the package |
 | Installed by winget or Scoop | Those two update PackItPro then: no check at the start, and the update window shows their command. Seen from the folder the program runs in |
 | Updates with winget | The package only offers them, after all apps are installed. `Core/WingetUpdate.cs` of StubInstaller writes the script and starts it through Explorer, so it runs as the person at the PC, not as administrator. It covers all apps of that PC, because most packed files have no winget id |
+| Contrast themes and text size | Come from Windows, without settings of ours. Colors go through `Shared/SystemLook.cs`; text sizes are the resources `Text9` to `Text44`, never a number in a view |
+| Limits per app | The person sees the app and the reason, it cannot be ticked. It never counts as failed |
+| Groups | Only change what is shown, never the order of installation |
+| Picture in a package | Drawn anew as PNG, so no data of a camera gets into the package |
+| Exported settings | Never contain the VirusTotal key, trusted files, recent packages or known projects, and an import ignores them |
 | AI | PackItPro is described openly as AI assisted, as NullWave is |
 
 ## Portable version
