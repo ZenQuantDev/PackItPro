@@ -1,61 +1,75 @@
 name: Release
+# How a release works: docs/PUBLISHING.md
 on:
   push:
-    tags: ["v*"] # only a tag creates a GitHub Release
-  workflow_dispatch: {} # branch test: builds + uploads artifacts, publishes nothing
+    branches: [master] # a new version on master is built, tested and published; any other push ends after "plan"
+  workflow_dispatch: {} # on master: the same again, release-timer.yml starts it like this. On another branch: builds + uploads artifacts, publishes nothing
   pull_request: # the same test for changes to the release itself, before they are merged
-    paths: [".github/workflows/release.yml", "build.ps1", "build-release.ps1", "packaging/portableapps/**"]
+    paths: [".github/workflows/release.yml", "tools/check-release.sh", "build.ps1", "build-release.ps1", "packaging/portableapps/**"]
 
 permissions:
   contents: read # only the release jobs may write
 
-# A newer push to a pull request replaces its test. A release is never interrupted.
+# One release after the other: a cancelled one could stop halfway.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # A tag that does not match the project version, or has no notes, must not reach a release.
-  verify:
+  # Is there something to release, and are version and changelog ready?
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions: { contents: read, actions: read } # actions: read shows the "release" environment
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      release: ${{ steps.plan.outputs.release }}
     steps:
-      # Without a reviewer the "publish" job below would not wait for anyone.
-      - name: The release environment asks for approval
+      - uses: actions/checkout@v7
+      - name: What to do
+        id: plan
+        shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '.protection_rules[].type' | grep -qx required_reviewers \
-            || { echo "The environment 'release' has no required reviewer (Settings > Environments)"; exit 1; }
-      - uses: actions/checkout@v7
-      - name: Tag matches Version in PackItPro.csproj
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          want="${GITHUB_REF_NAME#v}"
-          have=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' PackItPro/PackItPro.csproj | head -1)
-          [ "$want" = "$have" ] || { echo "Tag v$want, but PackItPro.csproj says $have"; exit 1; }
+          v=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' PackItPro/PackItPro.csproj | head -1)
+          say() { echo "version=$v build=$1 release=$2"; printf 'version=%s\nbuild=%s\nrelease=%s\n' "$v" "$1" "$2" >> "$GITHUB_OUTPUT"; }
+          # Only 200 and 404 are answers; anything else is an error, not "new".
+          status() { { gh api -i "repos/$GITHUB_REPOSITORY/$1" 2>/dev/null || true; } | awk 'NR==1{print $2}'; }
+          if [ "$GITHUB_REF" != refs/heads/master ]; then say true false; exit 0; fi
+          public=$(status "releases/tags/v$v") # a draft does not count: it answers 404
+          case "$public" in
+            200) [ "$GITHUB_EVENT_NAME" = push ] || { echo "v$v is already public. Raise <Version> first."; exit 1; }
+                 say false false ;;
+            404) tag=$(status "git/ref/tags/v$v")
+                 # The release would show the commit of that tag, not the one built here.
+                 [ "$tag" = 404 ] || { echo "The tag v$v exists already, but no public release (answer: ${tag:-none}). A draft of it can be published by hand on the Releases page."; exit 1; }
+                 last=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+                 bash tools/check-release.sh "${last#v}"
+                 say true true ;;
+            *)   echo "GitHub did not say whether v$v is public (answer: ${public:-none})"; exit 1 ;;
+          esac
       # docs/RELEASE-NOTES-<version>.md when it exists (short, for readers), otherwise the "## v<version>" section of CHANGELOG.md
       - name: Release notes
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.plan.outputs.release == 'true'
+        env: { VERSION: "${{ steps.plan.outputs.version }}" }
         run: |
-          v="${GITHUB_REF_NAME#v}"
-          if [ -s "docs/RELEASE-NOTES-$v.md" ]; then cp "docs/RELEASE-NOTES-$v.md" notes.md
-          else awk -v h="## $GITHUB_REF_NAME" '{sub(/\r$/,"")} $0==h||index($0,h" ")==1{on=1;next} on&&/^## /{exit} on' CHANGELOG.md > notes.md; fi
-          ! grep -q '^Not released yet' CHANGELOG.md || { echo "CHANGELOG.md still says 'Not released yet': put the date there"; exit 1; }
-          grep -q '[^[:space:]]' notes.md || { echo "No docs/RELEASE-NOTES-$v.md and no '## $GITHUB_REF_NAME' section in CHANGELOG.md"; exit 1; }
+          if [ -s "docs/RELEASE-NOTES-$VERSION.md" ]; then cp "docs/RELEASE-NOTES-$VERSION.md" notes.md
+          else awk -v h="## v$VERSION" '{sub(/\r$/,"")} $0==h{on=1;next} on&&/^## /{exit} on' CHANGELOG.md > notes.md; fi
+          grep -q '[^[:space:]]' notes.md || { echo "No docs/RELEASE-NOTES-$VERSION.md and nothing under '## v$VERSION' in CHANGELOG.md"; exit 1; }
       - uses: actions/upload-artifact@v7
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.plan.outputs.release == 'true'
         with: { name: notes, path: notes.md }
 
   build:
-    needs: verify
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with: { global-json-file: global.json }
-      # Code that fails its tests must not reach a release. Here and not in "verify": the tests need Windows.
+      # Code that fails its tests must not reach a release. Here and not in "plan": the tests need Windows.
       - run: dotnet test tests/PackItPro.Tests -c Release
       # Both processors on one machine: cross-published, building never runs the app. With the portable version (.paf.exe).
       - shell: pwsh
@@ -70,8 +84,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: windows, path: artifacts/**, if-no-files-found: error }
 
-  # Starts the ARM64 build on a real ARM64 machine: every window, then packing two files. It does not hold up a release:
-  # when it is red, the release notes have to say that ARM64 is not tested.
+  # Starts the ARM64 build on a real ARM64 machine: every window, then packing two files. "publish" waits for it.
   smoke-arm64:
     needs: build
     runs-on: windows-11-arm
@@ -88,42 +101,63 @@ jobs:
         run: dotnet run --project tools/PackItPro.DevMcp -- --home .dev-scratch --smoke
 
   draft-release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v') # tag-only; dispatch runs stop at artifacts
+    needs: [plan, build]
+    if: needs.plan.outputs.release == 'true' # pull requests and other branches stop at the artifacts
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
+    outputs:
+      id: ${{ steps.draft.outputs.id }}
     steps:
       - uses: actions/download-artifact@v8
         with: { name: windows, path: assets }
       - uses: actions/download-artifact@v8
         with: { name: notes }
+      # A draft of an earlier run would keep its old files. The upload below would also replace the files of a public release
+      # (when a job of an old run is started again), so that stops here.
+      - name: Remove an older draft of this version
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "v${{ needs.plan.outputs.version }}" }
+        run: |
+          public=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select((.draft | not) and .tag_name == \"$TAG\") | .id")
+          [ -z "$public" ] || { echo "$TAG is already public. Its files stay as they are."; exit 1; }
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id")
+          for id in $ids; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        id: draft
         with:
           files: assets/**
+          fail_on_unmatched_files: true
           draft: true
-          name: PackItPro ${{ github.ref_name }}
+          tag_name: v${{ needs.plan.outputs.version }}
+          target_commitish: ${{ github.sha }} # the tag itself is made when the draft becomes public
+          name: PackItPro v${{ needs.plan.outputs.version }}
           body_path: notes.md
 
-  # Waits for the reviewer of the "release" environment. Approve makes the draft public; Reject leaves it a draft.
+  # Nobody is asked. When a test is red, this does not run and the draft stays a draft.
   publish:
-    needs: draft-release
+    needs: [plan, draft-release, smoke-arm64]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: release
     permissions:
       contents: write
       actions: write # starts winget.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - name: Publish the draft
-        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        shell: bash
+        env: { RELEASE_ID: "${{ needs.draft-release.outputs.id }}" }
         run: |
-          kind=--latest; [[ "$GITHUB_REF_NAME" == *-* ]] && kind=--prerelease
-          gh release edit "$GITHUB_REF_NAME" --draft=false "$kind"
+          # The tag is made here, on the commit that was built. GitHub may refuse that for a commit master no longer points to.
+          [ "$(gh api "repos/$GH_REPO/commits/master" --jq .sha)" = "$GITHUB_SHA" ] || { echo "master has changed since this build. The newer run releases it."; exit 1; }
+          kind=(-f make_latest=true); if [[ "$VERSION" == *-* ]]; then kind=(-F prerelease=true); fi
+          gh api -X PATCH "repos/$GH_REPO/releases/$RELEASE_ID" -F draft=false "${kind[@]}" --jq .html_url
       # A release published with this token starts no other workflow by itself.
       - name: Start the WinGet update
-        if: ${{ !contains(github.ref_name, '-') }}
+        if: ${{ !contains(needs.plan.outputs.version, '-') }}
         continue-on-error: true # the release is out; WinGet can be started by hand
-        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
-        run: gh workflow run winget.yml -f tag="$GITHUB_REF_NAME"
+        run: gh workflow run winget.yml --ref master -f tag="v$VERSION"
