@@ -13,6 +13,10 @@ Not released yet. StubInstaller: v1.5.1
 - **A picture** above your welcome text (Package Settings > Package Window). PackItPro draws it anew, so the place and date that a camera saves in a photo do not get into the package.
 - **Settings > Export Settings** and **Import Settings** carry your settings to another PC. The VirusTotal key, the trusted files and the known projects stay out of the file.
 
+### Fixed
+
+- The log of a package no longer contains the Windows user name of the person who ran it.
+
 ## v0.9.1
 
 02-Jan-2027. StubInstaller: v1.5.0 → v1.5.1

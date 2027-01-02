@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace StubInstaller.Infrastrucure
 {
@@ -13,6 +14,10 @@ namespace StubInstaller.Infrastrucure
 
         private static readonly object _lock = new();
         private static readonly Encoding _utf8Bom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+
+        /// <summary>Takes the name of the Windows account out of paths: people send this log to others. Also right for the account at the administrator prompt.</summary>
+        internal static string WithoutUserName(string text) =>
+            Regex.Replace(text, @"[a-z]:\\Users\\(?!Public\\)[^\\/:*?""<>|\r\n]+(?=\\)", "%UserProfile%", RegexOptions.IgnoreCase);
 
         // ── Setup ─────────────────────────────────────────────────────────────
 
@@ -33,7 +38,7 @@ namespace StubInstaller.Infrastrucure
                     "PackItPro Stub Installer Log\n" +
                     $"Stub version: {version}  Build: {buildDate}\n" +
                     $"Started:    {DateTime.Now:dd-MM-yyyy HH:mm:ss}\n" +
-                    $"Executable: {Environment.ProcessPath}\n" +
+                    $"Executable: {WithoutUserName(Environment.ProcessPath ?? "")}\n" +
                     "========================================\n\n",
                     _utf8Bom);
             }
@@ -58,7 +63,7 @@ namespace StubInstaller.Infrastrucure
 
         internal static void Log(string message)
         {
-            var entry = $"[{DateTime.Now:HH:mm:ss.fff}] {message}";
+            var entry = $"[{DateTime.Now:HH:mm:ss.fff}] {WithoutUserName(message)}";
 
             if (!string.IsNullOrEmpty(LogPath))
                 lock (_lock)
