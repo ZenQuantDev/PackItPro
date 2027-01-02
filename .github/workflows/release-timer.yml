@@ -1,0 +1,26 @@
+name: Release timer
+# Releases a version on the day written in its changelog, without anyone: docs/PUBLISHING.md
+on:
+  schedule:
+    - cron: "17 5,8,11,14,17 * * *" # UTC, every day and several times: GitHub skips some, and a timer that stopped is noticed before the day
+  workflow_dispatch:
+    inputs:
+      dry-run: { description: "Only check, change nothing", type: boolean, default: true }
+
+permissions:
+  contents: write # merge
+  pull-requests: write
+  actions: write # starts release.yml: a merge with this token starts nothing by itself
+
+concurrency: release-timer
+
+jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/release-due.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
