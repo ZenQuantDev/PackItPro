@@ -106,6 +106,9 @@ public class MainWindowTests
     public Task The_sections_fold_and_the_preview_follows_the_settings() => ProjectTests.InWindow(async (window, vm) =>
     {
         L.Use("en");
+        // Other tests leave their own state in the shared settings.
+        (vm.Settings.ShowWindowSection, vm.Settings.ShowSecuritySection, vm.Settings.ShowOptionsSection, vm.Settings.ShowSummarySection) = (true, false, false, false);
+        Dispatcher.UIThread.RunJobs();
         var sections = window.GetVisualDescendants().OfType<Expander>().ToList();
         Assert.Equal(["Package Window", "Security Options", "Package Options", "Package Summary"], sections.Select(Avalonia.Automation.AutomationProperties.GetName));
         foreach (var section in sections)
