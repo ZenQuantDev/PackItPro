@@ -142,7 +142,7 @@ public class ViewTests
         _ = name switch // these are opened by their own Show method, as in the app
         {
             "AlertDialog" => AlertDialog.ShowAsync(owner, "Title", "Message", detail: "Detail", kind: AlertDialog.Kind.Error),
-            "AppOptionsWindow" => AppOptionsWindow.ShowAsync("setup.exe", new AppOptions { Optional = true, Note = "x" }, owner),
+            "AppOptionsWindow" => AppOptionsWindow.ShowAsync("setup.exe", new AppOptions { Optional = true, Note = "x" }, owner, ["Internet", "Photo"]),
             "ProjectReviewWindow" => ProjectReviewWindow.ShowAsync("p.packitpro", ["a.exe: /S"], owner),
             "ConfirmDialog" => ConfirmDialog.ShowAsync(owner, "Title", "Message", "Go", "Halt"),
             "DisclaimerWindow" => DisclaimerWindow.ShowAsync(owner, requiresAdmin: true, hasInfectedFiles: true, hasUnscannedFiles: true),

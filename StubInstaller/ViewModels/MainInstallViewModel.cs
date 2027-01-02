@@ -9,6 +9,7 @@
 //   - All InstallerRunner calls happen on Task.Run; all ViewModel mutations
 //     are marshalled back to the UI thread via _dispatcher.
 using StubInstaller.Localization;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using StubInstaller.Core;
 using StubInstaller.Infrastrucure;
@@ -41,6 +42,9 @@ namespace StubInstaller.ViewModels
         // ── Observable collections ────────────────────────────────────────────
 
         public ObservableCollection<InstallerItemViewModel> Items { get; } = new();
+
+        /// <summary>The same apps under their headings: first those without one, then in the order the groups appear.</summary>
+        public IReadOnlyList<AppGroup> Groups { get; }
 
         // ── Phase ─────────────────────────────────────────────────────────────
 
@@ -130,6 +134,20 @@ namespace StubInstaller.ViewModels
 
         public string PackageName => string.IsNullOrWhiteSpace(_manifest.Title) ? _manifest.PackageName : _manifest.Title;
         public string? WelcomeText => _manifest.WelcomeText;
+        public Bitmap? Picture { get; }
+        /// <summary>A line between them and the terms.</summary>
+        public bool HasWelcome => Picture != null || !string.IsNullOrEmpty(WelcomeText);
+
+        private static Bitmap? ReadPicture(byte[]? png)
+        {
+            if (png == null) return null;
+            try { return new Bitmap(new System.IO.MemoryStream(png)); }
+            catch (Exception ex) // whatever the decoder says: the apps matter more
+            {
+                StubLogger.LogError("The picture of the package cannot be shown", ex);
+                return null;
+            }
+        }
         public bool RequiresAdmin => _manifest.RequiresAdmin;
         public int TotalAppCount => Items.Count;
 
@@ -212,6 +230,9 @@ namespace StubInstaller.ViewModels
             // Build item list from manifest
             foreach (var file in manifest.Files.OrderBy(f => f.InstallOrder))
                 Items.Add(new InstallerItemViewModel(file, tempDir, check(file.Detect), pc ?? ThisPc.Current));
+
+            Groups = [.. Items.GroupBy(i => i.Group, StringComparer.CurrentCultureIgnoreCase).OrderBy(g => g.Key != null).Select(g => new AppGroup(g.Key, [.. g]))];
+            Picture = ReadPicture(manifest.Picture);
 
             // Watch each item's IsSelected so totals stay in sync
             foreach (var item in Items)

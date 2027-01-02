@@ -16,6 +16,10 @@ namespace StubInstaller
         [JsonPropertyName("welcomeText")]
         public string? WelcomeText { get; set; }
 
+        /// <summary>A PNG, shown above the welcome text.</summary>
+        [JsonPropertyName("picture")]
+        public byte[]? Picture { get; set; }
+
         [JsonPropertyName("version")]
         public string Version { get; set; } = "1.0";
 
@@ -112,6 +116,10 @@ namespace StubInstaller
 
         [JsonPropertyName("needsWindows11")]
         public bool? NeedsWindows11 { get; set; }
+
+        /// <summary>The heading above the app in the list.</summary>
+        [JsonPropertyName("group")]
+        public string? Group { get; set; }
 
         /// <summary>How to recognize the app when it is already installed. Null when PackItPro did not know.</summary>
         [JsonPropertyName("detect")]

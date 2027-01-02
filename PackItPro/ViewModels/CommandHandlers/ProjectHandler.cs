@@ -85,22 +85,36 @@ namespace PackItPro.ViewModels.CommandHandlers
             _settings.OutputFileName = project.Name;
             _settings.PackageTitle = project.Title ?? "";
             _settings.WelcomeText = project.WelcomeText ?? "";
+            string? lost = UsePicture(project.Picture);
             _settings.RequiresAdmin = project.RequiresAdmin;
             _settings.IncludeWingetUpdateScript = project.IncludeWingetUpdateScript;
             _settings.CompressionLevel = project.CompressionLevel;
 
             Remember(hash);
-            SetCurrent(result.SkippedCount == 0 ? path : null);
+            SetCurrent(result.SkippedCount == 0 && lost == null ? path : null);
             _status.SetStatusReady(); // no longer about the package made before
             _log.Info($"Project opened: {path}, {result.SuccessCount} file(s), {result.SkippedCount} left out");
-            if (result.SkippedCount > 0)
-                await FileAddResultWindow.ShowAsync(Dialogs.Owner, result.SuccessCount, result.SkippedCount, result.SkipReasons);
+            if (result.SkippedCount > 0 || lost != null)
+                await FileAddResultWindow.ShowAsync(Dialogs.Owner, result.SuccessCount, result.SkippedCount + (lost == null ? 0 : 1), lost == null ? result.SkipReasons : [.. result.SkipReasons, lost]);
+        }
+
+        /// <summary>Returns the message when the picture cannot be read any more.</summary>
+        private string? UsePicture(string? path)
+        {
+            _settings.UsePicture(null); // not the one of the package before
+            try { _settings.UsePicture(path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                _log.Warning($"Picture of the project not used: {ex.Message}");
+                return L.T("The picture {0} cannot be read.", Path.GetFileName(path));
+            }
+            return null;
         }
 
         /// <summary>What a stranger could use to do harm: own arguments, shortcuts and files on other computers.</summary>
         internal static List<string> Remarkable(PackageProject project) =>
         [
-            .. project.Files.Where(f => f.Path.StartsWith(@"\\")).Select(f => L.T("File on another computer: {0}", f.Path)),
+            .. project.Files.Select(f => f.Path).Append(project.Picture ?? "").Where(p => p.StartsWith(@"\\")).Select(p => L.T("File on another computer: {0}", p)),
             .. project.Files.Where(f => !string.IsNullOrWhiteSpace(f.CustomArgs)).Select(f => L.T("{0} runs with: {1}", Path.GetFileName(f.Path), f.CustomArgs)),
             .. project.Shortcuts.Select(s => L.T("Shortcut '{0}' starts: {1}", s.Name, $"{s.TargetPath} {s.Arguments}".Trim())),
         ];
@@ -123,6 +137,7 @@ namespace PackItPro.ViewModels.CommandHandlers
                     Name = _settings.OutputFileName,
                     Title = NullIfEmpty(_settings.PackageTitle),
                     WelcomeText = NullIfEmpty(_settings.WelcomeText),
+                    Picture = _settings.PicturePath,
                     RequiresAdmin = _settings.RequiresAdmin,
                     IncludeWingetUpdateScript = _settings.IncludeWingetUpdateScript,
                     CompressionLevel = _settings.CompressionLevel,

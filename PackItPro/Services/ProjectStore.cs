@@ -27,18 +27,20 @@ namespace PackItPro.Services
         public static void Save(string path, PackageProject project)
         {
             string folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            string Stored(string file) => AppPaths.IsSameOrUnder(file, folder) ? Path.GetRelativePath(folder, file) : file;
             var copy = new PackageProject
             {
                 Name = project.Name,
                 Title = project.Title,
                 WelcomeText = project.WelcomeText,
+                Picture = project.Picture == null ? null : Stored(project.Picture),
                 RequiresAdmin = project.RequiresAdmin,
                 IncludeWingetUpdateScript = project.IncludeWingetUpdateScript,
                 CompressionLevel = project.CompressionLevel,
                 Shortcuts = project.Shortcuts,
                 Files = project.Files.Select(f => new ProjectFile
                 {
-                    Path = AppPaths.IsSameOrUnder(f.Path, folder) ? Path.GetRelativePath(folder, f.Path) : f.Path,
+                    Path = Stored(f.Path),
                     CustomArgs = f.CustomArgs,
                     Options = f.Options,
                     Source = f.Source,
@@ -67,6 +69,7 @@ namespace PackItPro.Services
             try
             {
                 foreach (var file in project.Files) file.Path = Path.GetFullPath(Path.Combine(folder, file.Path));
+                project.Picture = string.IsNullOrWhiteSpace(project.Picture) ? null : Path.GetFullPath(Path.Combine(folder, project.Picture));
             }
             catch (ArgumentException ex) { throw new InvalidDataException(L.T("This is not a PackItPro project."), ex); }
             // A file edited by hand can say null where the program never does.

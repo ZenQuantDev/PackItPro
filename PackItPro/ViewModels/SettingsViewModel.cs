@@ -1,4 +1,5 @@
 ﻿// PackItPro/ViewModels/SettingsViewModel.cs
+using Avalonia.Media.Imaging;
 using PackItPro.Localization;
 using PackItPro.Models;
 using PackItPro.Services;
@@ -66,6 +67,24 @@ namespace PackItPro.ViewModels
         {
             get => SettingsModel.WelcomeText;
             set { SettingsModel.WelcomeText = value ?? ""; OnPropertyChanged(); }
+        }
+
+        // ── Picture of the package being made; not kept for the next start ────
+
+        public string? PicturePath { get; private set; }
+        public string PictureName => Path.GetFileName(PicturePath) ?? "";
+
+        /// <summary>What goes into the package: read when it was chosen, so it is what the preview shows.</summary>
+        public byte[]? PicturePng { get; private set; }
+        public Bitmap? Picture { get; private set; }
+
+        /// <summary>Null takes the picture out. Throws what PackagePicture.Read throws; the picture before then stays.</summary>
+        public void UsePicture(string? path)
+        {
+            byte[]? png = path == null ? null : PackagePicture.Read(path);
+            (PicturePath, PicturePng, Picture) = (path, png, png == null ? null : new Bitmap(new MemoryStream(png)));
+            OnPropertyChanged(nameof(Picture));
+            OnPropertyChanged(nameof(PictureName));
         }
 
         /// <summary>

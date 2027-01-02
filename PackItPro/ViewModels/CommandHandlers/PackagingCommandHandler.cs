@@ -159,7 +159,8 @@ namespace PackItPro.ViewModels.CommandHandlers
                     shortcuts: shortcuts.Count > 0 ? shortcuts : null,
                     title: _settings.PackageTitle,
                     welcomeText: _settings.WelcomeText,
-                    fileProgress: fileProgress);
+                    fileProgress: fileProgress,
+                    picture: _settings.PicturePng);
 
                 _lastPackedFile = outputPath;
                 // An open project keeps its name, or the next save would write the default one into it.

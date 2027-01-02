@@ -39,6 +39,8 @@ namespace PackItPro.ViewModels.CommandHandlers
         public ICommand PackItProSettingsCommand { get; }
         public ICommand ExportSettingsCommand { get; }
         public ICommand ImportSettingsCommand { get; }
+        public ICommand ChoosePictureCommand { get; }
+        public ICommand RemovePictureCommand { get; }
         public ICommand ViewCacheCommand { get; }
 
         public SettingsHandler(
@@ -68,6 +70,8 @@ namespace PackItPro.ViewModels.CommandHandlers
             PackItProSettingsCommand = new AsyncRelayCommand(ExecutePackItProSettingsAsync);
             ViewCacheCommand = new AsyncRelayCommand(ExecuteViewCacheAsync);
             ExportSettingsCommand = new AsyncRelayCommand(_ => ExportSettingsAsync());
+            ChoosePictureCommand = new AsyncRelayCommand(_ => ChoosePictureAsync());
+            RemovePictureCommand = new RelayCommand(_ => _settings.UsePicture(null));
             ImportSettingsCommand = new AsyncRelayCommand(_ => ImportSettingsAsync(), _ => !_status.IsBusy);
 
             // P1 FIX: Subscribe to settings changes for debounced auto-save
@@ -389,6 +393,20 @@ namespace PackItPro.ViewModels.CommandHandlers
             {
                 _log.Warning($"Settings not imported: {ex.Message}");
                 _error.ShowError(L.T("Could not import the settings.\n\n{0}", ex.Message));
+            }
+        }
+
+        // ── Picture of the package window ─────────────────────────────────────
+
+        private async Task ChoosePictureAsync()
+        {
+            var picked = await Dialogs.OpenFilesAsync(L.T("Choose a Picture"), multiple: false, startFolder: null, Dialogs.FileType(L.T("Pictures"), PackagePicture.Patterns));
+            if (picked.Length == 0) return;
+            try { _settings.UsePicture(picked[0]); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                _log.Warning($"Picture not used: {ex.Message}");
+                _error.ShowError(L.T("Could not use the picture.\n\n{0}", ex.Message));
             }
         }
 

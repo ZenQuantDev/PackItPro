@@ -20,6 +20,9 @@ namespace PackItPro.Models
 
         public bool NeedsWindows11 { get; init; }
 
+        /// <summary>The heading above the app in the package window.</summary>
+        public string? Group { get; init; }
+
         public static readonly AppOptions None = new();
     }
 
@@ -37,6 +40,8 @@ namespace PackItPro.Models
         public string Name { get; set; } = "";
         public string? Title { get; set; }
         public string? WelcomeText { get; set; }
+        /// <summary>The path of the picture; in the file relative like that of an installer.</summary>
+        public string? Picture { get; set; }
         public bool RequiresAdmin { get; set; }
         public bool IncludeWingetUpdateScript { get; set; }
         public int CompressionLevel { get; set; } = 1;

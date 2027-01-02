@@ -39,6 +39,7 @@
             </Grid>
           </Border>
           <StackPanel Margin="12,10" Spacing="8">
+            <Image Source="{Binding Settings.Picture}" MaxHeight="70" StretchDirection="DownOnly" HorizontalAlignment="Left" IsVisible="{Binding Settings.Picture, Converter={x:Static ObjectConverters.IsNotNull}}"/>
             <TextBlock FontSize="{DynamicResource Text12}" Text="{Binding Settings.WelcomeText}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                        IsVisible="{Binding Settings.WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -77,6 +78,16 @@
           <TextBox Text="{Binding Settings.WelcomeText}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="120"
                    AutomationProperties.Name="{loc:Loc 'Welcome text (optional)'}"
                    ToolTip.Tip="{loc:Loc 'Shown before the terms, for example who made the package and what it is for.'}"/>
+          <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Text="{loc:Loc 'Picture (optional)'}"/>
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Classes="secondary compact" Content="{loc:Loc 'Choose…'}" Command="{Binding ChoosePictureCommand}" AutomationProperties.Name="{loc:Loc 'Choose a Picture'}"
+                    ToolTip.Tip="{loc:Loc 'For example a logo. It stands above the welcome text.'}"/>
+            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Settings.PictureName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0"/>
+            <Button Grid.Column="2" Classes="icon danger" Command="{Binding RemovePictureCommand}" IsVisible="{Binding Settings.Picture, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    ToolTip.Tip="{loc:Loc 'Remove the picture'}" AutomationProperties.Name="{loc:Loc 'Remove the picture'}">
+              <mi:MaterialIcon Kind="TrashCanOutline"/>
+            </Button>
+          </Grid>
         </StackPanel>
       </Expander>
 

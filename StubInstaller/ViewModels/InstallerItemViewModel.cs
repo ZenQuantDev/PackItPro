@@ -32,6 +32,8 @@ namespace StubInstaller.ViewModels
         /// <summary>Optional per-file note from PackItPro. Shown as italic subtitle.</summary>
         public string? Notes { get; }
 
+        public string? Group { get; }
+
         /// <summary>Installer type string ("msi", "inno", "nsis", etc.).</summary>
         public string InstallType { get; }
 
@@ -201,6 +203,7 @@ namespace StubInstaller.ViewModels
             FileName = file.Name;
             DisplayName = file.ResolvedDisplayName;
             Notes = string.IsNullOrWhiteSpace(file.Notes) ? null : L.T(file.Notes); // the packager writes some of them itself
+            Group = string.IsNullOrWhiteSpace(file.Group) ? null : file.Group.Trim();
             InstallType = file.InstallType;
             DetectionSource = file.DetectionSource;
 

@@ -110,6 +110,8 @@ namespace PackItPro.ViewModels
         public ICommand PackItProSettingsCommand => _settingsHandler?.PackItProSettingsCommand ?? NullCommand;
         public ICommand ExportSettingsCommand => _settingsHandler?.ExportSettingsCommand ?? NullCommand;
         public ICommand ImportSettingsCommand => _settingsHandler?.ImportSettingsCommand ?? NullCommand;
+        public ICommand ChoosePictureCommand => _settingsHandler?.ChoosePictureCommand ?? NullCommand;
+        public ICommand RemovePictureCommand => _settingsHandler?.RemovePictureCommand ?? NullCommand;
         public ICommand ViewCacheCommand => _settingsHandler?.ViewCacheCommand ?? NullCommand;
 
         // VirusTotal
@@ -297,6 +299,8 @@ namespace PackItPro.ViewModels
             OnPropertyChanged(nameof(PackItProSettingsCommand));
             OnPropertyChanged(nameof(ExportSettingsCommand));
             OnPropertyChanged(nameof(ImportSettingsCommand));
+            OnPropertyChanged(nameof(ChoosePictureCommand));
+            OnPropertyChanged(nameof(RemovePictureCommand));
             OnPropertyChanged(nameof(ViewCacheCommand));
             OnPropertyChanged(nameof(ScanFilesCommand));
             OnPropertyChanged(nameof(CancelScanCommand));

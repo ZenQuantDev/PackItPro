@@ -93,6 +93,50 @@ public class InstallFlowTests
     });
 
     [Fact]
+    public Task Groups_change_what_is_shown_but_not_the_order_of_installation() => Ui.Run(Ui.Stub, async () =>
+    {
+        var dir = TestHome.NewDir();
+        var log = Path.Combine(dir, "ran.txt");
+        string Script(string name) => $"@echo {name}>>\"{log}\"";
+        static void Group(List<ManifestFile> files) => (files[0].Group, files[2].Group, files[3].Group, files[3].NeedsWindows11, files[4].Group) = ("Games", "Photos", "games ", true, "Games");
+        var (vm, window) = OpenOn(new(false, 19045), dir, Group, null, null, null, Script("a"), Script("b"), Script("c"), Script("d"), Script("e"));
+        vm.DisclaimerAccepted = true;
+        vm.AcceptDisclaimerCommand.Execute(null);
+        Look(window);
+        Assert.Equal([null, "Games", "Photos"], vm.Groups.Select(g => g.Name));
+        Assert.Equal(["app1", "app0", "app3", "app4", "app2"], vm.Groups.SelectMany(g => g.Items).Select(i => i.DisplayName));
+
+        var games = vm.Groups[1];
+        Assert.True(games.IsSelected); // all that can run here
+        games.Items[0].IsSelected = false;
+        Assert.Null(games.IsSelected);
+        games.IsSelected = false;
+        Assert.Equal(2, vm.SelectedCount);
+        games.IsSelected = true;
+        Assert.Equal([true, false, true], games.Items.Select(i => i.IsSelected));
+
+        vm.InstallCommand.Execute(null);
+        await Ui.WaitFor(() => vm.IsCompletePhase, "the installation did not end");
+        Assert.Equal(["a", "b", "c", "e"], File.ReadAllLines(log));
+        window.Close();
+    });
+
+    [Fact]
+    public Task The_picture_of_the_packager_is_shown() => Ui.Run(Ui.Stub, () =>
+    {
+        PackageManifest With(byte[]? picture) => new() { Picture = picture, Files = [new() { Name = "a.bat" }] };
+        var vm = new MainInstallViewModel(With(PictureTests.Draw(40, 20, SkiaSharp.SKEncodedImageFormat.Png)), TestHome.NewDir(), Dispatcher.UIThread);
+        Assert.Equal((true, true), (vm.Picture != null, vm.HasWelcome));
+        var window = new MainInstallWindow(vm);
+        window.Show();
+        Look(window);
+        window.Close();
+        vm = new MainInstallViewModel(With(null), TestHome.NewDir(), Dispatcher.UIThread);
+        Assert.Equal((null, false), (vm.Picture, vm.HasWelcome));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public async Task A_silent_run_leaves_out_apps_for_other_PCs_and_does_not_fail()
     {
         var dir = TestHome.NewDir();

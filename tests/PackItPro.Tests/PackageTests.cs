@@ -78,10 +78,10 @@ public class PackageTests
         var dir = TestHome.NewDir();
         var exe = await Packager.CreatePackageAsync(
             [
-                new(TestHome.File(dir, "a.bat"), Options: new() { Optional = true, MustWork = true, Note = " for photos ", OnlyFor = Models.Processor.Arm64, NeedsWindows11 = true }, Source: new("A.B", "1.2", "a_is1")),
+                new(TestHome.File(dir, "a.bat"), Options: new() { Optional = true, MustWork = true, Note = " for photos ", OnlyFor = Models.Processor.Arm64, NeedsWindows11 = true, Group = " Photos " }, Source: new("A.B", "1.2", "a_is1")),
                 new(TestHome.File(dir, "b.bat")),
             ],
-            dir, "t", requiresAdmin: false, compressionLevel: 0, includeWingetUpdateScript: false, title: " Hello ", welcomeText: "Line 1\nLine 2");
+            dir, "t", requiresAdmin: false, compressionLevel: 0, includeWingetUpdateScript: false, title: " Hello ", welcomeText: "Line 1\nLine 2", picture: [1, 2, 3]);
         var extracted = PayloadExtractor.ExtractAndDecompressPayload(exe);
         try
         {
@@ -89,11 +89,12 @@ public class PackageTests
             Assert.Equal(("Hello", "Line 1\nLine 2"), (manifest.Title, manifest.WelcomeText));
             var a = manifest.Files[0];
             Assert.Equal((true, true, "for photos"), (a.Optional, a.MustWork, a.Notes));
-            Assert.Equal(("arm64", true), (a.OnlyFor, a.NeedsWindows11));
+            Assert.Equal(("arm64", true, "Photos"), (a.OnlyFor, a.NeedsWindows11, a.Group));
+            Assert.Equal([1, 2, 3], manifest.Picture);
             Assert.Equal(("a_is1", null, "1.2"), (a.Detect!.ProductCode, a.Detect.UpgradeCode, a.Detect.Version));
             var b = manifest.Files[1];
             Assert.Equal((null, null, null, null), (b.Optional, b.MustWork, b.Notes, b.Detect)); // no choice, nothing written
-            Assert.Equal((null, null), (b.OnlyFor, b.NeedsWindows11));
+            Assert.Equal((null, null, null), (b.OnlyFor, b.NeedsWindows11, b.Group));
         }
         finally { Directory.Delete(extracted, true); }
     }

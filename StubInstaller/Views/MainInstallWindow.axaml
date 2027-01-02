@@ -32,6 +32,9 @@
     <Style Selector="Border.row.selectable:pointerover">
       <Setter Property="Background" Value="{DynamicResource AppCardColor}"/>
     </Style>
+    <Style Selector="Border.row.group">
+      <Setter Property="Background" Value="{DynamicResource AppPanelColor}"/>
+    </Style>
     <Style Selector="TextBlock.running">
       <Setter Property="Foreground" Value="{DynamicResource AppPrimaryTextColor}"/>
     </Style>
@@ -69,9 +72,10 @@
       <!-- DISCLAIMER -->
       <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsDisclaimerPhase}">
         <StackPanel Margin="24,20" Spacing="14">
+          <Image Source="{Binding Picture}" MaxHeight="140" StretchDirection="DownOnly" HorizontalAlignment="Left" IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNotNull}}"/>
           <TextBlock Text="{Binding WelcomeText}" FontSize="{DynamicResource Text14}" LineHeight="{DynamicResource Text21}" TextWrapping="Wrap"
                      IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-          <Border Classes="divider" IsVisible="{Binding WelcomeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <Border Classes="divider" IsVisible="{Binding HasWelcome}"/>
           <StackPanel Spacing="3">
             <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading" Text="{loc:Loc 'Third-party software'}"/>
             <TextBlock Classes="secondary" LineHeight="{DynamicResource Text20}" TextWrapping="Wrap"
@@ -104,6 +108,16 @@
         </Grid></Border>
 
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AppGroup">
+            <StackPanel>
+            <!-- The box ticks the whole group. Hidden, so without a name, for the apps that have none -->
+            <Border Classes="row group" IsVisible="{Binding Name, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" MinWidth="0" AutomationProperties.Name="{Binding Name, TargetNullValue=-}">
+                <TextBlock AutomationProperties.HeadingLevel="2" Classes="heading secondary" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              </CheckBox>
+            </Border>
             <ItemsControl ItemsSource="{Binding Items}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:InstallerItemViewModel">
@@ -149,6 +163,10 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </ScrollViewer>
       </Grid>
 

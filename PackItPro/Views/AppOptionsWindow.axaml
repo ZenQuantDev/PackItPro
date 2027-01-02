@@ -37,6 +37,19 @@
           </ComboBox>
         </StackPanel>
         <StackPanel Spacing="5">
+          <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Text="{loc:Loc 'Group (a heading in the package window)'}"/>
+          <TextBox x:Name="GroupBox" MaxLength="40" AutomationProperties.Name="{loc:Loc 'Group (a heading in the package window)'}"/>
+          <!-- The groups of the other apps, to click on -->
+          <ItemsControl x:Name="UsedGroups">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Button Classes="secondary compact" Margin="0,2,6,2" Content="{Binding}" Click="UsedGroup_Click"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <StackPanel Spacing="5">
           <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" Text="{loc:Loc 'Note (shown under the name)'}"/>
           <TextBox x:Name="NoteBox" MaxLength="200" AutomationProperties.Name="{loc:Loc 'Note (shown under the name)'}"/>
         </StackPanel>
