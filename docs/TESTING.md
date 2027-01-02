@@ -55,8 +55,8 @@ The bytes of the installer program at the start of a package have no check of th
 ### On GitHub
 
 - `ci.yml`, on every push and pull request: secret scan, known-vulnerable packages, build without warnings, tests, smoke test, and the same smoke test of the ARM64 build on an ARM64 PC. The run keeps the test results and the screenshots.
-- `release.yml`, on a `v*` tag: tests, x64, ARM64 and portable build, then the smoke test with the finished `PackItPro.exe`. Only after that does it create the draft.
-  The ARM64 program gets the same smoke test on an ARM64 machine, next to it.
+- `release.yml`, on a push to `master` with a new version: tests, x64, ARM64 and portable build, then the smoke test with the finished `PackItPro.exe`. The ARM64 program gets the same smoke test on an ARM64 machine.
+  Only when all of that is green does the release become public.
 - What else runs, and the steps of a release: [PUBLISHING.md](PUBLISHING.md).
 
 Never test on your real data folders: use `--dev --home <folder>` ([DEV-CONTROL.md](DEV-CONTROL.md)).
