@@ -201,7 +201,7 @@ namespace StubInstaller.ViewModels
         /// <param name="check">Looks whether an app is installed; tests pass their own.</param>
         internal MainInstallViewModel(PackageManifest manifest, string tempDir, Dispatcher dispatcher,
             Func<DetectInfo?, (InstallState State, string? Version)>? check = null,
-            Func<string, CancellationToken, bool>? isMalware = null, Action<string>? startUpdate = null)
+            Func<string, CancellationToken, bool>? isMalware = null, Action<string>? startUpdate = null, ThisPc? pc = null)
         {
             _isMalware = isMalware;
             check ??= InstalledApps.Checker();
@@ -211,7 +211,7 @@ namespace StubInstaller.ViewModels
 
             // Build item list from manifest
             foreach (var file in manifest.Files.OrderBy(f => f.InstallOrder))
-                Items.Add(new InstallerItemViewModel(file, tempDir, check(file.Detect)));
+                Items.Add(new InstallerItemViewModel(file, tempDir, check(file.Detect), pc ?? ThisPc.Current));
 
             // Watch each item's IsSelected so totals stay in sync
             foreach (var item in Items)
@@ -224,7 +224,9 @@ namespace StubInstaller.ViewModels
             RecalculateTotals();
 
             AcceptDisclaimerCommand = new RelayCommand(
-                _ => { Phase = InstallPhase.Selection; StatusMessage = Items.All(i => i.InstallState == InstallState.SameOrNewer)
+                _ => { Phase = InstallPhase.Selection; StatusMessage = !Items.Any(i => i.CanSelect)
+                         ? L.T("None of these apps is for this PC.")
+                         : Items.Where(i => i.CanSelect).All(i => i.InstallState == InstallState.SameOrNewer)
                          ? L.T("All apps are installed already. Tick one to install it again.")
                          : L.T("Choose the apps to install."); },
                 _ => DisclaimerAccepted);

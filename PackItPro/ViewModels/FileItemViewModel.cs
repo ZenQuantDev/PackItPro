@@ -199,6 +199,8 @@ namespace PackItPro.ViewModels
             L.T("App options…"),
             Options.Optional ? L.T("Optional: starts unticked") : null,
             Options.MustWork ? L.T("Must work: if it fails, the rest is not installed") : null,
+            Options.OnlyFor switch { Processor.X64 => L.T("Only for x64 PCs"), Processor.Arm64 => L.T("Only for ARM64 PCs"), _ => null },
+            Options.NeedsWindows11 ? L.T("Needs Windows 11") : null,
             Options.Note,
         }.Where(t => !string.IsNullOrEmpty(t)));
 

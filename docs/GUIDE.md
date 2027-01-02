@@ -56,7 +56,11 @@ The button with the sliders in a row:
 | --- | --- |
 | **Optional** | Starts unticked in the package. A silent run leaves it out |
 | **Must work** | If it fails, the apps after it are not installed. For a runtime that others need |
+| **Needs Windows 11** | On Windows 10 the app is shown, but it cannot be chosen |
+| **Only for** | PCs with an x64 processor (Intel, AMD) or with an ARM64 processor. Other PCs show the app, but it cannot be chosen |
 | **Note** | A line under the name of the app |
+
+An app that is not for the PC never counts as failed, also not with **Must work**. A silent run leaves it out.
 
 ## Silent arguments
 

@@ -91,15 +91,15 @@ namespace StubInstaller
             // a separate UAC click per installer which is unacceptable for silent install.
             StubLogger.Log("");
             StubLogger.Log("STEP 4: Checking administrator rights...");
-            bool anyFileNeedsAdmin = mf.Files.Any(f => f.RequiresAdmin);
+            int needAdmin = mf.Files.Count(f => f.RequiresAdmin && ThisPc.Current.WhyNot(f) == null);
             // Only once: with UAC switched off the restarted copy has no more rights than this one.
-            bool needsGlobalElevation = (mf.RequiresAdmin || anyFileNeedsAdmin)
+            bool needsGlobalElevation = (mf.RequiresAdmin || needAdmin > 0)
                                         && !isElevatedResume && !ElevationHelper.IsRunningAsAdmin();
             if (needsGlobalElevation)
             {
                 string reason = mf.RequiresAdmin
                     ? "package-level RequiresAdmin flag"
-                    : $"{mf.Files.Count(f => f.RequiresAdmin)} installer(s) require admin rights";
+                    : $"{needAdmin} installer(s) require admin rights";
                 StubLogger.Log($"Admin rights required ({reason}) — relaunching elevated...");
                 int? code = ElevationHelper.RestartElevated(tempDir, StubLogger.LogPath, _options);
                 if (code == null) SaveLog(failed: true);

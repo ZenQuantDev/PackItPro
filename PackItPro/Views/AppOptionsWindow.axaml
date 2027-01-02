@@ -22,6 +22,20 @@
           <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,0"
                      Text="{loc:Loc 'If it fails, the apps after it are not installed. For a runtime that others need.'}"/>
         </StackPanel>
+        <StackPanel Spacing="2">
+          <CheckBox x:Name="Windows11Box" Content="{loc:Loc 'Needs Windows 11'}"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,0,0,0"
+                     Text="{loc:Loc 'Windows 10 shows the app, but it cannot be chosen there.'}"/>
+        </StackPanel>
+        <StackPanel Spacing="5">
+          <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" Text="{loc:Loc 'Only for'}"/>
+          <!-- Item order: any, then the values of Processor -->
+          <ComboBox x:Name="ProcessorBox" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc 'Only for'}">
+            <ComboBoxItem Content="{loc:Loc 'Any PC'}"/>
+            <ComboBoxItem Content="{loc:Loc 'PCs with an x64 processor (Intel, AMD)'}"/>
+            <ComboBoxItem Content="{loc:Loc 'PCs with an ARM64 processor'}"/>
+          </ComboBox>
+        </StackPanel>
         <StackPanel Spacing="5">
           <TextBlock Classes="secondary" FontSize="{DynamicResource Text12}" Text="{loc:Loc 'Note (shown under the name)'}"/>
           <TextBox x:Name="NoteBox" MaxLength="200" AutomationProperties.Name="{loc:Loc 'Note (shown under the name)'}"/>

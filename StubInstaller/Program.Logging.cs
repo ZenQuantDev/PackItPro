@@ -16,6 +16,7 @@ namespace StubInstaller
             StubLogger.Log($"Time:          {DateTime.Now:dd-MM-yyyy HH:mm:ss}");
             StubLogger.Log($"OS:            {Environment.OSVersion}");
             StubLogger.Log($"64-bit:        {Environment.Is64BitOperatingSystem}");
+            StubLogger.Log($"Processor:     {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}");
             StubLogger.Log($"Process:       {Environment.ProcessPath}");
             StubLogger.Log($"Admin:         {ElevationHelper.IsRunningAsAdmin()}");
             if (isElevated)

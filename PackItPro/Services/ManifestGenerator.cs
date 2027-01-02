@@ -78,6 +78,8 @@ namespace PackItPro.Services
                         TimeoutMinutes = GetDefaultTimeout(type, entry.Path),
                         Optional = entry.Options?.Optional == true ? true : null,
                         MustWork = entry.Options?.MustWork == true ? true : null,
+                        OnlyFor = entry.Options?.OnlyFor switch { Models.Processor.X64 => "x64", Models.Processor.Arm64 => "arm64", _ => null },
+                        NeedsWindows11 = entry.Options?.NeedsWindows11 == true ? true : null,
                         Detect = GetDetectInfo(entry),
                     };
                 })
@@ -585,6 +587,15 @@ namespace PackItPro.Services
             [JsonPropertyName("mustWork")]
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
             public bool? MustWork { get; set; }
+
+            /// <summary>"x64" or "arm64": only for PCs with this processor.</summary>
+            [JsonPropertyName("onlyFor")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public string? OnlyFor { get; set; }
+
+            [JsonPropertyName("needsWindows11")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public bool? NeedsWindows11 { get; set; }
 
             [JsonPropertyName("detect")]
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

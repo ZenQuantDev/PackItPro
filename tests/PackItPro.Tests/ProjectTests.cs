@@ -173,8 +173,15 @@ public class ProjectTests
         var window = (AppOptionsWindow)owner.OwnedWindows.Single();
         window.MustWorkBox.IsChecked = true;
         window.NoteBox.Text = " ";
+        window.ProcessorBox.SelectedIndex = 2;
+        window.Windows11Box.IsChecked = true;
         window.SaveButton.RaiseEvent(new(Avalonia.Controls.Button.ClickEvent));
-        Assert.Equal(new AppOptions { Optional = true, MustWork = true }, await answer);
+        var after = new AppOptions { Optional = true, MustWork = true, OnlyFor = Processor.Arm64, NeedsWindows11 = true };
+        Assert.Equal(after, await answer);
+
+        answer = AppOptionsWindow.ShowAsync("a.exe", after, owner); // nothing is lost by opening and saving again
+        ((AppOptionsWindow)owner.OwnedWindows.Single()).SaveButton.RaiseEvent(new(Avalonia.Controls.Button.ClickEvent));
+        Assert.Equal(after, await answer);
         owner.Close();
     });
 

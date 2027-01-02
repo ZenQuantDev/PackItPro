@@ -106,6 +106,13 @@ namespace StubInstaller
         [JsonPropertyName("mustWork")]
         public bool? MustWork { get; set; }
 
+        /// <summary>"x64" or "arm64": only for PCs with this processor. See ThisPc.</summary>
+        [JsonPropertyName("onlyFor")]
+        public string? OnlyFor { get; set; }
+
+        [JsonPropertyName("needsWindows11")]
+        public bool? NeedsWindows11 { get; set; }
+
         /// <summary>How to recognize the app when it is already installed. Null when PackItPro did not know.</summary>
         [JsonPropertyName("detect")]
         public DetectInfo? Detect { get; set; }

@@ -133,7 +133,7 @@ public class LawTests
             {
                 Path = Path.Combine(random.Pick(dir, Path.Combine(dir, "sub"), dir + "x", Path.GetDirectoryName(dir)!, @"Q:\far"), $"{random.Text("aй. '", 5)}{i}.exe"),
                 CustomArgs = Maybe(30),
-                Options = random.Next(2) == 0 ? null : new() { Optional = random.Next(2) == 0, MustWork = random.Next(2) == 0, Note = Maybe(30) },
+                Options = random.Next(2) == 0 ? null : new() { Optional = random.Next(2) == 0, MustWork = random.Next(2) == 0, Note = Maybe(30), OnlyFor = random.Next(3) switch { 0 => Processor.X64, 1 => Processor.Arm64, _ => null }, NeedsWindows11 = random.Next(2) == 0 },
                 Source = random.Next(2) == 0 ? null : new(random.Text(typed, 9), random.Text(typed, 9), Maybe(9)),
             })],
             Shortcuts = [.. Enumerable.Range(0, random.Next(3)).Select(_ => new ShortcutEntry { Name = random.Text(typed, 9), TargetPath = random.Text(typed, 20), Location = random.Pick(Enum.GetValues<ShortcutLocation>()) })],
