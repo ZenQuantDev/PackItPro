@@ -17,7 +17,7 @@ Nobody is asked before a release: **merging a new version into `master` publishe
 
 1. The hand checks in [TESTING.md](TESTING.md) are done, or the notes say what is open.
 2. The version in `PackItPro/PackItPro.csproj` is new, the newest section of `CHANGELOG.md` is `## v<version>`, and the line below it starts with the date (DD-Mon-YYYY). `bash tools/check-release.sh 0.9.0` (the last released version) checks that; `release.yml` runs the same check.
-3. Optional: `docs/RELEASE-NOTES-<version>.md`, a short text for readers. Without it the release shows the section of the changelog.
+3. Optional: `docs/RELEASE-NOTES-<version>.md`, a short text for readers. Its first line is the title of the release (`## PackItPro v0.9.0 - "Fresh Start"`). Without it the release shows the section of the changelog.
 4. Open the pull request from `dev/v<version>` into `master`, not as a draft. It must not be behind `master`.
 5. Merge it, or leave that to the timer: on the day in the changelog it merges the pull request if its checks are green and the changelog has entries. Without a date nothing happens. A pull request that changes files in `.github/workflows/` has to be merged by hand; GitHub allows no workflow to do that.
    The release then sets the tag `v<version>` and starts `winget.yml`. Do not push a tag by hand: `release.yml` stops when the tag is there without a public release.

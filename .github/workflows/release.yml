@@ -24,6 +24,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       build: ${{ steps.plan.outputs.build }}
       release: ${{ steps.plan.outputs.release }}
+      title: ${{ steps.notes.outputs.title }}
     steps:
       - uses: actions/checkout@v7
       - name: What to do
@@ -50,12 +51,17 @@ jobs:
           esac
       # docs/RELEASE-NOTES-<version>.md when it exists (short, for readers), otherwise the "## v<version>" section of CHANGELOG.md
       - name: Release notes
+        id: notes
         if: steps.plan.outputs.release == 'true'
         env: { VERSION: "${{ steps.plan.outputs.version }}" }
         run: |
           if [ -s "docs/RELEASE-NOTES-$VERSION.md" ]; then cp "docs/RELEASE-NOTES-$VERSION.md" notes.md
           else awk -v h="## v$VERSION" '{sub(/\r$/,"")} $0==h{on=1;next} on&&/^## /{exit} on' CHANGELOG.md > notes.md; fi
           grep -q '[^[:space:]]' notes.md || { echo "No docs/RELEASE-NOTES-$VERSION.md and nothing under '## v$VERSION' in CHANGELOG.md"; exit 1; }
+          # The title is the heading of the notes, with the name of the version if it has one: ## PackItPro v0.9.0 - "Fresh Start"
+          title=$(tr -d '\r' < notes.md | sed -n '1s/^## //p')
+          case "$title" in "PackItPro v$VERSION"|"PackItPro v$VERSION "*) ;; *) title="PackItPro v$VERSION" ;; esac
+          echo "title=$title" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: steps.plan.outputs.release == 'true'
         with: { name: notes, path: notes.md }
@@ -132,7 +138,7 @@ jobs:
           draft: true
           tag_name: v${{ needs.plan.outputs.version }}
           target_commitish: ${{ github.sha }} # the tag itself is made when the draft becomes public
-          name: PackItPro v${{ needs.plan.outputs.version }}
+          name: ${{ needs.plan.outputs.title }}
           body_path: notes.md
 
   # Nobody is asked. When a test is red, this does not run and the draft stays a draft.
